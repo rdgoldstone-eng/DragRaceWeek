@@ -126,8 +126,8 @@
 .paint-preview-panel{position:sticky;top:76px;z-index:5;min-width:0;border:1px solid var(--line);border-radius:10px;background:#1b2027;box-shadow:0 7px 20px #0004;overflow:hidden}
 .paint-preview-top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 12px}
 .paint-preview-top strong{color:var(--accent);font-size:13px}
-.paint-stage{position:relative;aspect-ratio:1.57;background:#14181d;overflow:hidden}
-.paint-stage canvas{display:block;width:100%;height:100%;object-fit:cover;object-position:center 55%}
+.paint-stage{position:relative;width:100%;min-width:100%;aspect-ratio:1.57;background:#14181d;overflow:hidden}
+.paint-stage canvas{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;object-position:center 55%}
 .paint-stage canvas:not([data-paint-ready="yes"]){visibility:hidden}
 .paint-stage:has(canvas[data-paint-ready="loading"]){background:linear-gradient(120deg,#1b2027,#292f36)}
 .paint-summary{display:grid;grid-template-columns:1fr 1fr auto;gap:9px;align-items:center;padding:11px 12px 6px}
@@ -151,8 +151,8 @@
 .graphic-stripes{background:repeating-linear-gradient(120deg,#4f5661 0 12px,#d9dbe0 12px 16px,#4f5661 16px 20px,#d9dbe0 20px 24px,#4f5661 24px 45px)}
 .graphic-side-stripe{background:linear-gradient(165deg,#4f5661 44%,#d9dbe0 45% 57%,#4f5661 58%)}
 .graphic-two-tone{background:linear-gradient(165deg,#4f5661 52%,#d9dbe0 53%)}
-.graphic-flames{background:radial-gradient(ellipse at 98% 35%,#4f5661 0 55%,transparent 57%),radial-gradient(ellipse at 85% 82%,#4f5661 0 46%,transparent 48%),#d9dbe0}
-.graphic-sweep{background:linear-gradient(25deg,#d9dbe0 48%,#4f5661 49%)}
+.graphic-flames,.graphic-sweep{position:relative;background:#4f5661}.graphic-flames::before,.graphic-sweep::before{content:"";position:absolute;inset:0;background:#d9dbe0}.graphic-flames::before{clip-path:polygon(0 0,16% 0,27% 12%,41% 12%,58% 3%,69% 3%,56% 23%,40% 25%,29% 21%,25% 33%,43% 39%,61% 29%,75% 36%,99% 16%,89% 45%,73% 55%,51% 50%,39% 62%,51% 73%,65% 66%,82% 70%,91% 58%,84% 85%,61% 89%,44% 83%,27% 96%,0 100%)}
+.graphic-sweep::before{clip-path:polygon(0 46%,18% 43%,33% 44%,48% 38%,64% 25%,82% 12%,100% 5%,87% 28%,79% 48%,67% 66%,48% 79%,32% 77%,14% 63%,0 59%)}
 .graphic-sponsor-panel{background:linear-gradient(#d9dbe0,#d9dbe0) center/65% 50% no-repeat,#4f5661}
 .paint-reset-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .vehicle-art.painted-art{background:#14181d}

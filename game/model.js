@@ -217,6 +217,7 @@ function upgradeSave(s){
  }
  if(s.version==='0.19'){s.version='0.20';s.notices.unshift('v0.20: Paint & Graphics Shop is open. Preview your new look before purchasing.');}
  if(s.version==='0.20'){s.version='0.20.1';s.notices.unshift('v0.20.1: Refined paint coverage and graphics. Existing designs and balances preserved.');}
+ if(s.version==='0.20.1'){s.version='0.20.2';s.notices.unshift('v0.20.2: Body-following graphics. Saved design choices and balances preserved.');}
  return validate(s);
 }
 function validPhoto(value){return typeof value==='string'&&value.length<=220000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(value)}

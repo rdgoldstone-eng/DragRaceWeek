@@ -156,16 +156,16 @@ refine('iroc87',
  '213,283 329,248 439,239 488,243 490,257 487,270 494,274 497,280 495,293 492,306 475,317 474,309 472,291 469,282 464,275 457,270 449,270 442,275 436,283 432,294 428,307 426,333 320,347 319,317 316,298 310,287 302,281 294,278 285,280 275,285 268,293 261,305 257,321 254,356 213,356',
  '20,307 110,310 210,310 254,305 319,298 427,280 497,276');
 refine('fox',
- '9,237 10,229 16,226 17,210 23,202 40,195 75,185 114,178 121,177 156,144 166,139 196,136 238,134 264,136 287,141 306,156 320,173 339,177 348,184 351,199 350,208 355,211 351,223 342,239 340,220 336,207 330,201 322,201 316,205 311,213 307,227 304,244 234,259 229,261 229,242 226,224 220,215 212,211 204,212 196,216 189,225 183,239 178,263 124,263 79,261 37,257 16,249',
- '126,175 157,145 167,142 237,140 237,176 197,175 155,174|247,142 272,143 279,147 291,172 244,175|286,146 305,157 317,175 295,174|20,209 44,209 45,226 18,225|48,217 95,217 91,224 49,225|99,213 105,209 137,210 151,210 159,215 162,230 96,229|21,253 177,260 175,263 30,262|244,174 259,173 263,179 253,181 244,179|336,199 350,202 351,207 337,205',
+ '9,237 10,229 16,226 17,210 23,202 40,195 75,185 114,178 121,177 151,144 162,139 180,136 203,134 239,134 264,136 287,141 306,157 324,176 342,181 349,188 352,201 352,209 355,212 351,224 342,240 340,221 338,208 332,202 325,201 320,205 316,213 311,229 305,246 234,259 229,267 229,244 226,226 220,217 212,214 205,215 198,219 190,227 185,241 178,271 124,273 79,272 38,270 23,263 16,249',
+ '126,175 157,145 167,142 237,140 237,176 197,175 155,174|247,142 272,143 279,147 291,172 244,175|286,146 305,157 317,175 295,174|20,209 44,209 45,226 18,225|48,220 94,219 91,225 49,225|99,213 105,209 137,210 151,210 159,215 162,230 96,229|38,261 119,261 119,267 39,267|244,174 259,173 263,179 253,181 244,179|336,199 350,202 351,207 337,205',
  '24,202 40,195 75,185 114,178 126,175 160,174 197,175 238,176 203,191 161,210 104,210 45,208',
- '160,210 238,176 319,173 339,177 348,184 351,199 350,208 355,211 351,223 342,239 340,220 336,207 330,201 322,201 316,205 311,213 307,227 304,244 229,261 229,242 226,224 220,215 212,211 204,212 196,216 189,225 183,239 178,263 161,260',
+ '160,210 238,176 319,173 339,177 348,184 351,199 350,208 355,211 351,223 342,240 340,221 338,208 332,202 325,201 320,205 316,213 311,229 305,246 229,267 229,244 226,226 220,217 212,214 205,215 198,219 190,227 185,241 178,271 161,270',
  '9,234 96,235 161,234 230,226 307,212 354,207');
 refine('cutlass70',
- '21,218 21,197 27,187 43,181 84,173 127,167 158,140 170,136 204,134 246,134 271,137 292,145 317,167 337,173 347,181 351,194 350,209 344,219 336,225 336,207 332,198 327,194 321,194 316,200 313,210 310,230 247,247 243,247 244,225 240,211 234,203 225,200 217,202 210,208 205,221 203,237 182,240 178,224 21,219',
+ '21,218 21,197 27,187 43,181 84,173 127,167 158,140 170,136 204,134 246,134 271,137 292,145 317,167 337,173 347,181 351,194 350,209 344,219 336,225 336,210 334,201 330,197 326,196 322,197 318,202 315,212 310,230 247,247 243,247 245,225 242,214 237,206 232,203 225,203 218,205 213,211 208,222 205,237 182,240 178,224 21,219',
  '140,166 158,141 171,139 246,138 248,170 201,168|255,139 274,142 288,150 302,166 294,174 255,171|24,196 53,197 53,218 23,217|55,195 84,195 84,220 55,219|94,196 139,196 139,220 94,220|141,196 177,196 177,221 141,220|22,219 177,222 179,227 24,224|194,224 203,224 201,230 193,231|263,163 274,162 276,168 269,174 262,171',
  '22,197 27,187 43,181 84,173 127,167 158,166 200,168 248,170 215,181 178,197 139,196 84,194 53,196',
- '178,197 248,170 291,174 317,167 337,173 347,181 351,194 350,209 344,219 336,225 336,207 332,198 327,194 321,194 316,200 313,210 310,230 247,247 243,247 244,225 240,211 234,203 225,200 217,202 210,208 205,221 203,237 182,240',
+ '178,197 248,170 291,174 317,167 337,173 347,181 351,194 350,209 344,219 336,225 336,210 334,201 330,197 326,196 322,197 318,202 315,212 310,230 247,247 243,247 245,225 242,214 237,206 232,203 225,203 218,205 213,211 208,222 205,237 182,240',
  '22,209 180,209 242,205 311,194 351,192');
 refine('javelinPro',
  '42,451 53,432 40,417 30,403 28,382 32,366 40,358 61,341 92,328 126,319 155,316 184,316 249,302 305,253 319,245 344,241 396,239 450,240 483,242 515,249 550,265 582,282 620,288 660,287 661,277 665,272 677,271 680,275 678,307 662,315 670,330 673,352 668,377 658,399 650,415 650,398 650,369 643,340 631,321 618,316 604,319 592,331 581,351 571,376 561,425 559,435 414,451 411,415 405,391 395,377 383,372 369,374 355,381 344,395 335,416 326,460 274,465 158,464 54,455',
@@ -241,49 +241,137 @@ function prepare(id,image,factory=canvasFactory){
  }
  return {a,base,source,body,bodyCanvas:mask,side,hood,shade,shine,coverage,factory};
 }
+// Surface guides are in local source-cell pixels. Each side follows the body's shoulder
+// and rocker line, not a straight screen-space rectangle. Hood coordinates describe
+// far/near corners at the nose and windshield. The same parameters work for rollers.
+function surface(id,side,hood,front,door){
+ const a=map[id],[ox,oy]=a.crop;
+ a.surface={side:side.map(([x,t,b])=>[x+ox,t+oy,b+oy]),hood:hood.map(([x,y])=>[x+ox,y+oy]),front:front.map(([x,y])=>[x+ox,y+oy]),door};
+}
+surface('iroc87',[[213,283,356],[251,270,354],[297,257,350],[347,250,342],[429,241,328],[489,241,313]],
+ [[40,280],[213,283],[166,246],[329,248]],[[18,296],[40,279],[213,283],[213,356],[18,356]],[.44,.75]);
+surface('cutlass70',[[178,197,241],[201,185,244],[235,176,248],[274,173,240],[317,166,229],[349,179,218]],
+ [[28,188],[178,197],[127,167],[248,170]],[[20,194],[28,188],[178,197],[178,229],[20,226]],[.40,.77]);
+surface('fox',[[159,210,272],[188,199,269],[237,180,257],[278,176,250],[319,173,240],[352,185,224]],
+ [[24,202],[159,210],[121,177],[237,177]],[[9,205],[24,202],[159,210],[159,273],[9,273]],[.40,.76]);
+surface('javelinPro',[[278,369,465],[330,344,462],[414,316,451],[486,308,440],[574,293,420],[668,316,398]],
+ [[42,358],[278,369],[249,302],[435,310]],[[27,367],[42,358],[278,369],[278,466],[26,462]],[.37,.70]);
+surface('cutlassPro',[[301,361,469],[348,339,461],[421,313,447],[487,305,435],[575,285,421],[667,315,383]],
+ [[43,351],[301,361],[230,305],[429,310]],[[25,364],[43,351],[301,361],[301,469],[25,456]],[.36,.69]);
+
+// For the other body styles derive a usable guide from the existing panel contours.
+// Manually calibrated surfaces above use more accurate shoulder and sill geometry.
+function surfaceFor(a){
+ if(a.surface)return a.surface;
+ const s=a.side[0],hb=bounds(a.hood),sb=bounds(a.side),first=s[0],middle=s[1],rear=s[3]||s[2],
+   x0=first[0],x1=sb.r,depth=Math.max(12,sb.b-first[1]),
+   rearTop=rear[1],nearTop=middle[1],
+   hip=clamp(middle[0],x0+(x1-x0)*.2,x0+(x1-x0)*.66),
+   farFront=a.hood[0].reduce((p,q)=>q[0]<p[0]?q:p),
+   farRear=a.hood[0].reduce((p,q)=>q[1]<p[1]?q:p);
+ return {side:[[x0,first[1],first[1]+depth*.96],[hip,nearTop,nearTop+depth*.96],[x1,rearTop,rearTop+depth*.64]],
+  hood:[farFront,first,farRear,middle],front:[[hb.x-3,farFront[1]],[first[0],first[1]],[first[0],sb.b+1],[hb.x-3,sb.b+1]],door:[.39,.73]};
+}
+// Interpolate panel guides smoothly without overshooting their measured edges.
+function interpGuide(rows,x,col){
+ let i=0;while(i<rows.length-2&&x>rows[i+1][0])i++;
+ const l=rows[i],r=rows[i+1],dx=Math.max(.001,r[0]-l[0]),t=clamp((x-l[0])/dx,0,1);
+ const y0=l[col],y1=r[col],prev=rows[Math.max(0,i-1)],next=rows[Math.min(rows.length-1,i+2)];
+ const s=(y1-y0)/dx;
+ const tangent=(p,q)=>{const d=(q[col]-p[col])/Math.max(.001,q[0]-p[0]);return s===0||d*s<=0?0:Math.sign(s)*Math.min(Math.abs(d),Math.abs(s)*2)};
+ const m0=i===0?s:tangent(prev,r),m1=i===rows.length-2?s:tangent(l,next);
+ return (2*t*t*t-3*t*t+1)*y0+(t*t*t-2*t*t+t)*dx*m0+(-2*t*t*t+3*t*t)*y1+(t*t*t-t*t)*dx*m1;
+}
+function sideProjection(s){
+ const rows=s.side,x0=rows[0][0],x1=rows[rows.length-1][0];
+ return (u,v)=>{const x=x0+(x1-x0)*u,top=interpGuide(rows,x,1),bottom=interpGuide(rows,x,2);return [x,top+(bottom-top)*v]};
+}
+function hoodProjection(s){
+ const [ff,nf,fr,nr]=s.hood;
+ return (u,v)=>[(1-u)*(ff[0]+(nf[0]-ff[0])*v)+u*(fr[0]+(nr[0]-fr[0])*v),(1-u)*(ff[1]+(nf[1]-ff[1])*v)+u*(fr[1]+(nr[1]-fr[1])*v)];
+}
+// Paths are authored once in surface coordinates. Sample Bézier curves before projection;
+// unlike transforming only the control points, this conforms to nonlinear body guides.
+function traceGraphic(ctx,project,origin,commands){
+ let at=[0,0];const put=(x,y,start=false)=>{const p=project(x,y);ctx[start?'moveTo':'lineTo'](p[0]-origin[0],p[1]-origin[1]);};
+ ctx.beginPath();
+ for(const c of commands){
+  const [op,...a]=c;
+  if(op==='M'){at=a;put(...a,true);}
+  else if(op==='L'){const from=at;for(let i=1;i<=16;i++){const t=i/16;put(from[0]+(a[0]-from[0])*t,from[1]+(a[1]-from[1])*t);}at=a;}
+  else if(op==='C'){const from=at;for(let i=1;i<=32;i++){const t=i/32,k=1-t;put(k*k*k*from[0]+3*k*k*t*a[0]+3*k*t*t*a[2]+t*t*t*a[4],k*k*k*from[1]+3*k*k*t*a[1]+3*k*t*t*a[3]+t*t*t*a[5]);}at=a.slice(4);}
+  else if(op==='Z')ctx.closePath();
+ }
+ ctx.fill();
+}
+const rectUV=(u0,v0,u1,v1)=>[['M',u0,v0],['L',u1,v0],['L',u1,v1],['L',u0,v1],['Z']];
+// Classic flame licks: broad leading field, scalloped valleys and tapering curved tips.
+// Separate hood and flank designs avoid a straight vertical edge at the front fender.
+const flameSide=[
+ ['M',0,0],['L',.10,0],['C',.19,-.01,.24,.07,.31,.08],
+ ['C',.48,.13,.50,-.015,.65,.025],['C',.54,.075,.57,.26,.40,.23],
+ ['C',.29,.21,.30,.14,.22,.22],['C',.14,.35,.33,.41,.43,.31],
+ ['C',.55,.19,.61,.40,.71,.36],['C',.78,.34,.79,.19,.92,.18],
+ ['C',.84,.24,.87,.52,.67,.53],['C',.52,.53,.53,.41,.43,.47],
+ ['C',.33,.52,.32,.65,.44,.70],['C',.50,.74,.58,.60,.68,.66],
+ ['C',.77,.71,.80,.65,.84,.57],['C',.84,.79,.72,.86,.61,.84],
+ ['C',.49,.81,.50,.74,.36,.80],['C',.26,.85,.31,.97,.44,.92],
+ ['C',.35,1.02,.15,.94,.10,1],['L',0,1],['Z']
+];
+const flameHood=[
+ ['M',0,0],['L',.13,0],['C',.31,.025,.30,.10,.53,.10],['C',.68,.09,.74,.025,.96,.08],
+ ['C',.78,.14,.76,.24,.58,.25],['C',.42,.25,.42,.15,.32,.26],
+ ['C',.38,.38,.56,.33,.68,.32],['C',.81,.31,.79,.39,.95,.45],
+ ['C',.79,.47,.76,.56,.62,.52],['C',.46,.48,.36,.40,.30,.53],
+ ['C',.39,.65,.54,.56,.67,.63],['C',.79,.70,.84,.65,.98,.73],
+ ['C',.85,.80,.76,.82,.63,.75],['C',.49,.67,.39,.72,.34,.80],
+ ['C',.39,.92,.28,.96,.20,1],['L',0,1],['Z']
+];
+const sweepSide=[
+ ['M',0,.45],['C',.18,.39,.33,.45,.48,.39],['C',.69,.30,.81,.12,1,.10],
+ ['C',.84,.24,.82,.48,.66,.65],['C',.44,.83,.24,.61,0,.60],['Z']
+];
+const stripeSide=[
+ ['M',0,.33],['C',.25,.31,.47,.35,.69,.31],['C',.83,.28,.93,.21,1,.18],
+ ['L',1,.28],['C',.92,.31,.85,.38,.69,.42],['C',.47,.46,.25,.42,0,.44],['Z']
+];
 function graphicMask(p,style){
- const {a,factory}=p,[ox,oy,w,h]=a.crop,g=factory(w,h),ctx=g.getContext('2d',{willReadFrequently:true});ctx.fillStyle='#fff';
- if(!style||style==='none')return g;
- const side=bounds(a.side),s=a.side[0],start=s[0],end=s[2]||s[1],front=clamp(start[0],side.x,side.r-1),back=side.r;
- const depth=Math.max(12,(side.b-start[1])*.86);
- const X=u=>front+(back-front)*u-ox,Y=(u,v)=>start[1]+(end[1]-start[1])*u+depth*v-oy;
- const move=(u,v)=>ctx.moveTo(X(u),Y(u,v)),line=(u,v)=>ctx.lineTo(X(u),Y(u,v)),curve=(u1,v1,u2,v2,u3,v3)=>ctx.bezierCurveTo(X(u1),Y(u1,v1),X(u2),Y(u2,v2),X(u3),Y(u3,v3));
- const polygon=points=>{ctx.beginPath();points.forEach(([u,v],i)=>i?line(u,v):move(u,v));ctx.closePath();ctx.fill()};
+ const {a,factory}=p,[ox,oy,w,h]=a.crop,g=factory(w,h),ctx=g.getContext('2d',{willReadFrequently:true}),origin=[ox,oy];
+ ctx.fillStyle='#fff';if(!style||style==='none')return g;
+ const sf=surfaceFor(a),sp=sideProjection(sf),hp=hoodProjection(sf);
+ const sideLayer=factory(w,h),sc=sideLayer.getContext('2d');sc.fillStyle='#fff';
  if(style==='two-tone'){
-   // The accent wraps across the nose, through the side and around both arches.
-   // Layer is clipped by the full paint silhouette, not just a rectangular door decal.
-   const bb=bounds(a.outline||[...a.hood,...a.side,...a.extra]);
-   const belt=a.belt||[[bb.x,start[1]+depth*.48],[front,start[1]+depth*.48],[back,end[1]+depth*.48]];
-   ctx.beginPath();ctx.moveTo(belt[0][0]-ox,belt[0][1]-oy);for(let i=1;i<belt.length;i++)ctx.lineTo(belt[i][0]-ox,belt[i][1]-oy);
-   ctx.lineTo(bb.r+2-ox,belt[belt.length-1][1]-oy);ctx.lineTo(bb.r+2-ox,bb.b+2-oy);ctx.lineTo(bb.x-2-ox,bb.b+2-oy);ctx.lineTo(bb.x-2-ox,belt[0][1]-oy);ctx.closePath();ctx.fill();
+   const bb=bounds(a.outline||[...a.hood,...a.side,...a.extra]),rows=a.belt;
+   const belt=rows?rows.map(([x,y])=>[x,y]):[[bb.x,sf.side[0][1]+(sf.side[0][2]-sf.side[0][1])*.49],...sf.side.map(([x,t,b])=>[x,t+(b-t)*.49])];
+   ctx.beginPath();ctx.moveTo(bb.x-2-ox,belt[0][1]-oy);
+   for(let i=0;i<belt.length-1;i++){const x0=belt[i][0],x1=belt[i+1][0];for(let k=0;k<=16;k++){const x=x0+(x1-x0)*k/16;ctx.lineTo(x-ox,interpGuide(belt,x,1)-oy);}}
+   ctx.lineTo(bb.r+2-ox,belt[belt.length-1][1]-oy);ctx.lineTo(bb.r+2-ox,bb.b+2-oy);ctx.lineTo(bb.x-2-ox,bb.b+2-oy);ctx.closePath();ctx.fill();
+ }else if(style==='flames'){
+   traceGraphic(sc,sp,origin,flameSide);
+ }else if(style==='sweep'){
+   traceGraphic(sc,sp,origin,sweepSide);
+ }else if(style==='side-stripe'){
+   traceGraphic(sc,sp,origin,stripeSide);
+ }else if(style==='sponsor-panel'){
+   const [l,r]=sf.door,d=.025;traceGraphic(sc,sp,origin,[['M',l+d,.29],['L',r-d,.29],['C',r,.29,r,.32,r,.35],['L',r,.67],['C',r,.70,r-d,.72,r-d,.72],['L',l+d,.72],['C',l,.72,l,.70,l,.67],['L',l,.35],['C',l,.31,l,.29,l+d,.29],['Z']]);
  }
- if(style==='side-stripe')polygon([[0,.38],[.31,.27],[.83,.27],[1,.11],[1,.26],[.83,.43],[.31,.43],[0,.55]]);
- if(style==='flames'){
-   ctx.beginPath();move(0,.08);line(.14,.08);
-   curve(.31,.06,.32,.30,.51,.13);curve(.64,-.04,.71,.15,.91,.06);
-   curve(.72,.31,.65,.20,.56,.35);curve(.47,.49,.34,.36,.29,.48);
-   curve(.38,.62,.53,.37,.67,.48);curve(.76,.55,.84,.47,.98,.42);
-   curve(.83,.67,.70,.63,.66,.70);curve(.51,.85,.39,.68,.30,.80);
-   curve(.17,.97,.08,.73,0,.94);ctx.closePath();ctx.fill();
- }
- if(style==='sweep')polygon([[0,.04],[.31,.05],[1,.70],[1,1.5],[.84,1.5],[.18,.25],[0,.25]]);
- if(style==='sponsor-panel')polygon([[.36,.18],[.73,.18],[.76,.67],[.38,.67]]);
- ctx.globalCompositeOperation='destination-in';ctx.drawImage(style==='two-tone'?p.bodyCanvas:p.side,0,0);ctx.globalCompositeOperation='source-over';
- if(style==='stripes'||style==='flames'){
-   const hood=bounds(a.hood),q=hood.r-hood.x,l=hood.b-hood.y;
-   const layer=factory(w,h),hc=layer.getContext('2d');
-   hc.fillStyle='#fff';
-   // Two tapered, parallel longitudinal racing stripes projected across the hood plane.
+ // Only the true side panel receives the side graphics; the wheel openings and trim
+ // are also protected by the paint silhouette in the final pass.
+ sc.globalCompositeOperation='destination-in';sc.drawImage(p.side,0,0);
+ ctx.drawImage(sideLayer,0,0);
+ if(style==='flames'||style==='stripes'){
+   const layer=factory(w,h),hc=layer.getContext('2d');hc.fillStyle='#fff';
    if(style==='stripes'){
-     for(const n of [0,.15]){hc.beginPath();hc.moveTo(hood.x-ox+q*.08,hood.b-oy-l*(.12+n));hc.lineTo(hood.x-ox+q*.23,hood.b-oy-l*(.12+n+.12));hc.lineTo(hood.r-ox-q*.04,hood.y-oy+l*(.37-n));hc.lineTo(hood.r-ox-q*.04,hood.y-oy+l*(.51-n));hc.closePath();hc.fill();}
-   }else{
-     hc.beginPath();hc.moveTo(hood.x-ox,hood.b-oy);hc.lineTo(hood.x-ox,hood.y-oy+l*.52);
-     hc.bezierCurveTo(hood.x-ox+q*.25,hood.y-oy+l*.2,hood.x-ox+q*.33,hood.b-oy-l*.25,hood.x-ox+q*.75,hood.y-oy+l*.2);
-     hc.bezierCurveTo(hood.x-ox+q*.53,hood.b-oy-l*.13,hood.x-ox+q*.38,hood.y-oy+l*.65,hood.x-ox+q*.70,hood.y-oy+l*.68);hc.lineTo(hood.x-ox+q*.35,hood.b-oy);hc.closePath();hc.fill();
-   }
+     traceGraphic(hc,hp,origin,rectUV(0,.33,1,.445));
+     traceGraphic(hc,hp,origin,rectUV(0,.555,1,.67));
+   }else traceGraphic(hc,hp,origin,flameHood);
    hc.globalCompositeOperation='destination-in';hc.drawImage(p.hood,0,0);
    ctx.drawImage(layer,0,0);
+   // Paint the nose to join hood and side flames seamlessly. The full silhouette
+   // removes headlights, intake openings, grilles and chrome before compositing.
+   if(style==='flames'){const noseX=sf.side[0][0];maskPolys(ctx,[sf.front.map(([x,y])=>[x>=noseX-1?x+2:x,y])],origin);}
  }
+ ctx.globalCompositeOperation='destination-in';ctx.drawImage(p.bodyCanvas,0,0);ctx.globalCompositeOperation='source-over';
  return g;
 }
 function draw(canvas,p,look={}){
@@ -291,6 +379,7 @@ function draw(canvas,p,look={}){
  if(canvas.width!==w)canvas.width=w;if(canvas.height!==h)canvas.height=h;
  const ctx=canvas.getContext('2d'),baseColor=rgb(look.paint),accent=rgb(look.accent)||[232,232,232];
  if(!baseColor&&(!look.graphic||look.graphic==='none')){ctx.drawImage(p.base,0,0);return;}
+ const baseGlint=baseColor ? .65+.35*clamp(Math.max(...baseColor)/180,0,1):1,accentGlint=.65+.35*clamp(Math.max(...accent)/180,0,1);
  const out=ctx.createImageData(w,h);out.data.set(source.data);
  const g=look.graphic&&look.graphic!=='none'?graphicMask(p,look.graphic).getContext('2d').getImageData(0,0,w,h).data:null;
  for(let i=0;i<out.data.length;i+=4){
@@ -302,8 +391,8 @@ function draw(canvas,p,look={}){
    for(let k=0;k<3;k++){
      const original=source.data[i+k];
      let base=baseColor?clamp((baseColor[k]*.97+3)*light,0,255):original;
-     if(baseColor)base=base+(255-base)*glint;
-     let graphic=clamp((accent[k]*.97+3)*light,0,255);graphic+=(255-graphic)*glint;
+     if(baseColor)base=base+(255-base)*glint*baseGlint;
+     let graphic=clamp((accent[k]*.97+3)*light,0,255);graphic+=(255-graphic)*glint*accentGlint;
      const transformed=base*(1-ga)+graphic*ga;
      out.data[i+k]=Math.round(original+(transformed-original)*alpha);
    }
