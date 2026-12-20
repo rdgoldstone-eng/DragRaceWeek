@@ -1,17 +1,26 @@
-# DragRaceWeek — v0.19
-**Expanded Car Marketplace**
+# DragRaceWeek — v0.20
+**Live Paint & Graphics Shop**
 
 A static, mobile-first drag-and-drive garage prototype. All new custom drivers start at rookie skill levels. Existing careers and the Goldstone Racing reference career remain available.
 
-## v0.19 update from v0.18 (existing GitHub Pages repository)
+## v0.20 update from v0.19 (existing GitHub Pages repository)
 
-1. Export a backup of your current career from **More → Save & Settings → Export career**.
-2. Extract the update ZIP. Upload the three new WebP sheets to **assets/cars/** first. Keep every existing artwork file.
-3. Upload and replace all four files in **game/** with the update versions.
-4. Upload and replace **index.html** and **README.md** in the repository root last.
-5. Let GitHub Pages deploy, then reopen the game. The banner should show **v0.19**. Existing saved careers automatically gain the additional models, with no change to previously owned cars, current funds, driver, or jobs.
+1. Export a backup of your career from **More → Save & Settings → Export career**.
+2. Extract this update ZIP. Upload all five files in **game/**, including the new **paint.js**. Replace the other four files.
+3. Upload and replace **index.html** and **README.md** in the repository root last.
+4. Keep the existing **assets/** folder exactly as it is. No artwork needs to be re-uploaded if you already installed v0.19.
+5. Wait for GitHub Pages to deploy, reopen your usual game URL, and verify the banner says **v0.20**. Your existing career migrates automatically.
 
-This update-only package does not contain the unchanged artwork from v0.18. Do not delete or replace your repository, assets folder, or browser data. No build step is needed.
+This is an update-only package. Do not delete the repository, existing artwork, or browser data. No build step is needed.
+
+## New in v0.20
+
+- Open **Garage → Paint & Graphics**, or use the shortcut inside Car Builder and the car's details. Select any owned marketplace car (48 configurations across 40 distinct body illustrations).
+- Choose from 12 preset body colors, a custom color picker or original artwork. Change graphics live: hood stripes, side stripe, two-tone, flames, sweep or door panel. Set the graphics color separately. The preview stays visible above the controls on phones.
+- Compare the draft with the saved look, reset without charge, and see the in-game quote and remaining balance. Applying charges $900 for a paint change and $250–$600 for a graphics design (a $150 removal fee); only changed work is charged. All prices are fictional game values.
+- Installed appearance is saved on each individual car and appears in My Cars, Garage, Car Builder, details and resale listings. Customize freely before applying; cosmetic work does not affect performance, parts, or event eligibility.
+- Named reference cars and roster illustrations are preserved. Uploaded photos are not recolored; restore the model artwork to customize, and the previously saved look will return.
+- This is a masked 2D illustration system, not a 3D body model. Original painted details, reflections and some edge colors can remain visible. Installed-part visual changes are not included yet.
 
 ## New in v0.19
 
@@ -21,7 +30,7 @@ This update-only package does not contain the unchanged artwork from v0.18. Do n
 - Compact list view, gallery view, actual pagination (8 or 6 cards per page), visible condition and pricing, and purchase details including post-purchase cash. Unaffordable purchases and purchases when there is no garage space are disabled.
 - New Pontiac 400 and Ford 4.6L engine assemblies and Ford 4R70W automatic with applicable compatibility checks.
 - Existing careers migrate from v0.18 without changing their balance, owned cars, driver identity or work orders. Prices and builds are game values.
-- Visual body customization (paint, graphics and parts-driven changes) is not implemented yet. The images currently illustrate model/body configurations, not exact installed components.
+- As of v0.20, paint/graphics are customizable; the images still illustrate body configurations rather than exact installed components.
 
 ## Current folder structure
 
@@ -32,6 +41,7 @@ game/
   app.js
   data.js
   model.js
+  paint.js
   style.css
 assets/
   cars/       17 WebP sheets, original panel sizes
@@ -52,7 +62,7 @@ No build step, installation, test scripts, ZIP files or original PNGs are needed
 
 ## Testing & scope
 
-Open index.html locally on a desktop browser or host at the existing GitHub Pages URL. Autosave is stored locally in the browser; export/import JSON for backups. The version banner reads v0.19. Model and simulated UI tests pass; visual mobile testing remains necessary.
+Use the existing GitHub Pages URL or a local HTTP server (some browsers restrict canvas image access from file URLs). Autosave is stored locally in the browser; export/import JSON for backups. The version banner reads v0.20. Model, simulated UI and actual canvas-render tests pass; physical iPhone/Safari testing remains necessary.
 
 Real-time cockpit racing, starting-tree reaction and tilt steering, road events and checkpoints, trailer packing, opponents, points, sponsorships and results are upcoming modules, not functional yet. The reference cars, fictional budgets, prototype ratings, class estimates and brand representations are for private game development. Obtain any necessary asset/name permissions before public release.
 
