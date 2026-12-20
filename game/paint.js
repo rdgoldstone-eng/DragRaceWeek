@@ -1,5 +1,5 @@
 /* DragRaceWeek live paint renderer. Original vehicle renders stay immutable.
-   Per-body paint geometry excludes glass, grilles, headlights and wheels. */
+   Precision masks have separate cutouts for glass, grille, lights and wheels; legacy masks approximate body panels. */
 (function(root){
 'use strict';
 const map={};
@@ -141,6 +141,45 @@ c('mustang03Pro',4,'551,776 571,756 634,741 653,724 668,715 708,710 769,711 769,
 c('viper13Pro',5,'1051,781 1077,761 1150,739 1165,727 1186,718 1245,716 1289,721 1293,738 1364,747 1280,778 1242,800 1178,814 1110,806 1084,797',
  '1280,778 1364,747 1434,736 1466,723 1516,721 1523,732 1518,760 1508,780 1497,791 1491,766 1482,753 1465,753 1453,766 1442,799 1438,819 1338,854 1331,822 1319,801 1302,791 1291,805 1281,830 1275,858 1261,864',
  '1224,717 1247,692 1271,683 1362,681 1396,686 1424,701 1445,726 1436,737 1419,708 1394,694 1365,689 1361,747 1353,747 1359,689 1273,691 1250,700 1232,719|1049,821 1079,813 1127,822 1220,820 1263,809 1274,836 1262,863 1065,859 1048,847');
+// Fine contours are in local source-cell pixels (before CSS display scaling).
+// A single body silhouette with cutouts prevents seams between adjacent paint polygons.
+// Explicit cuts protect glazing, lighting, brightwork, and mechanical openings.
+function refine(id,outline,cut,hood,side,belt){
+ const a=map[id],[ox,oy]=a.crop,parse=s=>s.split('|').filter(Boolean).map(t=>pts(t).map(([x,y])=>[x+ox,y+oy]));
+ a.outline=parse(outline);a.cut=parse(cut);a.hood=parse(hood);a.side=parse(side);a.extra=[];
+ a.belt=pts(belt).map(([x,y])=>[x+ox,y+oy]);
+}
+refine('iroc87',
+ '22,347 21,339 23,329 22,305 24,299 40,279 58,270 88,259 116,252 166,246 176,238 222,204 235,201 263,197 302,196 334,197 367,199 390,203 409,213 439,239 479,240 488,243 490,247 490,257 487,270 494,274 497,280 495,293 492,306 475,317 474,309 472,291 469,282 464,275 457,270 449,270 442,275 436,283 432,294 428,307 426,333 320,347 319,317 316,298 310,287 302,281 294,278 285,280 275,285 268,293 261,305 257,321 254,356 218,356 174,355 99,355 66,351',
+ '174,244 224,205 239,202 264,201 302,200 330,201 340,204 329,248 295,246 259,244 211,243|348,204 365,204 381,208 391,215 408,246 338,246|26,299 40,281 70,281 55,301 29,301|145,303 161,281 212,283 213,287 199,305 150,305|29,311 47,312 48,324 30,324|56,313 139,315 143,321 140,338 57,335|158,317 186,317 186,331 158,330|23,329 54,330 54,334 23,333|143,333 254,333 254,338 144,338|319,321 426,304 426,311 319,328|475,301 492,292 491,298 475,307|239,309 253,306 252,313 240,315|425,258 431,257 432,262 426,264|487,263 491,268 489,274 486,272',
+ '24,299 40,279 58,270 88,259 116,252 166,246 183,245 260,243 329,248 267,265 214,283 161,281 70,280',
+ '213,283 329,248 439,239 488,243 490,257 487,270 494,274 497,280 495,293 492,306 475,317 474,309 472,291 469,282 464,275 457,270 449,270 442,275 436,283 432,294 428,307 426,333 320,347 319,317 316,298 310,287 302,281 294,278 285,280 275,285 268,293 261,305 257,321 254,356 213,356',
+ '20,307 110,310 210,310 254,305 319,298 427,280 497,276');
+refine('fox',
+ '9,237 10,229 16,226 17,210 23,202 40,195 75,185 114,178 121,177 156,144 166,139 196,136 238,134 264,136 287,141 306,156 320,173 339,177 348,184 351,199 350,208 355,211 351,223 342,239 340,220 336,207 330,201 322,201 316,205 311,213 307,227 304,244 234,259 229,261 229,242 226,224 220,215 212,211 204,212 196,216 189,225 183,239 178,263 124,263 79,261 37,257 16,249',
+ '126,175 157,145 167,142 237,140 237,176 197,175 155,174|247,142 272,143 279,147 291,172 244,175|286,146 305,157 317,175 295,174|20,209 44,209 45,226 18,225|48,217 95,217 91,224 49,225|99,213 105,209 137,210 151,210 159,215 162,230 96,229|21,253 177,260 175,263 30,262|244,174 259,173 263,179 253,181 244,179|336,199 350,202 351,207 337,205',
+ '24,202 40,195 75,185 114,178 126,175 160,174 197,175 238,176 203,191 161,210 104,210 45,208',
+ '160,210 238,176 319,173 339,177 348,184 351,199 350,208 355,211 351,223 342,239 340,220 336,207 330,201 322,201 316,205 311,213 307,227 304,244 229,261 229,242 226,224 220,215 212,211 204,212 196,216 189,225 183,239 178,263 161,260',
+ '9,234 96,235 161,234 230,226 307,212 354,207');
+refine('cutlass70',
+ '21,218 21,197 27,187 43,181 84,173 127,167 158,140 170,136 204,134 246,134 271,137 292,145 317,167 337,173 347,181 351,194 350,209 344,219 336,225 336,207 332,198 327,194 321,194 316,200 313,210 310,230 247,247 243,247 244,225 240,211 234,203 225,200 217,202 210,208 205,221 203,237 182,240 178,224 21,219',
+ '140,166 158,141 171,139 246,138 248,170 201,168|255,139 274,142 288,150 302,166 294,174 255,171|24,196 53,197 53,218 23,217|55,195 84,195 84,220 55,219|94,196 139,196 139,220 94,220|141,196 177,196 177,221 141,220|22,219 177,222 179,227 24,224|194,224 203,224 201,230 193,231|263,163 274,162 276,168 269,174 262,171',
+ '22,197 27,187 43,181 84,173 127,167 158,166 200,168 248,170 215,181 178,197 139,196 84,194 53,196',
+ '178,197 248,170 291,174 317,167 337,173 347,181 351,194 350,209 344,219 336,225 336,207 332,198 327,194 321,194 316,200 313,210 310,230 247,247 243,247 244,225 240,211 234,203 225,200 217,202 210,208 205,221 203,237 182,240',
+ '22,209 180,209 242,205 311,194 351,192');
+refine('javelinPro',
+ '42,451 53,432 40,417 30,403 28,382 32,366 40,358 61,341 92,328 126,319 155,316 184,316 249,302 305,253 319,245 344,241 396,239 450,240 483,242 515,249 550,265 582,282 620,288 660,287 661,277 665,272 677,271 680,275 678,307 662,315 670,330 673,352 668,377 658,399 650,415 650,398 650,369 643,340 631,321 618,316 604,319 592,331 581,351 571,376 561,425 559,435 414,451 411,415 405,391 395,377 383,372 369,374 355,381 344,395 335,416 326,460 274,465 158,464 54,455',
+ '257,299 312,251 329,246 399,246 444,251 435,309 398,308 346,304|454,252 485,252 508,259 546,284 524,307 441,310|34,369 55,366 143,366 246,369 272,372 279,387 279,410 273,421 244,422 145,420 50,416 33,411 29,396|76,425 126,428 123,439 87,438|171,429 229,429 226,442 178,441|301,397 320,395 321,401 302,404|415,426 425,418 443,410 460,414 465,423 457,437 428,449 411,450',
+ '40,358 61,341 92,328 126,319 155,316 184,316 249,302 346,304 435,310 392,323 278,367 145,366',
+ '278,369 435,310 524,307 582,282 620,288 662,315 670,330 673,352 668,377 658,399 650,415 650,398 650,369 643,340 631,321 618,316 604,319 592,331 581,351 571,376 561,435 414,451 411,415 405,391 395,377 383,372 369,374 355,381 344,395 335,416 326,460 278,465',
+ '29,416 145,423 278,426 411,403 559,359 670,341');
+refine('cutlassPro',
+ '30,450 36,442 27,433 25,411 26,404 40,397 40,365 45,352 65,340 112,325 177,310 230,305 293,246 306,241 345,236 397,234 452,235 487,238 516,243 527,249 565,285 580,284 659,284 661,280 674,278 678,282 677,309 667,314 669,332 666,345 665,357 653,382 639,399 640,372 638,350 630,333 617,324 606,324 592,333 581,350 570,371 560,406 558,421 421,447 420,418 416,396 409,379 397,370 384,371 372,375 365,383 359,402 355,425 355,457 301,469 207,466 121,461 60,457',
+ '239,302 295,247 310,243 346,242 397,242 438,245 429,310 393,306 324,301|446,246 477,242 497,245 521,305 436,311|501,245 521,249 548,300 529,305|43,365 96,365 96,394 42,391|98,366 226,369 224,404 98,399|229,371 298,371 298,401 229,399|46,424 57,424 58,438 45,438|257,435 279,437 279,451 255,450|327,417 340,415 340,424 328,427|526,321 538,320 539,327 528,327',
+ '44,352 65,340 112,325 177,310 230,305 324,301 429,310 378,330 301,361 226,365 96,362',
+ '301,361 429,310 548,300 580,284 659,284 667,314 669,332 666,345 665,357 653,382 639,399 640,372 638,350 630,333 617,324 606,324 592,333 581,350 570,371 560,421 421,447 420,418 416,396 409,379 397,370 384,371 372,375 365,383 359,402 355,457 301,469',
+ '26,403 150,408 301,410 420,390 560,355 666,337');
+
 for(const [k,v] of Object.entries(map)){if(/Pro$/.test(k))map[k+'Roller']=v;}
 // All paint masks are painted geometry; source image lighting and detail are sampled and retained.
 const canvasFactory=(w,h)=>{const e=document.createElement('canvas');e.width=w;e.height=h;return e;};
@@ -161,16 +200,46 @@ function prepare(id,image,factory=canvasFactory){
  ctx.drawImage(image,x,y,w,h,0,0,w,h);
  const source=ctx.getImageData(0,0,w,h);
  const mask=factory(w,h),mc=mask.getContext('2d',{willReadFrequently:true});
- maskPolys(mc,[...a.hood,...a.side,...a.extra],[x,y]);
+ const clip=(ctx,polys)=>{maskPolys(ctx,polys,[x,y]);if(a.cut){ctx.globalCompositeOperation='destination-out';maskPolys(ctx,a.cut,[x,y]);ctx.globalCompositeOperation='source-over';}};
+ clip(mc,a.outline||[...a.hood,...a.side,...a.extra]);
  const body=mc.getImageData(0,0,w,h).data;
- const side=factory(w,h);maskPolys(side.getContext('2d'),a.side,[x,y]);
- const hood=factory(w,h);maskPolys(hood.getContext('2d'),a.hood,[x,y]);
+ const side=factory(w,h);clip(side.getContext('2d'),a.side);
+ const hood=factory(w,h);clip(hood.getContext('2d'),a.hood);
  let histogram=new Float64Array(256),hues=new Float64Array(12),samples=0,sat=0;
- for(let i=0;i<source.data.length;i+=4){if(body[i+3]<200)continue;const r=source.data[i],g=source.data[i+1],b=source.data[i+2],l=lum(r,g,b),[h,s]=hue(r,g,b);if(l>.055&&l<.96){histogram[Math.round(l*255)]++;samples++;}if(l>.09&&s>.23){hues[Math.floor(h*2)%12]++;sat++;}}
- let total=0,median=.35;for(let j=0;j<256;j++){total+=histogram[j];if(total>=samples/2){median=clamp(j/255,.12,.8);break}}
+ // Integral images let us identify actual highlights relative to nearby body panels,
+ // instead of allowing a bright factory colour to remain silver or white.
+ const stride=w+1, sum=new Float64Array((w+1)*(h+1)),weight=new Float64Array(sum.length),luma=new Float32Array(w*h);
+ for(let py=0;py<h;py++){let row=0,wr=0;for(let px=0;px<w;px++){
+   const j=py*w+px,i=j*4,r=source.data[i],g=source.data[i+1],b=source.data[i+2],l=lum(r,g,b),aw=body[i+3]/255;
+   luma[j]=l;row+=l*aw;wr+=aw;
+   const t=(py+1)*stride+px+1;sum[t]=sum[t-stride]+row;weight[t]=weight[t-stride]+wr;
+   if(aw<.78)continue;
+   const [hueId,s]=hue(r,g,b);
+   if(l>.045&&l<.97){histogram[Math.round(l*255)]++;samples++;}
+   if(l>.09&&s>.23){hues[Math.floor(hueId*2)%12]++;sat++;}
+ }}
+ let total=0,median=.35;for(let j=0;j<256;j++){total+=histogram[j];if(total>=samples/2){median=clamp(j/255,.085,.82);break}}
  let hi=0;for(let j=1;j<12;j++)if(hues[j]>hues[hi])hi=j;
- const chromatic=samples>0&&sat/samples>.27&&(hues[hi]+hues[(hi+11)%12]+hues[(hi+1)%12])/Math.max(1,sat)>.58;
- return {a,base,source,body,side,hood,median,dominantHue:(hi+.5)/2,chromatic,factory};
+ const chromatic=samples>0&&sat/samples>.27&&(hues[hi]+hues[(hi+11)%12]+hues[(hi+1)%12])/Math.max(1,sat)>.58,dominantHue=(hi+.5)/2;
+ const shade=new Float32Array(w*h),shine=new Float32Array(w*h),coverage=new Float32Array(w*h);
+ const box=(arr,x0,y0,x1,y1)=>arr[y1*stride+x1]-arr[y1*stride+x0]-arr[y0*stride+x1]+arr[y0*stride+x0];
+ const radius=Math.max(4,Math.round(w*.018));
+ for(let py=0;py<h;py++)for(let px=0;px<w;px++){
+   const j=py*w+px,i=j*4,aw=body[i+3]/255;if(!aw)continue;
+   const l=luma[j],x0=Math.max(0,px-radius),x1=Math.min(w,px+radius+1),y0=Math.max(0,py-radius),y1=Math.min(h,py+radius+1);
+   const area=box(weight,x0,y0,x1,y1),local=area>0?box(sum,x0,y0,x1,y1)/area:l;
+   const relative=(l+.018)/(median+.018);
+   shade[j]=clamp(1.48*relative/(relative+.68),.035,1.35);
+   // A high-pass glint preserves narrow reflections without washing an entire silver panel out.
+   shine[j]=clamp(smooth(l-local,.04,.22)*.29+smooth(l,Math.max(.46,median*1.36),.99)*.30,0,.45);
+   let alpha=aw;
+   if(!a.outline){ // legacy contours: avoid tinting bright chrome and shadows in approximate regions
+     if(chromatic){const [h,s]=hue(source.data[i],source.data[i+1],source.data[i+2]),dh=Math.min(Math.abs(h-dominantHue),6-Math.abs(h-dominantHue));alpha*=.86+.14*smooth(s,.06,.3)*(1-smooth(dh,.65,1.85));}
+     alpha*=.48+.52*smooth(l,.012,.075);
+   }
+   coverage[j]=alpha;
+ }
+ return {a,base,source,body,bodyCanvas:mask,side,hood,shade,shine,coverage,factory};
 }
 function graphicMask(p,style){
  const {a,factory}=p,[ox,oy,w,h]=a.crop,g=factory(w,h),ctx=g.getContext('2d',{willReadFrequently:true});ctx.fillStyle='#fff';
@@ -180,7 +249,14 @@ function graphicMask(p,style){
  const X=u=>front+(back-front)*u-ox,Y=(u,v)=>start[1]+(end[1]-start[1])*u+depth*v-oy;
  const move=(u,v)=>ctx.moveTo(X(u),Y(u,v)),line=(u,v)=>ctx.lineTo(X(u),Y(u,v)),curve=(u1,v1,u2,v2,u3,v3)=>ctx.bezierCurveTo(X(u1),Y(u1,v1),X(u2),Y(u2,v2),X(u3),Y(u3,v3));
  const polygon=points=>{ctx.beginPath();points.forEach(([u,v],i)=>i?line(u,v):move(u,v));ctx.closePath();ctx.fill()};
- if(style==='two-tone')polygon([[0,.48],[1,.48],[1,2],[0,2]]);
+ if(style==='two-tone'){
+   // The accent wraps across the nose, through the side and around both arches.
+   // Layer is clipped by the full paint silhouette, not just a rectangular door decal.
+   const bb=bounds(a.outline||[...a.hood,...a.side,...a.extra]);
+   const belt=a.belt||[[bb.x,start[1]+depth*.48],[front,start[1]+depth*.48],[back,end[1]+depth*.48]];
+   ctx.beginPath();ctx.moveTo(belt[0][0]-ox,belt[0][1]-oy);for(let i=1;i<belt.length;i++)ctx.lineTo(belt[i][0]-ox,belt[i][1]-oy);
+   ctx.lineTo(bb.r+2-ox,belt[belt.length-1][1]-oy);ctx.lineTo(bb.r+2-ox,bb.b+2-oy);ctx.lineTo(bb.x-2-ox,bb.b+2-oy);ctx.lineTo(bb.x-2-ox,belt[0][1]-oy);ctx.closePath();ctx.fill();
+ }
  if(style==='side-stripe')polygon([[0,.38],[.31,.27],[.83,.27],[1,.11],[1,.26],[.83,.43],[.31,.43],[0,.55]]);
  if(style==='flames'){
    ctx.beginPath();move(0,.08);line(.14,.08);
@@ -192,7 +268,7 @@ function graphicMask(p,style){
  }
  if(style==='sweep')polygon([[0,.04],[.31,.05],[1,.70],[1,1.5],[.84,1.5],[.18,.25],[0,.25]]);
  if(style==='sponsor-panel')polygon([[.36,.18],[.73,.18],[.76,.67],[.38,.67]]);
- ctx.globalCompositeOperation='destination-in';ctx.drawImage(p.side,0,0);ctx.globalCompositeOperation='source-over';
+ ctx.globalCompositeOperation='destination-in';ctx.drawImage(style==='two-tone'?p.bodyCanvas:p.side,0,0);ctx.globalCompositeOperation='source-over';
  if(style==='stripes'||style==='flames'){
    const hood=bounds(a.hood),q=hood.r-hood.x,l=hood.b-hood.y;
    const layer=factory(w,h),hc=layer.getContext('2d');
@@ -211,28 +287,23 @@ function graphicMask(p,style){
  return g;
 }
 function draw(canvas,p,look={}){
- const {source,body,median,chromatic,dominantHue,a}=p,[,,w,h]=a.crop;
+ const {source,body,shade,shine,coverage,a}=p,[,,w,h]=a.crop;
  if(canvas.width!==w)canvas.width=w;if(canvas.height!==h)canvas.height=h;
  const ctx=canvas.getContext('2d'),baseColor=rgb(look.paint),accent=rgb(look.accent)||[232,232,232];
  if(!baseColor&&(!look.graphic||look.graphic==='none')){ctx.drawImage(p.base,0,0);return;}
  const out=ctx.createImageData(w,h);out.data.set(source.data);
  const g=look.graphic&&look.graphic!=='none'?graphicMask(p,look.graphic).getContext('2d').getImageData(0,0,w,h).data:null;
  for(let i=0;i<out.data.length;i+=4){
-   let alpha=body[i+3]/255;if(alpha===0)continue;
-   const r=source.data[i],gr=source.data[i+1],b=source.data[i+2],l=lum(r,gr,b);
-   // Chrome reflections and deep tire/window shadows outside the exact colour family
-   // remain neutral; this also protects minor contour discrepancies in generated artwork.
-   if(chromatic){const [h,s]=hue(r,gr,b),dh=Math.min(Math.abs(h-dominantHue),6-Math.abs(h-dominantHue));const same=1-smooth(dh,.65,1.85);alpha*=.72+.28*smooth(s,.07,.30)*same;}
-   alpha*=.18+.82*smooth(l,.015,.095);
-   alpha*=1-.22*smooth(l,.82,.99);
-   const ga=g?g[i+3]/255:0;
-   const relative=(l+.018)/(median+.018);
-   const shade=clamp(1.37*relative/(relative+.82),.07,1.22);
-   const shine=clamp(smooth(l,.42,.96)*.64+smooth(relative,1.7,4.6)*.17,0,.76);
+   const j=i/4,alpha=coverage[j];if(alpha===0)continue;
+   // Graphics are already clipped to painted surfaces. Normalize the edge coverage
+   // so anti-aliased body boundaries are only applied once.
+   const ga=g?clamp(g[i+3]/Math.max(1,body[i+3]),0,1):0;
+   const light=shade[j],glint=shine[j];
    for(let k=0;k<3;k++){
-     let original=source.data[i+k],base=baseColor?clamp((baseColor[k]*.94+8)*shade,0,255):original;
-     if(baseColor)base=base+(255-base)*shine;
-     let graphic=clamp((accent[k]*.94+8)*shade,0,255);graphic+=(255-graphic)*shine;
+     const original=source.data[i+k];
+     let base=baseColor?clamp((baseColor[k]*.97+3)*light,0,255):original;
+     if(baseColor)base=base+(255-base)*glint;
+     let graphic=clamp((accent[k]*.97+3)*light,0,255);graphic+=(255-graphic)*glint;
      const transformed=base*(1-ga)+graphic*ga;
      out.data[i+k]=Math.round(original+(transformed-original)*alpha);
    }
