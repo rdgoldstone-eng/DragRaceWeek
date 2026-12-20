@@ -82,3 +82,40 @@
 .setup-import{margin-top:15px}
 .vehicle-art.deferred-art{background-image:none!important;background-color:#181d24}
 @media(max-width:365px){.onboard-brand .logo{font-size:25px}.driver-intro .portrait-large{width:72px}.portrait-choices{gap:3px}.driver-portrait{font-size:15px}}
+
+/* 0.19 mobile-first vehicle classifieds */
+.vehicle-art.market-sheet{background-size:300% 200%;aspect-ratio:1}
+.vehicle-art.market-street-01{background-image:url('../assets/cars/market-street-01.webp')}
+.vehicle-art.market-street-02{background-image:url('../assets/cars/market-street-02.webp')}
+.vehicle-art.market-promods-01{background-image:url('../assets/cars/market-promods-01.webp')}
+.vehicle-art.deferred-art{background-image:none!important;background-color:#181d24}
+.market-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--line);border-radius:10px;background:var(--panel);margin-bottom:12px;overflow:hidden}
+.market-summary>div{padding:12px 10px;min-width:0;border-right:1px solid var(--line)}
+.market-summary>div:last-child{border-right:0}.market-summary strong{display:block;font-size:24px;line-height:1.15;font-weight:850;font-variant-numeric:tabular-nums}.market-summary span{font-size:11px;color:var(--muted);display:block;margin-top:4px}
+.market-categories{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:14px}
+.market-category{min-width:0;text-align:left;display:flex;flex-direction:column;justify-content:space-between;gap:4px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);padding:9px 10px;min-height:57px;color:var(--muted);font-weight:700;font-size:12px}
+.market-category strong{font-size:15px;color:var(--text);line-height:1}.market-category.selected{background:#352b20;border-color:var(--accent);color:var(--accent)}.market-category.selected strong{color:var(--accent)}
+.market-tools{display:flex;flex-direction:column;gap:9px;margin-bottom:12px}
+.market-search-row{display:flex;gap:8px;align-items:stretch}.market-search-row input{min-width:0;flex:1;font-size:16px}.market-search-row .btn{flex-shrink:0}
+.market-filter-panel{border:1px solid var(--line);background:var(--panel);border-radius:9px;padding:12px}.market-filter-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.market-afford{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--text)}.market-afford input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent);padding:0}.market-filter-bottom{margin-top:10px}
+.market-sort-row{display:flex;align-items:center;justify-content:space-between;gap:10px}.market-sort-row label{font-size:12px;color:var(--muted);white-space:nowrap}.market-sort-row select{font-size:13px;max-width:230px;padding:8px 10px;min-height:38px}
+.market-result-heading{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:10px 0;color:var(--muted);font-size:12px}
+.market-layout{display:flex;gap:3px;background:#14191e;border:1px solid var(--line);border-radius:6px;padding:2px}.market-layout button{padding:5px 9px;color:var(--muted);border-radius:4px;font-size:12px}.market-layout button[aria-pressed=true]{background:#343c46;color:var(--text)}
+#market-results-host{scroll-margin-top:75px}.market-results{display:grid;gap:10px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.market-card{border:1px solid var(--line);border-radius:9px;background:var(--panel);overflow:hidden;min-width:0;display:flex;flex-direction:column}
+.market-results.list .market-card{display:grid;grid-template-columns:42% minmax(0,1fr)}
+.market-picture{padding:0;min-width:0;align-self:start;display:block;width:100%;text-align:left;overflow:hidden}.market-picture .vehicle-art{margin:0;border:0;border-radius:0}.market-picture .vehicle-art span{display:none}
+.market-results.list .market-picture{align-self:stretch;display:flex;align-items:center;background:#181d24}.market-results.list .market-picture .vehicle-art{flex:1}
+.market-card-info{min-width:0;padding:11px;display:flex;flex-direction:column;gap:8px;flex:1}
+.market-card-title h3{font-size:16px;line-height:1.18;letter-spacing:-.25px;overflow-wrap:anywhere}.market-card-title .small{display:block;margin-top:3px}
+.market-specs{display:flex;flex-wrap:wrap;gap:5px;font-size:11px;color:#c9d0d9}.market-specs span{border:1px solid #38404a;background:#252b32;padding:3px 5px;border-radius:4px;white-space:nowrap}
+.market-card-bottom{margin-top:auto;display:flex;align-items:end;justify-content:space-between;gap:5px;flex-wrap:wrap}.market-card-bottom .price{display:block;font-size:18px;line-height:1.2}.market-card-bottom .tiny{display:block;font-size:10px}.market-card-bottom .btn{min-height:36px;font-size:12px;padding:7px 9px;white-space:nowrap}
+.market-pagination{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:14px 0}.market-pagination span{font-size:12px;color:var(--muted);white-space:nowrap}
+.market-footnote{margin-top:12px}
+@media(max-width:950px) and (min-width:751px){.market-results.list{grid-template-columns:1fr}}
+@media(max-width:750px){.market-categories{grid-template-columns:repeat(4,minmax(0,1fr))}.market-category{padding:8px 6px;font-size:11px;min-height:51px}.market-results.list{grid-template-columns:1fr}.market-results.gallery .market-card-info{padding:9px}.market-results.gallery .market-card-bottom .btn{width:100%}.market-results.gallery .market-card-title h3{font-size:14px}.market-results.gallery .market-card-title .small{font-size:11px}.market-filter-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.market-summary>div{padding:10px 8px}.market-summary strong{font-size:22px}}
+@media(max-width:365px){.market-category{font-size:10px}.market-card-info{padding:8px;gap:6px}.market-card-title h3{font-size:14px}.market-card-bottom .price{font-size:16px}.market-results.list .market-card{grid-template-columns:38% minmax(0,1fr)}}
+
+.market-summary>button{padding:12px 10px;min-width:0;text-align:left;border-right:1px solid var(--line);background:#16261e}.market-summary>button[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--green)}
+@media(max-width:750px){.market-summary>button{padding:10px 8px}}

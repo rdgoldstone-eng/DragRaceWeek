@@ -181,6 +181,13 @@ function upgradeSave(s){
  if(s.version==='0.15'){s.version='0.16';s.notices.unshift('v0.16: Nine more real drivers and cars added to the illustrated roster.');}
  if(s.version==='0.16'){s.version='0.17';s.notices.unshift('v0.17: Marketplace Pro Mod artwork corrected and driver roster shortcut added.');}
  if(s.version==='0.17'){s.version='0.18';s.notices.unshift('v0.18: Rookie creation and lighter artwork. Existing career preserved.');}
+ if(s.version==='0.18'){
+   const present=new Set([...s.cars.map(v=>v.model),...s.market.map(l=>l.vehicle.model)]);
+   for(const m of D.models.filter(m=>m.introduced==='0.19')){
+     if(!present.has(m.id))s.market.push({id:id(s,'listing'),vehicle:vehicle(s,m),price:m.price,source:'Dealer',status:'active'});
+   }
+   s.version='0.19';s.notices.unshift('v0.19: Expanded vehicle marketplace, projects, Pro Mods and rollers.');
+ }
  return validate(s);
 }
 function validPhoto(value){return typeof value==='string'&&value.length<=220000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(value)}

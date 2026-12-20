@@ -1,7 +1,7 @@
 (function(){
 'use strict';
 const G=window.DRW,D=G.D,P=G.P,APP=document.getElementById('app'),KEY='dragraceweek.career.v1',MODAL=document.getElementById('modal');
-let state=null,view='garage',marketTab='cars',marketFilter='all',marketQuery='',marketSort='featured',photoTarget=null,partFilter='engine',inventoryFilter='all',buildCar=null,taps=0,lastTap=0,toastTimer,storageOK=true;
+let state=null,view='garage',marketTab='cars',marketFilter='all',marketQuery='',marketSort='low',marketPage=1,marketMake='all',marketPrice='all',marketTire='all',marketAffordable=false,marketLayout='list',marketFilterOpen=false,photoTarget=null,partFilter='engine',inventoryFilter='all',buildCar=null,taps=0,lastTap=0,toastTimer,storageOK=true;
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=G.money,dayLabel=h=>esc(G.date(h).label)+' '+String(G.date(h).hour).padStart(2,'0')+':00';
 const duration=h=>h>=24?Math.floor(h/24)+'d'+(h%24?' '+h%24+'h':''):h+'h';
@@ -29,6 +29,7 @@ function closeModal(){MODAL.hidden=true;document.body.style.overflow=''}
 function confirmAction(title,details,label,act,data){showModal(title,details,action('Cancel','close-modal',{},'secondary')+action(label,act,data))}
 let identityDraft=null,operationDraft=null,setupStage='identity',setupMode='custom',portraitBusy=false,portraitRequest=0;
 function resetDrafts(){
+ marketFilter='all';marketQuery='';marketMake='all';marketTire='all';marketPrice='all';marketAffordable=false;marketPage=1;marketSort='low';marketTab='cars';marketLayout='list';marketFilterOpen=false;
  portraitRequest++;portraitBusy=false;
  identityDraft={firstName:'',lastName:'',age:'',city:'Elkhart',region:'Indiana',country:'United States',number:'',avatar:'initials',photo:null};
  operationDraft={team:'',budget:'10000',income:'10000',level:'0',starter:'none',difficulty:'Normal',failure:'Normal',customBudget:35000,customIncome:10000};
@@ -139,6 +140,7 @@ function vehicleArt(v){
  let cls='',position='',label='Model illustration';
  if(v.reference&&ref>=0){cls=' goldstone-art';position=['1.09% 49%','50% 49%','99.06% 49%'][ref];label='Reference artwork'}
  else if(['javelinPro','cutlassPro','corvette'].includes(key)){cls=' marketplace-pro-art';position=['1.09% 49%','50% 49%','99.06% 49%'][['javelinPro','cutlassPro','corvette'].indexOf(key)]}
+ else if(G.M[v.model]?.art){const a=G.M[v.model].art;cls=' market-sheet '+a.sheet;position=(a.panel%3*50)+'% '+Math.floor(a.panel/3)*100+'%';if(v.kind==='Roller')label='Body preview'}
  else if(expanded.includes(key)){const i=expanded.indexOf(key);cls=' expanded-art';position=(i%4*100/3)+'% '+Math.floor(i/4)*50+'%'}
  else if(classic.includes(key)){const i=classic.indexOf(key);position=(i%4*100/3)+'% '+Math.floor(i/4)*50+'%'}
  if(!position)return '<div class="vehicle-art missing-art"><span>Image unavailable</span></div>';
@@ -167,13 +169,58 @@ function builder(){let v=G.selected(state);if(!v)return heading('Car Builder','I
  (inProgress?'<div class="notice" style="margin-top:12px">Work in progress: '+esc(jobs[0].label)+' · '+duration(jobs[0].due-state.hour)+' remaining. '+action('Workshop','nav',{view:'jobs'},'secondary','slim')+'</div>':'')+
  '<div class="section-label"><h2>Installed assemblies</h2>'+action('Shop parts','market-parts',{},'ghost','slim')+'</div><div class="panel">'+D.slots.map(([slot,label])=>{let p=v.parts[slot],spec=p&&P[p.sku],stored=state.inventory.filter(x=>P[x.sku].slot===slot).length;return '<div class="part-row"><div class="line1"><div class="grow"><h3>'+label+'</h3>'+(p?'<strong>'+esc(spec.brand)+' · '+esc(spec.name)+'</strong><span class="small">'+(spec.family?'Family '+esc(spec.family)+' · ':spec.size?esc(spec.size)+' '+esc(spec.type)+' · ':'')+p.condition+'% condition</span>':'<div class="slot-empty">Not installed</div>')+'</div>'+(p?pill(p.condition+'%',p.condition>=75?'good':p.condition>=45?'warn':'bad'):pill('Empty','warn'))+'</div>'+(p?bar(p.condition):'')+'<div class="part-actions">'+action(stored?'Install ('+stored+')':'Find replacement','slot-install',{id:v.id,slot},'secondary','slim')+(p&&p.condition<100?action('Service','job-confirm',{id:v.id,slot,op:'repair'},'ghost','slim'):'')+(p?action('Remove','job-confirm',{id:v.id,slot,op:'remove'},'ghost','slim'):'')+'</div></div>'}).join('')+'</div>';
 }
-function searchText(v){return (G.name(v)+' '+v.kind+' '+v.body+' tire').toLowerCase()}
-function market(){let showCars=marketTab==='cars';let list=state.market.filter(l=>marketFilter==='all'||l.vehicle.kind===marketFilter);if(marketSort==='low')list.sort((a,b)=>a.price-b.price);if(marketSort==='high')list.sort((a,b)=>b.price-a.price);if(marketSort==='name')list.sort((a,b)=>G.name(a.vehicle).localeCompare(G.name(b.vehicle)));const matches=l=>searchText(l.vehicle).includes(marketQuery.toLowerCase().trim());
- const kinds=['all',...new Set(state.market.map(l=>l.vehicle.kind))];
- return heading('Marketplace','Buy vehicles and branded components',action('Driver Roster','nav',{view:'racers'},'secondary'))+
- '<div class="tabs"><button data-action="market-tab" data-tab="cars" class="'+(showCars?'active':'')+'">Vehicles</button><button data-action="market-tab" data-tab="parts" class="'+(!showCars?'active':'')+'">Parts</button></div>'+
- (showCars?'<input id="market-search" type="search" placeholder="Search vehicles, e.g. Cutlass" value="'+esc(marketQuery)+'" aria-label="Search vehicles"><div class="filters" style="margin-top:10px"><select id="market-filter" aria-label="Vehicle type">'+kinds.map(k=>'<option value="'+esc(k)+'" '+(marketFilter===k?'selected':'')+'>'+esc(k==='all'?'All vehicle types':k)+'</option>').join('')+'</select><select id="market-sort" aria-label="Sort vehicles">'+[['featured','Featured'],['low','Price: low to high'],['high','Price: high to low'],['name','Name']].map(([k,n])=>'<option value="'+k+'" '+(marketSort===k?'selected':'')+'>'+n+'</option>').join('')+'</select></div><div class="small" style="margin-bottom:10px"><span id="market-count">'+list.filter(matches).length+' of '+list.length+' listings</span> · '+state.cars.length+'/'+G.caps(state).cars+' vehicle spaces used</div>'+
- (list.length?'<div class="grid vehicle-grid">'+list.map(l=>{let v=l.vehicle,m=G.metrics(v);return '<div class="car-card" data-market-search="'+esc(searchText(v))+'" '+(matches(l)?'':'hidden')+'>'+vehicleArt(v)+'<div class="row top"><div class="grow"><div class="car-name">'+esc(G.name(v))+'</div><span class="small">'+esc(v.kind)+' · '+esc(l.source)+'</span></div>'+pill(v.body+' tire')+'</div><div class="car-line">'+pill(m.rated?m.rated+' HP':'Roller')+pill(m.et?m.et.toFixed(2)+'s est.':'Incomplete')+'</div>'+health('Condition',m.health)+'<div class="row" style="margin-top:12px"><span class="price">'+money(l.price)+'</span>'+action('View & buy','listing',{id:l.id},'','slim')+'</div></div>'}).join('')+'</div><div id="market-no-match" class="empty" '+(list.some(matches)?'hidden':'')+'><h3>No matching vehicles</h3><p>Try a different name or vehicle type.</p></div>':section('No listings',empty('Nothing available','Advance time to the next market refresh.'))):
+const marketCategories=[
+ ['all','All cars'],['Project','Projects'],['Street','Street'],['Street/strip','Street/strip'],['race','Race cars'],['Roller','Rollers'],['Pro Mod','Pro Mods']
+];
+function searchText(v){
+ const engine=P[v.parts.engine?.sku],trans=P[v.parts.trans?.sku],adder=P[v.parts.adder?.sku];
+ return [G.name(v),v.kind,v.body+' tire',v.color,engine?.name,trans?.name,adder?.name].filter(Boolean).join(' ').toLowerCase()
+}
+function categoryMatch(l,category){return category==='all'||(category==='race'?['Race','Turnkey race'].includes(l.vehicle.kind):l.vehicle.kind===category)}
+function marketListings(){
+ let query=marketQuery.trim().toLowerCase().split(/\s+/).filter(Boolean);
+ let items=state.market.filter(l=>l.status==='active'&&categoryMatch(l,marketFilter)&&
+ (marketMake==='all'||l.vehicle.make===marketMake)&&(marketTire==='all'||l.vehicle.body===marketTire)&&
+ (marketPrice==='all'||l.price<=Number(marketPrice))&&(!marketAffordable||l.price<=state.cash)&&
+ query.every(q=>searchText(l.vehicle).includes(q))).map(l=>({l,m:G.metrics(l.vehicle)}));
+ const sorters={low:(a,b)=>a.l.price-b.l.price,high:(a,b)=>b.l.price-a.l.price,name:(a,b)=>G.name(a.l.vehicle).localeCompare(G.name(b.l.vehicle)),quick:(a,b)=>(a.m.et??Infinity)-(b.m.et??Infinity),condition:(a,b)=>b.m.health-a.m.health,year:(a,b)=>b.l.vehicle.year-a.l.vehicle.year};
+ if(sorters[marketSort])items.sort((a,b)=>sorters[marketSort](a,b)||a.l.price-b.l.price);
+ return items;
+}
+function marketCard({l,m}){
+ const v=l.vehicle,affordable=l.price<=state.cash,complete=m.ready;
+ return '<article class="market-card" data-market-listing="'+esc(l.id)+'"><button type="button" class="market-picture" data-action="listing" data-id="'+esc(l.id)+'" aria-label="View '+esc(G.name(v))+'">'+vehicleArt(v)+'</button><div class="market-card-info"><div class="market-card-title"><h3>'+esc(G.name(v))+'</h3><span class="small">'+esc(v.kind)+' · '+esc(v.body)+' tire</span></div><div class="market-specs"><span>'+esc(m.rated?m.rated+' HP':'No engine')+'</span><span>'+esc(m.et?m.et.toFixed(2)+'s est.':complete?'—':'Needs build')+'</span><span>'+m.health+'% cond.</span></div><div class="market-card-bottom"><div><strong class="price">'+money(l.price)+'</strong><span class="tiny '+(affordable?'green':'muted')+'">'+(affordable?'Within budget':'Above budget')+'</span></div>'+action('View car','listing',{id:l.id},'secondary','market-view')+'</div></div></article>';
+}
+function marketResults(){
+ const list=marketListings(),pageSize=marketLayout==='gallery'?6:8,n=list.length,pages=Math.max(1,Math.ceil(n/pageSize));
+ marketPage=Math.max(1,Math.min(marketPage,pages));
+ const start=(marketPage-1)*pageSize,visible=list.slice(start,start+pageSize);
+ return '<div class="market-result-heading"><span id="market-count" aria-live="polite">'+(n?(start+1)+'–'+Math.min(start+pageSize,n)+' of '+n+' listings':'0 listings')+'</span><div class="market-layout" aria-label="Display mode"><button type="button" data-action="market-layout" data-layout="list" aria-pressed="'+(marketLayout==='list')+'">List</button><button type="button" data-action="market-layout" data-layout="gallery" aria-pressed="'+(marketLayout==='gallery')+'">Gallery</button></div></div>'+
+ (n?'<div class="market-results '+marketLayout+'">'+visible.map(marketCard).join('')+'</div>':'<div class="panel empty"><h3>No matching vehicles</h3><p>Try another search or remove a filter.</p><div style="margin-top:12px">'+action('Clear filters','market-reset',{},'secondary')+'</div></div>')+
+ (pages>1?'<div class="market-pagination"><button type="button" class="btn secondary" data-action="market-page" data-page="'+(marketPage-1)+'" '+(marketPage<=1?'disabled':'')+'>‹ Previous</button><span>Page '+marketPage+' of '+pages+'</span><button type="button" class="btn secondary" data-action="market-page" data-page="'+(marketPage+1)+'" '+(marketPage>=pages?'disabled':'')+'>Next ›</button></div>':'');
+}
+function updateMarketResults(scroll=false){
+ const host=document.getElementById('market-results-host');
+ if(!host){render();return;}
+ if(artworkObserver)artworkObserver.disconnect();
+ host.innerHTML=marketResults();loadArtwork(host);
+ if(scroll&&host.scrollIntoView)host.scrollIntoView({block:'start'});
+}
+function marketSelect(id,label,values,value){
+ return field(label,id,'<select id="'+id+'" aria-label="'+label+'">'+opts(values,value)+'</select>');
+}
+function market(){
+ const showCars=marketTab==='cars',all=state.market.filter(l=>l.status==='active'),afford=all.filter(l=>l.price<=state.cash).length,free=G.caps(state).cars-state.cars.length;
+ const makes=[...new Set(all.map(l=>l.vehicle.make))].sort();
+ const filterCount=Number(marketMake!=='all')+Number(marketTire!=='all')+Number(marketPrice!=='all')+Number(marketAffordable);
+ return heading('Marketplace','Find your next race car or shop for parts',action('Driver Roster','nav',{view:'racers'},'secondary','slim'))+
+ '<div class="tabs"><button data-action="market-tab" data-tab="cars" class="'+(showCars?'active':'')+'">Car market</button><button data-action="market-tab" data-tab="parts" class="'+(!showCars?'active':'')+'">Parts store</button></div>'+
+ (showCars?'<div class="market-summary"><div><strong>'+all.length+'</strong><span>Cars for sale</span></div><button type="button" data-action="market-budget-toggle" aria-pressed="'+marketAffordable+'"><strong class="green">'+afford+'</strong><span>Within budget '+(marketAffordable?'✓':'')+'</span></button><div><strong>'+free+'</strong><span>Open garage spaces</span></div></div>'+
+ '<div class="market-categories" aria-label="Browse vehicle categories">'+marketCategories.map(([k,n])=>'<button type="button" class="market-category '+(marketFilter===k?'selected':'')+'" data-action="market-category" data-category="'+esc(k)+'" aria-pressed="'+(marketFilter===k)+'"><span>'+n+'</span><strong>'+all.filter(l=>categoryMatch(l,k)).length+'</strong></button>').join('')+'</div>'+
+ '<div class="market-tools"><div class="market-search-row"><input id="market-search" type="search" placeholder="Search make, model, year…" value="'+esc(marketQuery)+'" aria-label="Search vehicles">'+action('Filters'+(filterCount?' ('+filterCount+')':''),'market-filter-toggle',{},'secondary')+'</div>'+
+ '<div class="market-filter-panel" '+(marketFilterOpen?'':'hidden')+'><div class="market-filter-grid">'+marketSelect('market-make','Make',[['all','All makes'],...makes.map(x=>[x,x])],marketMake)+marketSelect('market-price','Maximum price',[['all','Any price'],['5000','$5,000'],['10000','$10,000'],['25000','$25,000'],['50000','$50,000'],['100000','$100,000'],['250000','$250,000']],marketPrice)+marketSelect('market-tire','Tire chassis',[['all','Any tire size'],['Small','Small tire'],['Big','Big tire']],marketTire)+'</div><div class="row market-filter-bottom"><label class="market-afford"><input id="market-affordable" type="checkbox" '+(marketAffordable?'checked':'')+'> Within my budget only</label>'+action('Clear all','market-reset',{},'ghost','slim')+'</div></div>'+
+ '<div class="market-sort-row"><label for="market-sort">Sort by</label><select id="market-sort" aria-label="Sort vehicles">'+opts([['low','Price: low to high'],['high','Price: high to low'],['quick','Quickest estimated ET'],['condition','Best condition'],['year','Newest model year'],['name','Name A–Z']],marketSort)+'</select></div></div>'+
+ '<div id="market-results-host">'+marketResults()+'</div><p class="tiny market-footnote">Listings refresh weekly in game time. Vehicle images are body illustrations; component details are shown on each listing.</p>':
  '<div class="filters"><select id="part-filter" aria-label="Part category">'+D.slots.map(([s,l])=>'<option value="'+s+'" '+(partFilter===s?'selected':'')+'>'+esc(l)+'</option>').join('')+'</select></div><div class="small" style="margin-bottom:12px">New or used parts go to your inventory. Installation is a separate job.</div><div class="panel">'+D.parts.filter(p=>p.slot===partFilter&&p.price>0).map(p=>{let v=G.selected(state),why=v?G.installable(v,p.id):'';return '<div class="list-row"><div class="grow"><h3>'+esc(p.brand)+'</h3><div>'+esc(p.name)+'</div><div class="small">'+(p.family?'Family: '+p.family+' · ':p.fit?'Fits: '+p.fit.join(', ')+' · ':p.size?p.size+' '+p.type+' · ':'')+'Quality '+p.quality+'</div>'+(why?'<div class="small orange">Current car: incompatible</div>':'')+'</div><div style="text-align:right;flex-shrink:0"><div class="price">'+money(p.price)+'</div>'+action('View','part-detail',{sku:p.id},'secondary','slim')+'</div></div>'}).join('')+'</div>');
 }
 function inventory(){let all=state.inventory.filter(p=>inventoryFilter==='all'||P[p.sku].slot===inventoryFilter);return heading('Parts Inventory',G.inventoryUsed(state)+' / '+G.caps(state).storage+' storage units occupied',action('Buy parts','market-parts'))+
@@ -231,7 +278,7 @@ function more(){const labels={driver:'Your identity and rookie ratings',cars:'Ma
 const handlers={garage,driver,cars,builder,market,inventory,jobs,crew,calendar,racers,upgrades,finance,settings,more};
 function render(){if(!state){setup();return}shell((handlers[view]||garage)());}
 function showCar(v){let m=G.metrics(v);showModal(G.name(v),vehicleArt(v)+photoButtons(v)+'<div class="metric-grid">'+metric('Rated HP',m.rated)+metric('Est. ET',m.et?m.et.toFixed(2)+'s':'—')+metric('Health',m.health+'%')+'</div><div class="hr"></div><h3>Assembly list</h3>'+D.slots.map(([slot,label])=>row(label,v.parts[slot]?P[v.parts[slot].sku].brand+' · '+P[v.parts[slot].sku].name:'Not installed',v.parts[slot]?pill(v.parts[slot].condition+'%'):pill('Empty','warn'))).join('')+'<div class="hr"></div><h3>Vehicle history</h3>'+(v.history.length?v.history.slice().reverse().map(h=>row(h.label,G.date(h.hour).label,'')).join(''):'<p class="small">No history recorded.</p>')+(v.reference?'<div class="notice" style="margin-top:12px">Reference vehicle. Corvette engine, turbo, transmission and slick configuration are user-supplied; other assemblies and condition are fictional. Javelin and Chevelle builds are placeholders.</div>':''),action('Close','close-modal',{},'secondary')+action('Sell · '+money(G.valueCar(v)),'sell-car-confirm',{id:v.id},'danger'))}
-function showListing(l){let v=l.vehicle,m=G.metrics(v);showModal(G.name(v),vehicleArt(v)+'<div class="row"><span>'+pill(v.kind)+' '+pill(v.body+' tire')+'</span><span class="price" style="font-size:23px">'+money(l.price)+'</span></div><div class="metric-grid" style="margin-top:12px">'+metric('Rated HP',m.rated)+metric('Est. ET',m.et?m.et.toFixed(2)+'s':'—')+metric('Condition',m.health+'%')+'</div><div class="hr"></div><h3>Installed components</h3>'+['engine','adder','trans','tires','fuel'].map(slot=>row(D.slots.find(x=>x[0]===slot)[1],v.parts[slot]?P[v.parts[slot].sku].brand+' · '+P[v.parts[slot].sku].name:'Not installed','')).join('')+'<div class="notice" style="margin-top:13px">'+(state.cash>=l.price&&state.cars.length<G.caps(state).cars?'Purchase will add the car to your garage.':'You need sufficient funds and an open vehicle space.')+'</div>',action('Cancel','close-modal',{},'secondary')+action('Buy · '+money(l.price),'buy-car',{id:l.id}))}
+function showListing(l){let v=l.vehicle,m=G.metrics(v);showModal(G.name(v),vehicleArt(v)+'<div class="row"><span>'+pill(v.kind)+' '+pill(v.body+' tire')+'</span><span class="price" style="font-size:23px">'+money(l.price)+'</span></div><div class="metric-grid" style="margin-top:12px">'+metric('Rated HP',m.rated)+metric('Est. ET',m.et?m.et.toFixed(2)+'s':'—')+metric('Condition',m.health+'%')+'</div><div class="hr"></div><h3>Installed components</h3>'+['engine','adder','trans','tires','fuel'].map(slot=>row(D.slots.find(x=>x[0]===slot)[1],v.parts[slot]?P[v.parts[slot].sku].brand+' · '+P[v.parts[slot].sku].name:'Not installed','')).join('')+'<div class="notice" style="margin-top:13px">'+(state.cash<l.price?'You need '+money(l.price-state.cash)+' more to buy this car.':state.cars.length>=G.caps(state).cars?'Your garage is full. Sell a car or upgrade your facility.':'Remaining funds after purchase: '+money(state.cash-l.price))+'</div>',action('Back','close-modal',{},'secondary')+(state.cash>=l.price&&state.cars.length<G.caps(state).cars?action('Buy · '+money(l.price),'buy-car',{id:l.id}):'<button class="btn" disabled>Purchase unavailable</button>'))}
 function showPart(sku){let p=P[sku],v=G.selected(state),why=v?G.installable(v,sku):'';showModal(p.brand+' · '+p.name,'<div class="small">'+D.slots.find(x=>x[0]===p.slot)[1]+' · Quality '+p.quality+'</div><div class="grid" style="margin-top:12px">'+metric('New',money(p.price),'100% condition')+metric('Used',money(Math.round(p.price*.6)),'65% condition')+'</div><div class="hr"></div>'+(p.family?'<p>Engine family: '+esc(p.family)+'</p>':p.fit?'<p>Compatible families: '+esc(p.fit.join(', '))+'</p>':'')+(why?'<div class="notice" style="margin-top:12px">'+esc(why)+'</div>':v?'<p class="small green">Compatible with current build.</p>':'')+'<p class="small" style="margin-top:12px">Purchase to parts inventory; installation is scheduled separately.</p>',action('Buy used','buy-part',{sku,used:'yes'},'secondary')+action('Buy new','buy-part',{sku,used:'no'}))}
 function installMenu(v,slot){const avail=state.inventory.filter(p=>P[p.sku].slot===slot);showModal('Install '+D.slots.find(x=>x[0]===slot)[1],'<p class="small">'+esc(G.name(v))+'</p><div class="hr"></div>'+(avail.length?avail.map(p=>{let spec=P[p.sku],why=G.fit(v,slot,p.sku);return '<div class="part-row"><div class="row"><div class="grow"><strong>'+esc(spec.brand)+' · '+esc(spec.name)+'</strong><span class="small">'+p.condition+'% condition · '+duration(G.workTime(state,slot))+' to install</span></div>'+(!why?action('Install','install-confirm',{id:v.id,slot,pid:p.id},'','slim'):pill('Incompatible','warn'))+'</div>'+(why?'<p class="small orange">'+esc(why)+'</p>':'')+'</div>'}).join(''):empty('No matching parts','Buy a replacement first.')),action('Shop this category','shop-slot',{slot},'secondary')+action('Cancel','close-modal',{},'ghost'))}
 function jobConfirm(v,slot,op,pid=null){let label=D.slots.find(x=>x[0]===slot)[1],old=v.parts[slot],item=pid&&state.inventory.find(p=>p.id===pid),cost=op==='install'?Math.round(P[item.sku].price*.025):op==='remove'?25:Math.max(35,Math.round(P[old.sku].price*.28*(100-old.condition)/100));confirmAction((op==='install'?'Install':op==='remove'?'Remove':'Service')+' '+label,'<p>'+esc(G.name(v))+'</p><div class="grid" style="margin-top:12px">'+metric('Labor cost',money(cost))+metric('Estimated time',duration(G.workTime(state,slot,op)))+'</div><p class="small" style="margin-top:12px">'+(op==='install'?'Your installed component will return to inventory once work completes.':op==='remove'?'The removed component will return to your inventory.':'Service restores the assembly to full condition.')+'</p><p class="small">Requires an available work bay.</p>','Schedule work','schedule',{id:v.id,slot,op,pid:pid||''})}
@@ -252,6 +299,12 @@ document.addEventListener('click',e=>{
   case 'photo-upload':photoTarget={state:state,cid:d.id};document.getElementById('photo-input').click();break;
   case 'photo-restore':persistPhoto(d.id,null);break;
   case 'market-tab':marketTab=d.tab;render();break;
+  case 'market-budget-toggle':marketAffordable=!marketAffordable;marketPage=1;render();break;
+  case 'market-category':marketFilter=d.category;marketPage=1;render();break;
+  case 'market-layout':marketLayout=d.layout;marketPage=1;updateMarketResults();break;
+  case 'market-page':marketPage=Number(d.page);updateMarketResults(true);break;
+  case 'market-filter-toggle':marketFilterOpen=!marketFilterOpen;render();break;
+  case 'market-reset':marketFilter='all';marketQuery='';marketMake='all';marketPrice='all';marketTire='all';marketAffordable=false;marketPage=1;render();break;
   case 'market-parts':marketTab='parts';closeModal();go('market');break;
   case 'shop-slot':marketTab='parts';partFilter=d.slot;closeModal();go('market');break;
   case 'listing':{let l=state.market.find(x=>x.id===d.id);if(!l)throw Error('Listing unavailable.');showListing(l);break}
@@ -299,14 +352,11 @@ document.addEventListener('submit',e=>{
  if(e.target.id==='setup-form'){e.preventDefault();initCareer(setupValues());}
  }catch(err){notify(err.message,true)}
 })
-document.addEventListener('change',e=>{let t=e.target;if(t.id==='market-filter'){marketFilter=t.value;render()}if(t.id==='market-sort'){marketSort=t.value;render()}if(t.id==='part-filter'){partFilter=t.value;render()}if(t.id==='inventory-filter'){inventoryFilter=t.value;render()}if(['steering','difficulty-setting','failure-setting'].includes(t.id)){const k=t.id==='steering'?'steering':t.id.split('-')[0];mutate(s=>s.settings[k]=t.value,'Preference saved.')}});
+document.addEventListener('change',e=>{let t=e.target;if(t.id==='market-sort'){marketSort=t.value;marketPage=1;updateMarketResults()}if(['market-make','market-price','market-tire','market-affordable'].includes(t.id)){if(t.id==='market-make')marketMake=t.value;if(t.id==='market-price')marketPrice=t.value;if(t.id==='market-tire')marketTire=t.value;if(t.id==='market-affordable')marketAffordable=t.checked;marketPage=1;render()}if(t.id==='part-filter'){partFilter=t.value;render()}if(t.id==='inventory-filter'){inventoryFilter=t.value;render()}if(['steering','difficulty-setting','failure-setting'].includes(t.id)){const k=t.id==='steering'?'steering':t.id.split('-')[0];mutate(s=>s.settings[k]=t.value,'Preference saved.')}});
 document.getElementById('import-input').addEventListener('change',async e=>{let f=e.target.files[0];if(!f)return;try{let s=G.upgradeSave(JSON.parse(await f.text()));state=s;save();view='garage';render();notify('Career imported.')}catch(err){notify('Import failed: '+err.message,true)}e.target.value=''});
 document.addEventListener('input',e=>{
  if(e.target.id!=='market-search')return;
- marketQuery=e.target.value;let count=0,items=[...document.querySelectorAll('[data-market-search]')];
- for(const item of items){item.hidden=!item.dataset.marketSearch.includes(marketQuery.toLowerCase().trim());if(!item.hidden)count++}
- const n=document.getElementById('market-count');if(n)n.textContent=count+' of '+items.length+' listings';
- const empty=document.getElementById('market-no-match');if(empty)empty.hidden=count>0;
+ marketQuery=e.target.value;marketPage=1;updateMarketResults();
 });
 function persistPhoto(cid,url){
  const draft=G.copy(state);G.setPhoto(draft,cid,url);G.validate(draft);

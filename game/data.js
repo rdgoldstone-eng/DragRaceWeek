@@ -1,4 +1,4 @@
-/* DRAGRACEWEEK 0.18 — prototype catalog. Names are references; costs and performance are game values. */
+/* DRAGRACEWEEK 0.19 — prototype catalog. Names are references; costs and performance are game values. */
 (function(root){
 const slots=[
  ['engine','Engine assembly'],['adder','Power adder'],['trans','Transmission'],['tires','Race tires'],['streetTires','Street tires'],['suspension','Suspension'],['fuel','Dual fuel system'],['ecu','Engine management'],['dash','Race dash'],['rear','Rear end'],['cooling','Cooling'],['brakes','Brakes'],['oil','Engine oil'],['headers','Headers']
@@ -18,8 +18,10 @@ const parts=[
  P('mopar440','engine','Mopar','440 V8 assembly',4200,{family:'MOPAR',hp:425,quality:78}),
  P('buick38','engine','Buick','3.8L V6 race assembly',4200,{family:'BUICK',hp:200,quality:81}),
  P('amc401','engine','AMC','401 V8 assembly',3800,{family:'AMC',hp:330,quality:72}),
+ P('pontiac400','engine','Pontiac','400 V8 street assembly',3800,{family:'PONTIAC',hp:350,quality:74}),
+ P('mod46','engine','Ford','4.6L modular V8',2600,{family:'MODULAR',hp:280,quality:73}),
  P('na','adder','Naturally aspirated','No power adder',0,{mult:1,quality:100}),
- P('nitrous','adder','Nitrous Express','Street/strip kit',1700,{mult:1.3,quality:76,fit:['SBF','SBC','LS','BBC','COYOTE','2JZ','OLDS','MOPAR','AMC','BUICK']}),
+ P('nitrous','adder','Nitrous Express','Street/strip kit',1700,{mult:1.3,quality:76,fit:['SBF','SBC','LS','BBC','COYOTE','2JZ','OLDS','MOPAR','AMC','BUICK','PONTIAC','MODULAR']}),
  P('pt76','adder','Precision','Single turbo package',6200,{mult:1.65,quality:85,fit:['SBF','SBC','LS','BBC','COYOTE','2JZ']}),
  P('pt94','adder','Precision','Twin turbo package',14500,{mult:2.05,quality:91,fit:['BBC','SMX','LS']}),
  P('sd98','adder','Stainless Diesel','Twin 98 mm turbo package',24000,{mult:7/3,quality:95,fit:['SMX','BBC']}),
@@ -27,11 +29,12 @@ const parts=[
  P('buickTurbo','adder','Precision','V6 turbo package',3500,{mult:1.65,quality:84,fit:['BUICK']}),
  P('tf727','trans','TorqueFlite','727 automatic race assembly',2600,{fit:['AMC','MOPAR'],limit:650,quality:75}),
  P('c4','trans','Ford','C4 automatic',1600,{fit:['SBF'],limit:500,quality:62}),
- P('th350','trans','Chevrolet','TH350 automatic',2000,{fit:['SBC','BBC','LS','OLDS','BUICK'],limit:650,quality:68}),
- P('ati','trans','ATI','Race TH400',7600,{fit:['SBC','BBC','LS','SMX','OLDS','BUICK'],limit:1800,quality:88}),
- P('rossler','trans','Rossler','TH400 3-speed race package',15500,{fit:['SBC','BBC','LS','SMX','OLDS','BUICK'],limit:4000,quality:97}),
- P('tremec','trans','TREMEC','TKX 5-speed manual',3600,{fit:['SBF','SBC','BBC','LS','OLDS','MOPAR','AMC'],limit:800,quality:79,manual:true}),
+ P('th350','trans','Chevrolet','TH350 automatic',2000,{fit:['SBC','BBC','LS','OLDS','BUICK','PONTIAC'],limit:650,quality:68}),
+ P('ati','trans','ATI','Race TH400',7600,{fit:['SBC','BBC','LS','SMX','OLDS','BUICK','PONTIAC'],limit:1800,quality:88}),
+ P('rossler','trans','Rossler','TH400 3-speed race package',15500,{fit:['SBC','BBC','LS','SMX','OLDS','BUICK','PONTIAC'],limit:4000,quality:97}),
+ P('tremec','trans','TREMEC','TKX 5-speed manual',3600,{fit:['SBF','SBC','BBC','LS','OLDS','MOPAR','AMC','PONTIAC','MODULAR'],limit:800,quality:79,manual:true}),
  P('liberty','trans',"Liberty's Gears",'Race manual gearbox',12000,{fit:['SBF','SBC','BBC','LS','SMX','COYOTE','2JZ','OLDS','MOPAR','AMC','BUICK'],limit:2500,quality:92,manual:true}),
+ P('4r70w','trans','Ford','4R70W automatic',2100,{fit:['MODULAR'],limit:450,quality:70}),
  P('6r80','trans','Ford','6R80 automatic',4200,{fit:['COYOTE'],limit:850,quality:80}),
  P('r154','trans','Toyota','R154 5-speed manual',3500,{fit:['2JZ'],limit:750,manual:true,quality:78}),
  P('radial','tires','Mickey Thompson','Small radial set',1000,{size:'Small',type:'Radial',quality:76}),
@@ -97,6 +100,35 @@ const models=[
  {id:'javelinProRoller',year:1973,make:'AMC',model:'Javelin Pro Mod Roller',price:89000,weight:2700,body:'Big',health:94,kind:'Roller',build:proModRoller,color:'blue',introduced:'0.11'},
  {id:'cutlassProRoller',year:1987,make:'Oldsmobile',model:'Cutlass Pro Mod Roller',price:85000,weight:2750,body:'Big',health:92,kind:'Roller',build:proModRoller,color:'burgundy',introduced:'0.11'}
 ];
+// v0.19 fictional dealership inventory. Artwork identifies the body/configuration,
+// not exact installed components. Rollers share their corresponding completed body render.
+const newMarket=(id,year,make,model,price,weight,body,health,kind,build,color,sheet,panel)=>({id,year,make,model,price,weight,body,health,kind,build,color,art:{sheet,panel},introduced:'0.19'});
+models.push(
+ newMarket('monte85',1985,'Chevrolet','Monte Carlo SS',9500,3450,'Small',77,'Project',{...stock,engine:'sbc',trans:'th350'},'maroon','market-street-01',0),
+ newMarket('iroc87',1987,'Chevrolet','Camaro IROC-Z',7800,3300,'Small',73,'Project',{...stock,engine:'sbc',trans:'th350'},'silver','market-street-01',1),
+ newMarket('z2899',1999,'Chevrolet','Camaro Z28',12500,3400,'Small',84,'Street',{...stock,engine:'ls',trans:'th350'},'blue','market-street-01',2),
+ newMarket('mustang03',2003,'Ford','Mustang GT',6500,3250,'Small',82,'Project',{...stock,engine:'mod46',trans:'4r70w'},'red','market-street-01',3),
+ newMarket('dart71',1971,'Dodge','Dart Swinger',12000,3150,'Small',79,'Street',{...stock,engine:'mopar440',trans:'tf727'},'yellow','market-street-01',4),
+ newMarket('caprice94',1994,'Chevrolet','Caprice Wagon',5500,4250,'Big',73,'Project',{...stock,engine:'sbc',trans:'th350'},'green','market-street-01',5),
+ newMarket('chevy55',1955,'Chevrolet','210',28500,3500,'Big',85,'Street/strip',{...streetBuild,engine:'sbc',adder:'nitrous',trans:'th350'},'teal','market-street-02',0),
+ newMarket('transam79',1979,'Pontiac','Firebird Trans Am',18000,3550,'Big',87,'Street',{...stock,engine:'pontiac400',trans:'th350'},'black','market-street-02',1),
+ newMarket('duster72',1972,'Plymouth','Duster',9000,3100,'Small',76,'Project',{...stock,engine:'mopar440',trans:'tf727'},'blue','market-street-02',2),
+ newMarket('dakota89',1989,'Dodge','Dakota',3900,3200,'Small',67,'Project',{...stock,engine:'mopar440',trans:'tf727'},'gray','market-street-02',3),
+ newMarket('firebird67',1967,'Pontiac','Firebird',22500,3300,'Big',88,'Street/strip',{...streetBuild,engine:'pontiac400',adder:'nitrous',trans:'ati'},'burgundy','market-street-02',4),
+ newMarket('falcon65',1965,'Ford','Falcon',6800,2850,'Small',71,'Project',{...stock,engine:'sbf',trans:'c4'},'white','market-street-02',5)
+);
+const moreProMods=[
+ ['camaro69Pro',1969,'Chevrolet','Camaro',295000,2650,'orange'],
+ ['chevelle70Pro',1970,'Chevrolet','Chevelle',310000,2780,'graphite'],
+ ['s10Pro',1998,'Chevrolet','S10',255000,2750,'blue'],
+ ['nova67Pro',1967,'Chevrolet','Nova',280000,2680,'green'],
+ ['mustang03Pro',2003,'Ford','Mustang',265000,2700,'silver'],
+ ['viper13Pro',2013,'Dodge','Viper',330000,2800,'red']
+];
+for(const [i,[key,year,make,model,price,weight,color]] of moreProMods.entries()){
+ models.push(newMarket(key,year,make,model+' Pro Mod',price,weight,'Big',96,'Pro Mod',proModBuild,color,'market-promods-01',i));
+ models.push(newMarket(key+'Roller',year,make,model+' Pro Mod Roller',Math.round(price*.31/500)*500,weight,'Big',92,'Roller',proModRoller,color,'market-promods-01',i));
+}
 const facilities=[
  {name:'Home Garage',cost:0,bays:1,capacity:2,storage:20,equipment:[]},
  {name:'Workshop',cost:25000,bays:2,capacity:4,storage:35,equipment:['toolbox','lift','welding']},
@@ -161,6 +193,6 @@ const racers=[
  {id:'les-smith',name:'Les Smith',cars:[{id:'drw-027-les-smith',name:'2011 Chevrolet Camaro',art:'racers-08',panel:1}]},
  {id:'will-fair',name:'Will Fair',cars:[{id:'drw-032-will-fair',name:'1956 Chevrolet Bel Air',art:'racers-08',panel:2}]}
 ];
-root.DRWData={VERSION:'0.18',racers,SCHEMA:1,slots,parts,models,facilities,equipment,crew,events,stock,streetBuild,elite,classes:['Unlimited','Ultimate Iron','Small Tire','Naturally Aspirated','Stick Shift','Street']};
+root.DRWData={VERSION:'0.19',racers,SCHEMA:1,slots,parts,models,facilities,equipment,crew,events,stock,streetBuild,elite,classes:['Unlimited','Ultimate Iron','Small Tire','Naturally Aspirated','Stick Shift','Street']};
 if(typeof module!=='undefined')module.exports=root.DRWData;
 })(typeof globalThis!=='undefined'?globalThis:window);
