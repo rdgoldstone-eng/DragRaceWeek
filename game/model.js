@@ -31,9 +31,22 @@ function post(s,amount,label,category){
   s.cash=Math.round(s.cash+amount);s.ledger.unshift({id:id(s,'ledger'),hour:s.hour,label,category,amount:Math.round(amount),balance:s.cash});
 }
 function seedMarket(s){return D.models.filter(m=>m.id!=='corvette'||s.mode!=='goldstone').map(m=>({id:id(s,'listing'),vehicle:vehicle(s,m),price:m.price,source:'Dealer',status:'active'}))}
+const ROOKIE_SKILLS=Object.freeze({reaction:35,control:30,tuning:20,mechanical:20,reputation:0});
+const DRIVER_AVATARS=['initials','avatar-1','avatar-2','avatar-3','avatar-4','photo'];
+function rookieProfile(cfg={}){
+ const age=cfg.age==null||cfg.age===''?null:Number(cfg.age);
+ need(age===null||(Number.isInteger(age)&&age>=18&&age<=90),'Enter an age from 18 to 90.');
+ const num=String(cfg.number??'').trim().toUpperCase();
+ need(/^[A-Z0-9-]{0,6}$/.test(num),'Use up to six letters, numbers or hyphens for your racing number.');
+ const avatar=cfg.avatar||'initials';need(DRIVER_AVATARS.includes(avatar),'Choose a valid portrait.');
+ const profile={firstName:String(cfg.firstName||'').trim().slice(0,30),lastName:String(cfg.lastName||'').trim().slice(0,30),age,number:num,city:String(cfg.city||'').trim().slice(0,60),region:String(cfg.region||'').trim().slice(0,60),country:String(cfg.country||'').trim().slice(0,60),avatar,skills:{...ROOKIE_SKILLS}};
+ if(avatar==='photo'){need(validPhoto(cfg.photo),'Choose a valid driver photo.');profile.photo=cfg.photo;}
+ return profile;
+}
 function create(cfg={}){
  const mode=cfg.mode==='goldstone'?'goldstone':'custom',level=clamp(Math.floor(+cfg.level||0),0,4),budget=clamp(Math.round(+cfg.budget||0),0,1e9),income=clamp(Math.round(+cfg.income||0),0,1e8);
- const s={schema:D.SCHEMA,version:D.VERSION,nextId:1,mode,driver:{name:String(cfg.name||'New Racer').trim().slice(0,60),team:String(cfg.team||'Independent Racing').trim().slice(0,60),home:String(cfg.home||'Elkhart, IN').trim().slice(0,60),background:cfg.background||'Enthusiast'},hour:0,cash:0,annualIncome:income,lastIncomeYear:1,garageLevel:mode==='goldstone'?2:level,equipment:[],cars:[],market:[],inventory:[],jobs:[],crew:[],coDriver:null,ledger:[],selected:null,tests:[],settings:{difficulty:cfg.difficulty||'Normal',failure:cfg.failure||'Normal',steering:cfg.steering||'Tilt'},lastMarketWeek:0,notices:[]};
+ const s={schema:D.SCHEMA,version:D.VERSION,nextId:1,mode,driver:{name:String(cfg.name||'New Racer').trim().slice(0,60),team:String(cfg.team||'Independent Racing').trim().slice(0,60),home:String(cfg.home||'Elkhart, IN').trim().slice(0,60),background:mode==='goldstone'?'Veteran racer':'Rookie'},hour:0,cash:0,annualIncome:income,lastIncomeYear:1,garageLevel:mode==='goldstone'?2:level,equipment:[],cars:[],market:[],inventory:[],jobs:[],crew:[],coDriver:null,ledger:[],selected:null,tests:[],settings:{difficulty:cfg.difficulty||'Normal',failure:cfg.failure||'Normal',steering:cfg.steering||'Tilt'},lastMarketWeek:0,notices:[]};
+ if(mode==='custom')s.driver.profile=rookieProfile(cfg.profile);
  need(s.driver.name.length>0,'Enter a driver name.');
  post(s,budget,'Starting racing funds','Opening');if(income>0)post(s,income,'Year 1 racing contribution','Income');
  if(mode==='goldstone'){
@@ -167,12 +180,20 @@ function upgradeSave(s){
  if(s.version==='0.14'){s.version='0.15';s.notices.unshift('v0.15: Six more real drivers and vehicle illustrations added.');}
  if(s.version==='0.15'){s.version='0.16';s.notices.unshift('v0.16: Nine more real drivers and cars added to the illustrated roster.');}
  if(s.version==='0.16'){s.version='0.17';s.notices.unshift('v0.17: Marketplace Pro Mod artwork corrected and driver roster shortcut added.');}
+ if(s.version==='0.17'){s.version='0.18';s.notices.unshift('v0.18: Rookie creation and lighter artwork. Existing career preserved.');}
  return validate(s);
 }
 function validPhoto(value){return typeof value==='string'&&value.length<=220000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(value)}
 function setPhoto(s,cid,url){const v=car(s,cid);if(url===null){delete v.photo;return}need(validPhoto(url),'Invalid or oversized car photo.');v.photo=url;}
 function validate(s){
  need(s&&s.schema===D.SCHEMA&&s.driver&&typeof s.driver.name==='string','Unsupported or damaged career save.');
+ if(s.driver.profile!==undefined){
+   const p=s.driver.profile;need(p&&DRIVER_AVATARS.includes(p.avatar)&&((p.age===null)||(Number.isInteger(p.age)&&p.age>=18&&p.age<=90))&&typeof p.number==='string'&&/^[A-Z0-9-]{0,6}$/.test(p.number),'Invalid driver profile.');
+   need(['firstName','lastName'].every(k=>typeof p[k]==='string'&&p[k].length<=30),'Invalid driver name.');
+   need(['city','region','country'].every(k=>typeof p[k]==='string'&&p[k].length<=60),'Invalid driver hometown.');
+   need(p.skills&&Object.keys(ROOKIE_SKILLS).every(k=>Number.isInteger(p.skills[k])&&p.skills[k]>=0&&p.skills[k]<=100),'Invalid driver ratings.');
+   if(p.avatar==='photo')need(validPhoto(p.photo),'Invalid driver photo.');
+ }
  need(Number.isFinite(s.cash)&&s.cash>=0&&Number.isInteger(s.hour)&&s.hour>=0&&Number.isInteger(s.nextId)&&s.nextId>0&&Number.isInteger(s.garageLevel)&&s.garageLevel>=0&&s.garageLevel<D.facilities.length,'Invalid career values.');
  need(['cars','market','inventory','jobs','crew','ledger','equipment','notices','tests'].every(k=>Array.isArray(s[k])),'Incomplete career save.');
  let ids=[],add=x=>{need(typeof x.id==='string','Missing identity.');ids.push(x.id)},checkPart=p=>{add(p);need(P[p.sku]&&Number.isFinite(p.condition)&&p.condition>=0&&p.condition<=100,'Invalid part.')},checkCar=v=>{add(v);need(M[v.model]&&v.parts&&Array.isArray(v.history),'Invalid vehicle.');if(v.photo!==undefined)need(validPhoto(v.photo),'Invalid vehicle photo.');for(const [slot,p] of Object.entries(v.parts)){checkPart(p);need(P[p.sku].slot===slot,'Wrong installed component.')}};
@@ -181,6 +202,6 @@ function validate(s){
  need(new Set(ids).size===ids.length,'Duplicate identity in save.');need(s.cars.length<=caps(s).cars&&inventoryUsed(s)<=caps(s).storage&&activeJobs(s).length<=caps(s).bays,'Capacity exceeded.');need(s.ledger.length===0||s.ledger[0].balance===s.cash,'Ledger balance mismatch.');
  return s;
 }
-root.DRW={D,P,M,C,E,money,date,eventHour,nextEvent,name,copy,create,facility,hasEquip,caps,activeJobs,inventoryUsed,car,selected,buyCar,sellCar,valueCar,buyPart,sellPart,fit,installable,workTime,schedule,tune,metrics,upgradeGarage,buyEquipment,hire,fire,setCo,advance,testRun,cheat,validate,upgradeSave,setPhoto,validPhoto};
+root.DRW={D,P,M,C,E,ROOKIE_SKILLS,DRIVER_AVATARS,rookieProfile,money,date,eventHour,nextEvent,name,copy,create,facility,hasEquip,caps,activeJobs,inventoryUsed,car,selected,buyCar,sellCar,valueCar,buyPart,sellPart,fit,installable,workTime,schedule,tune,metrics,upgradeGarage,buyEquipment,hire,fire,setCo,advance,testRun,cheat,validate,upgradeSave,setPhoto,validPhoto};
 if(typeof module!=='undefined')module.exports=root.DRW;
 })(typeof globalThis!=='undefined'?globalThis:window);
