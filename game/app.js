@@ -14,8 +14,8 @@ const heading=(title,sub='',buttons='')=>'<div class="page-head"><div><h1>'+esc(
 const section=(title,body,extra='')=>'<section class="panel"><div class="panel-title"><h2>'+esc(title)+'</h2>'+extra+'</div>'+body+'</section>';
 const empty=(a,b,button='')=>'<div class="empty"><h3>'+esc(a)+'</h3><p>'+esc(b)+'</p>'+(button?'<div style="margin-top:13px">'+button+'</div>':'')+'</div>';
 const row=(title,sub,right)=>'<div class="list-row"><div class="grow"><h3>'+esc(title)+'</h3>'+(sub?'<div class="small">'+esc(sub)+'</div>':'')+'</div>'+right+'</div>';
-const symbol={garage:'⌂',builder:'⚙',market:'▦',crew:'♟',more:'•••',cars:'▰',inventory:'▤',jobs:'◴',calendar:'▣',racers:'♜',driver:'♟',finance:'$',upgrades:'↑',settings:'☰'};
-const pages=[['garage','Garage'],['driver','My Driver'],['cars','My Cars'],['builder','Car Builder'],['market','Marketplace'],['inventory','Inventory'],['jobs','Workshop'],['crew','Crew'],['calendar','Calendar'],['racers','Driver Roster'],['upgrades','Garage Upgrades'],['finance','Finances'],['settings','Save & Settings']];
+const symbol={garage:'⌂',paint:'◈',builder:'⚙',market:'▦',crew:'♟',more:'•••',cars:'▰',inventory:'▤',jobs:'◴',calendar:'▣',racers:'♜',driver:'♟',finance:'$',upgrades:'↑',settings:'☰'};
+const pages=[['garage','Garage'],['driver','My Driver'],['cars','My Cars'],['builder','Car Builder'],['paint','Paint & Graphics'],['market','Marketplace'],['inventory','Inventory'],['jobs','Workshop'],['crew','Crew'],['calendar','Calendar'],['racers','Driver Roster'],['upgrades','Garage Upgrades'],['finance','Finances'],['settings','Save & Settings']];
 const mobile=[['garage','Garage'],['builder','Build'],['market','Market'],['crew','Crew'],['more','More']];
 const morePages=pages.filter(([k])=>!mobile.some(([x])=>x===k));
 function navButtons(items,phone=false){return items.map(([key,label])=>'<button data-action="nav" data-view="'+key+'" class="'+((view===key)||(phone&&key==='more'&&morePages.some(([k])=>k===view))?'active':'')+'" '+((view===key)?'aria-current="page"':'')+'><span class="navsym" aria-hidden="true">'+symbol[key]+'</span><span>'+label+'</span></button>').join('')}
@@ -23,7 +23,7 @@ function notify(message,error=false){let t=document.getElementById('toast');t.te
 function save(){try{localStorage.setItem(KEY,JSON.stringify(state));storageOK=true}catch(e){storageOK=false;notify('Browser storage unavailable. Export your save from settings.',true)}}
 function load(){try{let raw=localStorage.getItem(KEY);if(raw){let parsed=JSON.parse(raw),prior=parsed.version;state=G.upgradeSave(parsed);if(prior!==state.version)save();return true}}catch(e){notify('Saved career could not load. Import a backup or start a new one.',true)}return false}
 function mutate(fn,message){try{let draft=G.copy(state);let result=fn(draft);G.validate(draft);state=draft;save();closeModal();render();if(message)notify(typeof message==='function'?message(result):message);return true}catch(e){notify(e.message||'Action could not be completed.',true);return false}}
-function go(v){view=v;render();window.scrollTo(0,0)}
+function go(v){if(v==='paint'&&view!=='paint'&&paintCarId!==null&&!state.cars.some(c=>c.id===paintCarId))selectPaintCar(null);view=v;render();window.scrollTo(0,0)}
 function showModal(title,body,footer=''){document.getElementById('modal-content').innerHTML='<div class="row top"><h2 id="modal-title">'+esc(title)+'</h2><button class="close" data-action="close-modal" aria-label="Close">×</button></div><div class="modal-body">'+body+'</div>'+(footer?'<div class="modal-footer">'+footer+'</div>':'');MODAL.hidden=false;document.body.style.overflow='hidden';loadArtwork(MODAL);}
 function closeModal(){MODAL.hidden=true;document.body.style.overflow=''}
 function confirmAction(title,details,label,act,data){showModal(title,details,action('Cancel','close-modal',{},'secondary')+action(label,act,data))}
@@ -120,6 +120,7 @@ function updateSetup(){
 function initCareer(o){try{state=G.create(o);G.validate(state);save();view='garage';render();window.scrollTo(0,0);notify('Career created. Welcome to your garage.')}catch(e){notify(e.message,true)}}
 let artworkObserver=null;
 function loadArtwork(root=document,reset=false){
+ window.DRWPaint?.mount(root);
  if(reset&&artworkObserver){artworkObserver.disconnect();artworkObserver=null;}
  const items=root.querySelectorAll?root.querySelectorAll('.deferred-art'):[];
  if(!('IntersectionObserver' in window)){items.forEach(el=>el.classList.remove('deferred-art'));return;}
@@ -129,10 +130,13 @@ function loadArtwork(root=document,reset=false){
 function shell(body){
  APP.innerHTML='<div class="shell"><header class="topbar"><div class="logo">DRAG<b>RACE</b>WEEK<small>V'+D.VERSION+' · '+esc(G.date(state.hour).label)+'</small></div><div class="topstat"><span>Available funds</span><strong>'+money(state.cash)+'</strong></div></header><div class="layout"><nav class="side" aria-label="Main navigation">'+navButtons(pages)+'<small>GARAGE PROTOTYPE · v'+D.VERSION+'</small></nav><main class="main">'+body+'<footer class="footer"><span>'+esc(state.driver.team)+' • '+(storageOK?'Autosave on':'Export a backup')+'</span> <button data-action="version" aria-label="Build version">v'+D.VERSION+'</button></footer></main></div><nav class="bottom-nav" aria-label="Mobile navigation">'+navButtons(mobile,true)+'</nav></div>';
  loadArtwork(APP,true);
+ if(view==='paint'&&canPaint(paintVehicle()))updatePaintPreview();
 }
 function vehicleArt(v){
  if(!v)return '';
  if(G.validPhoto(v.photo))return '<div class="vehicle-art custom-art"><img alt="'+esc(G.name(v))+'" src="'+esc(v.photo)+'"><span>Your photo</span></div>';
+ const look=G.appearance(v);
+ if(!v.reference&&window.DRWPaint?.supports(v.model)&&(look.paint!=='original'||look.graphic!=='none'))return '<div class="vehicle-art painted-art">'+paintCanvas(v,look)+'<span>Custom paint</span><p class="paint-error">Artwork unavailable</p></div>';
  const classic=['fox','nova','javelin','camaro','s10','chevelle','cobra','supra','unused','roller','mustang'];
  const expanded=['cutlass70','cutlass87','javelinPro','cutlassPro','camaro69','charger68','barracuda70','gn87','fairmont78','malibu80','c1069','corvette'];
  const key=v.model==='javelinProRoller'?'javelinPro':v.model==='cutlassProRoller'?'cutlassPro':v.model;
@@ -146,10 +150,10 @@ function vehicleArt(v){
  if(!position)return '<div class="vehicle-art missing-art"><span>Image unavailable</span></div>';
  return '<div class="vehicle-art deferred-art'+cls+'" role="img" aria-label="Illustration of '+esc(G.name(v))+'" style="background-position:'+position+'"><span>'+label+'</span></div>';
 }
-function photoButtons(v){return '<div class="photo-actions">'+action('Upload car photo','photo-upload',{id:v.id},'secondary','slim')+(v.photo?action('Restore artwork','photo-restore',{id:v.id},'ghost','slim'):'')+'</div>'}
+function photoButtons(v){return '<div class="photo-actions">'+(!v.reference&&view!=='paint'?action('Paint & Graphics','paint-car',{id:v.id},'','slim'):'')+action('Upload car photo','photo-upload',{id:v.id},'secondary','slim')+(v.photo?action('Restore artwork','photo-restore',{id:v.id},'ghost','slim'):'')+'</div>'}
 function carCard(v,full=false){const m=G.metrics(v),working=G.activeJobs(state).some(j=>j.car===v.id);return '<div class="car-card '+(state.selected===v.id?'active':'')+'">'+vehicleArt(v)+'<div class="row top"><div class="grow"><div class="car-name">'+esc(G.name(v))+'</div><span class="small">'+esc(v.kind)+' · '+esc(v.body)+' tire chassis</span></div>'+pill(working?'In workshop':m.ready?'Operational':'Needs work',working?'warn':m.ready?'good':'warn')+'</div><div class="car-line">'+pill(m.rated?m.rated+' HP rated':'No engine')+pill(m.et?m.et.toFixed(2)+'s est.':'ET unavailable')+(v.reference?pill('Reference build','accent'):'')+'</div>'+health('Condition',m.health)+'<div class="row" style="margin-top:10px">'+action(state.selected===v.id?'Open Builder':'Select & Build','open-builder',{id:v.id},'','slim')+(full?action('Details','car-detail',{id:v.id},'secondary','slim'):action('My Cars','nav',{view:'cars'},'secondary','slim'))+'</div></div>'}
 function garage(){let v=G.selected(state),m=v?G.metrics(v):null,f=G.facility(state),c=G.caps(state),next=G.nextEvent(state),days=Math.ceil((next.hour-state.hour)/24),jobs=G.activeJobs(state);
- let shortcuts=[['driver','♟','My Driver',state.driver.background],['cars','▰','My Cars',state.cars.length+' owned'],['builder','⚙','Car Builder','Assemblies & tune'],['market','▦','Marketplace','Cars & parts'],['inventory','▤','Inventory',G.inventoryUsed(state)+' / '+c.storage+' slots'],['jobs','◴','Workshop',jobs.length+' active jobs'],['calendar','▣','Calendar',days===0?'Event today':days+' days to event'],['crew','♟','Crew','Hire & co-driver'],['upgrades','↑','Upgrades',f.name],['finance','$','Finances','Ledger & income'],['racers','♜','Driver Roster',D.racers.length+' drivers']];
+ let shortcuts=[['driver','♟','My Driver',state.driver.background],['cars','▰','My Cars',state.cars.length+' owned'],['builder','⚙','Car Builder','Assemblies & tune'],['paint','◈','Paint & Graphics','Customize your car'],['market','▦','Marketplace','Cars & parts'],['inventory','▤','Inventory',G.inventoryUsed(state)+' / '+c.storage+' slots'],['jobs','◴','Workshop',jobs.length+' active jobs'],['calendar','▣','Calendar',days===0?'Event today':days+' days to event'],['crew','♟','Crew','Hire & co-driver'],['upgrades','↑','Upgrades',f.name],['finance','$','Finances','Ledger & income'],['racers','♜','Driver Roster',D.racers.length+' drivers']];
  return heading('My Garage',state.driver.name+' · '+state.driver.home,action('My Driver','nav',{view:'driver'},'secondary','slim')+action('Advance time','advance-menu',{},'secondary'))+
  '<div class="garage-showcase '+(v?'has-car':'')+'"><section class="garage-hero tier-'+state.garageLevel+'"><div class="hero-meta"><span class="hero-badge">'+esc(f.name)+'</span><span class="hero-badge">'+c.bays+' work bay'+(c.bays===1?'':'s')+'</span></div><div class="hero-info"><div class="caps" style="color:#d4c5ac">'+esc(state.driver.team)+'</div><h1>'+esc(v?G.name(v):'Your empty garage')+'</h1><p>'+esc(v?(v.reference?'Reference build':'Current project')+' · '+v.tune+' tune':'Find your first car in the marketplace.')+'</p>'+action(v?'Open Car Builder':'Browse Cars',v?'nav':'nav',{view:v?'builder':'market'})+'</div></section>'+(v?'<div class="garage-vehicle">'+vehicleArt(v)+'</div>':'')+'</div>'+
  '<div class="metric-grid" style="margin-top:10px">'+metric('Rated power',m?m.rated.toLocaleString():'—','HP')+metric('Estimated ¼ ET',m?.et?m.et.toFixed(2):'—','seconds')+metric('Vehicle health',m?m.health+'%':'—',m?.ready?'Operational':'')+'</div>'+
@@ -169,6 +173,63 @@ function builder(){let v=G.selected(state);if(!v)return heading('Car Builder','I
  (inProgress?'<div class="notice" style="margin-top:12px">Work in progress: '+esc(jobs[0].label)+' · '+duration(jobs[0].due-state.hour)+' remaining. '+action('Workshop','nav',{view:'jobs'},'secondary','slim')+'</div>':'')+
  '<div class="section-label"><h2>Installed assemblies</h2>'+action('Shop parts','market-parts',{},'ghost','slim')+'</div><div class="panel">'+D.slots.map(([slot,label])=>{let p=v.parts[slot],spec=p&&P[p.sku],stored=state.inventory.filter(x=>P[x.sku].slot===slot).length;return '<div class="part-row"><div class="line1"><div class="grow"><h3>'+label+'</h3>'+(p?'<strong>'+esc(spec.brand)+' · '+esc(spec.name)+'</strong><span class="small">'+(spec.family?'Family '+esc(spec.family)+' · ':spec.size?esc(spec.size)+' '+esc(spec.type)+' · ':'')+p.condition+'% condition</span>':'<div class="slot-empty">Not installed</div>')+'</div>'+(p?pill(p.condition+'%',p.condition>=75?'good':p.condition>=45?'warn':'bad'):pill('Empty','warn'))+'</div>'+(p?bar(p.condition):'')+'<div class="part-actions">'+action(stored?'Install ('+stored+')':'Find replacement','slot-install',{id:v.id,slot},'secondary','slim')+(p&&p.condition<100?action('Service','job-confirm',{id:v.id,slot,op:'repair'},'ghost','slim'):'')+(p?action('Remove','job-confirm',{id:v.id,slot,op:'remove'},'ghost','slim'):'')+'</div></div>'}).join('')+'</div>';
 }
+const PAINT_COLORS=[['Black','#13171b'],['White','#f2f2ee'],['Silver','#aeb8c4'],['Red','#b6212d'],['Orange','#dc641d'],['Yellow','#edc634'],['Green','#25904f'],['Blue','#2268ba'],['Teal','#198f98'],['Purple','#713caa'],['Gold','#ac8543'],['Pink','#d04c8c']];
+let paintCarId=null,paintDraft=null,paintCompare=false;
+function selectPaintCar(id){
+ paintCarId=id;paintDraft=null;paintCompare=false;
+}
+function paintVehicle(){
+ let v=state.cars.find(v=>v.id===paintCarId);
+ if(!v){v=G.selected(state);selectPaintCar(v?.id||null)}
+ if(v&&!paintDraft)paintDraft=G.appearance(v);
+ return v;
+}
+function paintCanvas(v,look,id=''){
+ return '<canvas '+(id?'id="'+id+'" ':'')+'data-paint-model="'+esc(v.model)+'" data-paint-color="'+esc(look.paint)+'" data-paint-graphic="'+esc(look.graphic)+'" data-paint-accent="'+esc(look.accent)+'" aria-label="Car artwork preview: '+esc(G.name(v))+'"></canvas>';
+}
+function paintSwatches(field,value){
+ return '<div class="paint-swatches">'+(field==='paint'?'<button type="button" class="paint-swatch" data-action="paint-color" data-field="paint" data-color="original" aria-pressed="'+(value==='original')+'"><span class="factory-swatch">↺</span><small>Original</small></button>':'')+PAINT_COLORS.map(([label,color])=>'<button type="button" class="paint-swatch" data-action="paint-color" data-field="'+field+'" data-color="'+color+'" aria-pressed="'+(value===color)+'"><span style="background:'+color+'"></span><small>'+label+'</small></button>').join('')+'</div>';
+}
+function canPaint(v){return !!v&&!v.reference&&!v.photo&&!!window.DRWPaint?.supports(v.model)}
+function paintShop(){
+ const v=paintVehicle(),header=heading('Paint & Graphics','Customize the look of your race car');
+ if(!v)return header+section('Your garage is empty',empty('Buy your first car','You can customize any market car you own.',action('Browse cars','nav',{view:'market'})));
+ const selector='<div class="input-wrap paint-car-select"><label for="paint-car-select">Choose car</label><select id="paint-car-select">'+state.cars.map(c=>'<option value="'+esc(c.id)+'" '+(v.id===c.id?'selected':'')+'>'+esc(G.name(c)+(c.reference?' · Reference':''))+'</option>').join('')+'</select></div>';
+ if(!canPaint(v))return header+selector+'<div class="panel">'+vehicleArt(v)+'<div class="notice">'+(v.reference?'Reference artwork is locked to preserve the real car’s appearance.':v.photo?'Your uploaded photo is displayed instead of the model illustration. Restore the model artwork to use paint and graphics.':'Paint rendering is unavailable for this model.')+'</div>'+(v.photo&&!v.reference?photoButtons(v):'')+'</div>';
+ const q=G.paintQuote(v,paintDraft),look=paintCompare?G.appearance(v):paintDraft;
+ return header+selector+'<div class="paint-layout"><div class="paint-preview-panel"><div class="paint-preview-top"><strong id="paint-preview-label">'+(paintCompare?'Saved appearance':'Live preview')+'</strong><button type="button" class="btn secondary slim" id="paint-compare" data-action="paint-compare">'+(paintCompare?'Show preview':'Compare saved')+'</button></div><div class="paint-stage">'+paintCanvas(v,look,'paint-preview')+'<p class="paint-error">Car artwork could not load.</p></div><div class="paint-summary"><div><span class="small">Total cost</span><strong id="paint-price">'+money(q.total)+'</strong></div><div><span class="small">After purchase</span><strong id="paint-balance">'+money(state.cash-q.total)+'</strong></div><button type="button" class="btn" id="paint-apply" data-action="paint-apply" disabled>Apply design</button></div><p id="paint-cost-detail" class="small">'+paintCostText(q)+'</p></div><div class="paint-controls">'+
+ section('Body paint',paintSwatches('paint',paintDraft.paint)+'<label class="paint-picker">Custom paint color<input id="paint-color" aria-label="Custom paint color" type="color" value="'+(paintDraft.paint==='original'?'#808080':paintDraft.paint)+'"></label>')+
+ section('Graphics','<div class="paint-graphics">'+G.GRAPHICS.map(g=>'<button type="button" data-action="paint-graphic" data-graphic="'+g.id+'" aria-pressed="'+(paintDraft.graphic===g.id)+'"><span class="graphic-chip graphic-'+g.id+'" aria-hidden="true"></span><span>'+esc(g.name)+'<small>'+ (g.cost?money(g.cost):'No graphic')+'</small></span></button>').join('')+'</div>')+
+ '<div class="panel" id="paint-accent-panel" '+(paintDraft.graphic==='none'?'hidden':'')+'><h2>Graphics color</h2>'+paintSwatches('accent',paintDraft.accent)+'<label class="paint-picker">Custom graphics color<input id="paint-accent" aria-label="Custom graphics color" type="color" value="'+paintDraft.accent+'"></label></div>'+
+ '<div class="panel"><p class="small">Preview freely. Apply to save your design to this car. Paint and graphics change appearance only, not performance.</p><div class="paint-reset-row">'+action('Reset preview','paint-reset',{},'secondary')+action('My Cars','nav',{view:'cars'},'ghost')+'</div></div></div></div>';
+}
+function paintCostText(q){
+ if(!q.total)return 'No unsaved changes.';
+ return 'Paint '+money(q.paint)+' · Graphics '+money(q.graphic)+(q.total>state.cash?' · Insufficient funds.':'');
+}
+function updatePaintPreview(){
+ const v=paintVehicle();if(!canPaint(v))return;
+ const q=G.paintQuote(v,paintDraft),look=paintCompare?G.appearance(v):paintDraft;
+ const get=id=>document.getElementById(id),canvas=get('paint-preview');
+ if(canvas){
+   Object.assign(canvas.dataset,{paintColor:look.paint,paintGraphic:look.graphic,paintAccent:look.accent});
+   window.DRWPaint.render(canvas,v.model,look).then(drawn=>{if(drawn&&get('paint-preview')===canvas&&get('paint-apply'))get('paint-apply').disabled=!q.total||q.total>state.cash||paintCompare;}).catch(()=>{if(get('paint-preview')===canvas&&get('paint-cost-detail'))get('paint-cost-detail').textContent='Artwork unavailable. Check your car image files.';});
+ }
+ if(get('paint-preview-label'))get('paint-preview-label').textContent=paintCompare?'Saved appearance':'Live preview';
+ if(get('paint-compare'))get('paint-compare').textContent=paintCompare?'Show preview':'Compare saved';
+ if(get('paint-price'))get('paint-price').textContent=money(q.total);
+ if(get('paint-balance'))get('paint-balance').textContent=money(state.cash-q.total);
+ if(get('paint-cost-detail'))get('paint-cost-detail').textContent=paintCostText(q);
+ if(get('paint-apply'))get('paint-apply').disabled=true;
+ if(get('paint-accent-panel'))get('paint-accent-panel').hidden=paintDraft.graphic==='none';
+ if(get('paint-color')&&paintDraft.paint!=='original')get('paint-color').value=paintDraft.paint;
+ if(get('paint-accent'))get('paint-accent').value=paintDraft.accent;
+ if(document.querySelectorAll){
+  for(const el of document.querySelectorAll('.paint-swatch'))el.setAttribute('aria-pressed',String(paintDraft[el.dataset.field]===el.dataset.color));
+  for(const el of document.querySelectorAll('[data-action="paint-graphic"]'))el.setAttribute('aria-pressed',String(paintDraft.graphic===el.dataset.graphic));
+ }
+}
+
 const marketCategories=[
  ['all','All cars'],['Project','Projects'],['Street','Street'],['Street/strip','Street/strip'],['race','Race cars'],['Roller','Rollers'],['Pro Mod','Pro Mods']
 ];
@@ -274,8 +335,8 @@ function driver(){
  section('Driver identity',row('Age',p?.age!=null?String(p.age+year-1):'Not recorded','')+row('Hometown',p?.city?[p.city,p.region,p.country].filter(Boolean).map(esc).join(', '):esc(d.home),'')+row('Competition number',p?.number?esc(p.number):'Not assigned','')+row('Career year','Year '+year,''))+
  (p?.skills?section('Driver ratings', [['reaction','Reaction Time'],['control','Car Control'],['tuning','Tuning'],['mechanical','Mechanical Skill'],['reputation','Reputation']].map(([key,label])=>'<div class="part-row"><div class="row"><strong>'+label+'</strong><span class="num">'+p.skills[key]+' / 100</span></div>'+bar(p.skills[key])+'</div>').join('')+'<p class="small">Rookie starting ratings. Race-based progression will be enabled with the racing module.</p>'):section('Driver ratings','<p class="small">This is an existing or reference career. Its original driver information has been preserved.</p>'));
 }
-function more(){const labels={driver:'Your identity and rookie ratings',cars:'Manage your car collection',inventory:'Purchased and removed parts',jobs:'Repair and installation orders',calendar:'Twelve events and PRI',racers:'Real driver car collections',upgrades:'Facilities and equipment',finance:'Balance and transactions',settings:'Export, import and settings'};return heading('More','Your racing operation')+'<div class="more-grid">'+morePages.map(([key,label])=>'<button data-action="nav" data-view="'+key+'"><span class="orange" style="font-size:21px">'+symbol[key]+'</span><strong>'+label+'</strong><small>'+labels[key]+'</small></button>').join('')+'</div>'}
-const handlers={garage,driver,cars,builder,market,inventory,jobs,crew,calendar,racers,upgrades,finance,settings,more};
+function more(){const labels={paint:'Paint and customize your cars',driver:'Your identity and rookie ratings',cars:'Manage your car collection',inventory:'Purchased and removed parts',jobs:'Repair and installation orders',calendar:'Twelve events and PRI',racers:'Real driver car collections',upgrades:'Facilities and equipment',finance:'Balance and transactions',settings:'Export, import and settings'};return heading('More','Your racing operation')+'<div class="more-grid">'+morePages.map(([key,label])=>'<button data-action="nav" data-view="'+key+'"><span class="orange" style="font-size:21px">'+symbol[key]+'</span><strong>'+label+'</strong><small>'+labels[key]+'</small></button>').join('')+'</div>'}
+const handlers={garage,driver,cars,builder,paint:paintShop,market,inventory,jobs,crew,calendar,racers,upgrades,finance,settings,more};
 function render(){if(!state){setup();return}shell((handlers[view]||garage)());}
 function showCar(v){let m=G.metrics(v);showModal(G.name(v),vehicleArt(v)+photoButtons(v)+'<div class="metric-grid">'+metric('Rated HP',m.rated)+metric('Est. ET',m.et?m.et.toFixed(2)+'s':'—')+metric('Health',m.health+'%')+'</div><div class="hr"></div><h3>Assembly list</h3>'+D.slots.map(([slot,label])=>row(label,v.parts[slot]?P[v.parts[slot].sku].brand+' · '+P[v.parts[slot].sku].name:'Not installed',v.parts[slot]?pill(v.parts[slot].condition+'%'):pill('Empty','warn'))).join('')+'<div class="hr"></div><h3>Vehicle history</h3>'+(v.history.length?v.history.slice().reverse().map(h=>row(h.label,G.date(h.hour).label,'')).join(''):'<p class="small">No history recorded.</p>')+(v.reference?'<div class="notice" style="margin-top:12px">Reference vehicle. Corvette engine, turbo, transmission and slick configuration are user-supplied; other assemblies and condition are fictional. Javelin and Chevelle builds are placeholders.</div>':''),action('Close','close-modal',{},'secondary')+action('Sell · '+money(G.valueCar(v)),'sell-car-confirm',{id:v.id},'danger'))}
 function showListing(l){let v=l.vehicle,m=G.metrics(v);showModal(G.name(v),vehicleArt(v)+'<div class="row"><span>'+pill(v.kind)+' '+pill(v.body+' tire')+'</span><span class="price" style="font-size:23px">'+money(l.price)+'</span></div><div class="metric-grid" style="margin-top:12px">'+metric('Rated HP',m.rated)+metric('Est. ET',m.et?m.et.toFixed(2)+'s':'—')+metric('Condition',m.health+'%')+'</div><div class="hr"></div><h3>Installed components</h3>'+['engine','adder','trans','tires','fuel'].map(slot=>row(D.slots.find(x=>x[0]===slot)[1],v.parts[slot]?P[v.parts[slot].sku].brand+' · '+P[v.parts[slot].sku].name:'Not installed','')).join('')+'<div class="notice" style="margin-top:13px">'+(state.cash<l.price?'You need '+money(l.price-state.cash)+' more to buy this car.':state.cars.length>=G.caps(state).cars?'Your garage is full. Sell a car or upgrade your facility.':'Remaining funds after purchase: '+money(state.cash-l.price))+'</div>',action('Back','close-modal',{},'secondary')+(state.cash>=l.price&&state.cars.length<G.caps(state).cars?action('Buy · '+money(l.price),'buy-car',{id:l.id}):'<button class="btn" disabled>Purchase unavailable</button>'))}
@@ -297,6 +358,12 @@ document.addEventListener('click',e=>{
   case 'open-builder':mutate(s=>{s.selected=d.id},'Car selected');go('builder');break;
   case 'car-detail':showCar(G.car(state,d.id));break;
   case 'photo-upload':photoTarget={state:state,cid:d.id};document.getElementById('photo-input').click();break;
+  case 'paint-car':selectPaintCar(d.id);closeModal();go('paint');break;
+  case 'paint-color':if(canPaint(paintVehicle())&&['paint','accent'].includes(d.field)){paintDraft[d.field]=d.color;paintCompare=false;updatePaintPreview()}break;
+  case 'paint-graphic':if(canPaint(paintVehicle())){paintDraft.graphic=d.graphic;paintCompare=false;updatePaintPreview()}break;
+  case 'paint-compare':paintCompare=!paintCompare;updatePaintPreview();break;
+  case 'paint-reset':paintDraft=G.appearance(paintVehicle());paintCompare=false;updatePaintPreview();break;
+  case 'paint-apply':{const v=paintVehicle();if(!canPaint(v)||paintCompare||document.getElementById('paint-apply')?.disabled)break;const q=G.paintQuote(v,paintDraft);if(!q.total)break;if(mutate(s=>G.applyAppearance(s,v.id,paintDraft),'Paint & graphics saved.')){paintDraft=G.appearance(G.car(state,v.id));paintCompare=false;updatePaintPreview();}break}
   case 'photo-restore':persistPhoto(d.id,null);break;
   case 'market-tab':marketTab=d.tab;render();break;
   case 'market-budget-toggle':marketAffordable=!marketAffordable;marketPage=1;render();break;
@@ -340,7 +407,7 @@ document.addEventListener('click',e=>{
   case 'import-confirm':confirmAction('Import career','This replaces the active career in this browser. Export a backup before continuing.','Choose file','import',{});break;
   case 'import':closeModal();document.getElementById('import-input').click();break;
   case 'reset-confirm':confirmAction('Start a new career','The current browser save will be replaced. Export your existing career first if you want to keep it.','Start over','reset',{});break;
-  case 'reset':try{localStorage.removeItem(KEY)}catch{}state=null;closeModal();resetDrafts();setup();break;
+  case 'reset':try{localStorage.removeItem(KEY)}catch{}state=null;selectPaintCar(null);closeModal();resetDrafts();setup();break;
   case 'version':{let now=Date.now();taps=now-lastTap>4000?1:taps+1;lastTap=now;if(taps>=5){taps=0;showModal('Developer access','<div class="input-wrap"><label for="dev-code">Access code</label><input id="dev-code" type="password" autocomplete="off"></div><div class="input-wrap" style="margin-top:12px"><label for="dev-amount">Add sandbox funds ($)</label><input id="dev-amount" type="number" min="1" max="100000000" value="100000"></div>',action('Cancel','close-modal',{},'secondary')+action('Add funds','cheat',{}))}break}
   case 'cheat':if(document.getElementById('dev-code').value!=='DRW2026')throw Error('Incorrect developer code.');mutate(s=>G.cheat(s,Number(document.getElementById('dev-amount').value)),'Sandbox funds added.');break;
  }
@@ -352,9 +419,10 @@ document.addEventListener('submit',e=>{
  if(e.target.id==='setup-form'){e.preventDefault();initCareer(setupValues());}
  }catch(err){notify(err.message,true)}
 })
-document.addEventListener('change',e=>{let t=e.target;if(t.id==='market-sort'){marketSort=t.value;marketPage=1;updateMarketResults()}if(['market-make','market-price','market-tire','market-affordable'].includes(t.id)){if(t.id==='market-make')marketMake=t.value;if(t.id==='market-price')marketPrice=t.value;if(t.id==='market-tire')marketTire=t.value;if(t.id==='market-affordable')marketAffordable=t.checked;marketPage=1;render()}if(t.id==='part-filter'){partFilter=t.value;render()}if(t.id==='inventory-filter'){inventoryFilter=t.value;render()}if(['steering','difficulty-setting','failure-setting'].includes(t.id)){const k=t.id==='steering'?'steering':t.id.split('-')[0];mutate(s=>s.settings[k]=t.value,'Preference saved.')}});
-document.getElementById('import-input').addEventListener('change',async e=>{let f=e.target.files[0];if(!f)return;try{let s=G.upgradeSave(JSON.parse(await f.text()));state=s;save();view='garage';render();notify('Career imported.')}catch(err){notify('Import failed: '+err.message,true)}e.target.value=''});
+document.addEventListener('change',e=>{let t=e.target;if(t.id==='paint-car-select'){selectPaintCar(t.value);render();return}if(['paint-color','paint-accent'].includes(t.id)&&paintDraft){paintDraft[t.id==='paint-color'?'paint':'accent']=t.value;paintCompare=false;updatePaintPreview();return}if(t.id==='market-sort'){marketSort=t.value;marketPage=1;updateMarketResults()}if(['market-make','market-price','market-tire','market-affordable'].includes(t.id)){if(t.id==='market-make')marketMake=t.value;if(t.id==='market-price')marketPrice=t.value;if(t.id==='market-tire')marketTire=t.value;if(t.id==='market-affordable')marketAffordable=t.checked;marketPage=1;render()}if(t.id==='part-filter'){partFilter=t.value;render()}if(t.id==='inventory-filter'){inventoryFilter=t.value;render()}if(['steering','difficulty-setting','failure-setting'].includes(t.id)){const k=t.id==='steering'?'steering':t.id.split('-')[0];mutate(s=>s.settings[k]=t.value,'Preference saved.')}});
+document.getElementById('import-input').addEventListener('change',async e=>{let f=e.target.files[0];if(!f)return;try{let s=G.upgradeSave(JSON.parse(await f.text()));state=s;selectPaintCar(null);save();view='garage';render();notify('Career imported.')}catch(err){notify('Import failed: '+err.message,true)}e.target.value=''});
 document.addEventListener('input',e=>{
+ if(['paint-color','paint-accent'].includes(e.target.id)&&paintDraft){paintDraft[e.target.id==='paint-color'?'paint':'accent']=e.target.value;paintCompare=false;updatePaintPreview();return}
  if(e.target.id!=='market-search')return;
  marketQuery=e.target.value;marketPage=1;updateMarketResults();
 });

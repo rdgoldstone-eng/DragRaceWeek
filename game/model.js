@@ -74,6 +74,33 @@ function buyCar(s,lid){
  need(s.cars.length<caps(s).cars,'No vehicle space. Expand your garage or sell a car.');
  const l=s.market[i];post(s,-l.price,'Purchased '+name(l.vehicle),'Cars');l.vehicle.owner=s.driver.name;record(s,l.vehicle,'Purchased for '+money(l.price));s.cars.push(l.vehicle);s.selected=l.vehicle.id;s.market.splice(i,1);
 }
+const DEFAULT_LOOK=Object.freeze({paint:'original',graphic:'none',accent:'#f2f2f2'});
+const GRAPHICS=Object.freeze([
+ {id:'none',name:'Solid paint',cost:0},{id:'stripes',name:'Hood stripes',cost:250},
+ {id:'side-stripe',name:'Side stripe',cost:250},{id:'two-tone',name:'Two-tone',cost:400},
+ {id:'flames',name:'Flames',cost:600},{id:'sweep',name:'Sweep',cost:450},
+ {id:'sponsor-panel',name:'Door panel',cost:300}
+].map(Object.freeze));
+function normalizeAppearance(look){
+ const hex=v=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v);
+ need(look&&(look.paint==='original'||hex(look.paint))&&GRAPHICS.some(g=>g.id===look.graphic)&&hex(look.accent),'Invalid paint or graphics selection.');
+ return {paint:look.paint.toLowerCase(),graphic:look.graphic,accent:look.accent.toLowerCase()};
+}
+function appearance(v){return v.appearance?normalizeAppearance(v.appearance):{...DEFAULT_LOOK}}
+function paintQuote(v,look){
+ const old=appearance(v),next=normalizeAppearance(look);
+ if(next.graphic==='none')next.accent=old.accent;
+ const paint=old.paint!==next.paint?900:0;
+ const graphic=old.graphic!==next.graphic||(next.graphic!=='none'&&old.accent!==next.accent)?(next.graphic==='none'?150:GRAPHICS.find(g=>g.id===next.graphic).cost):0;
+ return {paint,graphic,total:paint+graphic,next};
+}
+function applyAppearance(s,cid,look){
+ const v=car(s,cid);need(!v.reference,'Reference artwork is locked.');need(!v.photo,'Restore standard artwork before customizing this car.');
+ const q=paintQuote(v,look);if(!q.total)return q;
+ post(s,-q.total,'Paint and graphics · '+name(v),'Cosmetics');
+ v.appearance=q.next;record(s,v,'Appearance updated: '+(q.next.paint==='original'?'Original paint':q.next.paint)+' · '+GRAPHICS.find(g=>g.id===q.next.graphic).name);
+ return q;
+}
 function valueCar(v){const m=M[v.model],installed=Object.values(v.parts).reduce((sum,p)=>sum+P[p.sku].price*(p.condition/100),0),base=Object.values(m?.build||{}).reduce((sum,sku)=>sum+(P[sku]?.price||0),0);return Math.max(1000,Math.round(((m?.price||10000)*.58+Math.max(0,installed-base*.5)*.35)/50)*50)}
 function sellCar(s,cid){let v=car(s,cid);need(!activeJobs(s).some(j=>j.car===cid),'Finish active work before selling this vehicle.');let val=valueCar(v);post(s,val,'Sold '+name(v),'Cars');record(s,v,'Sold for '+money(val));v.owner='Marketplace';s.cars=s.cars.filter(x=>x.id!==cid);s.market.push({id:id(s,'listing'),vehicle:v,price:Math.round(val*1.18/50)*50,source:'Previous owner',status:'active'});if(s.selected===cid)s.selected=s.cars[0]?.id||null}
 function buyPart(s,sku,used=false){const p=P[sku];need(p&&p.price>0,'Item not offered for purchase.');need(inventoryUsed(s)<caps(s).storage,'Parts storage is full.');const price=Math.round(p.price*(used?.60:1));post(s,-price,'Purchased '+p.brand+' '+p.name,'Parts');s.inventory.push(part(s,sku,used?65:100))}
@@ -188,6 +215,7 @@ function upgradeSave(s){
    }
    s.version='0.19';s.notices.unshift('v0.19: Expanded vehicle marketplace, projects, Pro Mods and rollers.');
  }
+ if(s.version==='0.19'){s.version='0.20';s.notices.unshift('v0.20: Paint & Graphics Shop is open. Preview your new look before purchasing.');}
  return validate(s);
 }
 function validPhoto(value){return typeof value==='string'&&value.length<=220000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(value)}
@@ -203,12 +231,12 @@ function validate(s){
  }
  need(Number.isFinite(s.cash)&&s.cash>=0&&Number.isInteger(s.hour)&&s.hour>=0&&Number.isInteger(s.nextId)&&s.nextId>0&&Number.isInteger(s.garageLevel)&&s.garageLevel>=0&&s.garageLevel<D.facilities.length,'Invalid career values.');
  need(['cars','market','inventory','jobs','crew','ledger','equipment','notices','tests'].every(k=>Array.isArray(s[k])),'Incomplete career save.');
- let ids=[],add=x=>{need(typeof x.id==='string','Missing identity.');ids.push(x.id)},checkPart=p=>{add(p);need(P[p.sku]&&Number.isFinite(p.condition)&&p.condition>=0&&p.condition<=100,'Invalid part.')},checkCar=v=>{add(v);need(M[v.model]&&v.parts&&Array.isArray(v.history),'Invalid vehicle.');if(v.photo!==undefined)need(validPhoto(v.photo),'Invalid vehicle photo.');for(const [slot,p] of Object.entries(v.parts)){checkPart(p);need(P[p.sku].slot===slot,'Wrong installed component.')}};
+ let ids=[],add=x=>{need(typeof x.id==='string','Missing identity.');ids.push(x.id)},checkPart=p=>{add(p);need(P[p.sku]&&Number.isFinite(p.condition)&&p.condition>=0&&p.condition<=100,'Invalid part.')},checkCar=v=>{add(v);need(M[v.model]&&v.parts&&Array.isArray(v.history),'Invalid vehicle.');if(v.photo!==undefined)need(validPhoto(v.photo),'Invalid vehicle photo.');if(v.appearance!==undefined){normalizeAppearance(v.appearance);need(!v.reference,'Reference appearance is locked.');}for(const [slot,p] of Object.entries(v.parts)){checkPart(p);need(P[p.sku].slot===slot,'Wrong installed component.')}};
  s.cars.forEach(checkCar);s.market.forEach(l=>{add(l);checkCar(l.vehicle);need(Number.isFinite(l.price)&&l.price>=0,'Invalid listing price.')});s.inventory.forEach(checkPart);
  s.jobs.forEach(j=>{add(j);if(j.status==='active'){need(j.due>s.hour&&s.cars.some(v=>v.id===j.car),'Invalid active job.');if(j.incoming)checkPart(j.incoming)}});s.ledger.forEach(add);s.tests.forEach(add);
  need(new Set(ids).size===ids.length,'Duplicate identity in save.');need(s.cars.length<=caps(s).cars&&inventoryUsed(s)<=caps(s).storage&&activeJobs(s).length<=caps(s).bays,'Capacity exceeded.');need(s.ledger.length===0||s.ledger[0].balance===s.cash,'Ledger balance mismatch.');
  return s;
 }
-root.DRW={D,P,M,C,E,ROOKIE_SKILLS,DRIVER_AVATARS,rookieProfile,money,date,eventHour,nextEvent,name,copy,create,facility,hasEquip,caps,activeJobs,inventoryUsed,car,selected,buyCar,sellCar,valueCar,buyPart,sellPart,fit,installable,workTime,schedule,tune,metrics,upgradeGarage,buyEquipment,hire,fire,setCo,advance,testRun,cheat,validate,upgradeSave,setPhoto,validPhoto};
+root.DRW={D,P,M,C,E,ROOKIE_SKILLS,DRIVER_AVATARS,rookieProfile,money,date,eventHour,nextEvent,name,copy,create,facility,hasEquip,caps,activeJobs,inventoryUsed,car,selected,buyCar,sellCar,valueCar,buyPart,sellPart,fit,installable,workTime,schedule,tune,metrics,upgradeGarage,buyEquipment,hire,fire,setCo,advance,testRun,cheat,validate,upgradeSave,setPhoto,validPhoto,DEFAULT_LOOK,GRAPHICS,appearance,paintQuote,applyAppearance};
 if(typeof module!=='undefined')module.exports=root.DRW;
 })(typeof globalThis!=='undefined'?globalThis:window);
