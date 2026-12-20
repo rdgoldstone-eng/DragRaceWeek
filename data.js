@@ -1,4 +1,4 @@
-/* DRAGRACEWEEK 0.11 — prototype catalog. Names are references; costs and performance are game values. */
+/* DRAGRACEWEEK 0.16 — prototype catalog. Names are references; costs and performance are game values. */
 (function(root){
 const slots=[
  ['engine','Engine assembly'],['adder','Power adder'],['trans','Transmission'],['tires','Race tires'],['streetTires','Street tires'],['suspension','Suspension'],['fuel','Dual fuel system'],['ecu','Engine management'],['dash','Race dash'],['rear','Rear end'],['cooling','Cooling'],['brakes','Brakes'],['oil','Engine oil'],['headers','Headers']
@@ -127,6 +127,40 @@ const events=[
  ['Race Week 2.0',10,23,29,'SRCA → Thunder Valley → Tulsa → Mo-Kan → SRCA'],
  ['PRI / World Championship Awards',12,10,12,'Indianapolis']
 ].map(([name,month,start,end,route],i)=>({id:'event-'+i,name,month,start,end,route,race:i!==12}));
-root.DRWData={VERSION:'0.11',SCHEMA:1,slots,parts,models,facilities,equipment,crew,events,stock,streetBuild,elite,classes:['Unlimited','Ultimate Iron','Small Tire','Naturally Aspirated','Stick Shift','Street']};
+// Real-racer reference cars; independent from dealership stock and career save state.
+const racers=[
+ {id:'bryant-goldstone',name:'Bryant Goldstone',cars:[
+  {id:'drw-001-bryant-goldstone-corvette',name:'1953 Chevrolet Corvette',art:'goldstone',panel:0},
+  {id:'drw-002-bryant-goldstone-javelin',name:'1973 AMC Javelin',art:'goldstone',panel:1},
+  {id:'drw-003-bryant-goldstone-chevelle',name:'1970 Chevrolet Chevelle',art:'goldstone',panel:2}]},
+ {id:'tom-bailey',name:'Tom Bailey',cars:[
+  {id:'drw-004-tom-bailey',name:'1969 Chevrolet Camaro',nickname:'Sick Seconds 2.0',art:'racers-03',panel:0},
+  {id:'drw-124-tom-bailey-1',name:'1969 Chevrolet Camaro',nickname:'Sick Seconds 1.0',art:'racers-01',panel:0}]},
+ {id:'alex-taylor',name:'Alex Taylor',cars:[{id:'drw-025-alex-taylor',name:'1955 Chevrolet 210',art:'racers-01',panel:1}]},
+ {id:'dave-schroeder',name:'Dave Schroeder',cars:[{id:'drw-008-dave-schroeder',name:'2019 Chevrolet Corvette',art:'racers-01',panel:2}]},
+ {id:'larry-larson',name:'Larry Larson',cars:[{id:'drw-005-larry-larson',name:'1998 Chevrolet S10',art:'racers-02',panel:0}]},
+ {id:'josh-davis',name:'Josh Davis',cars:[{id:'drw-014-josh-davis',name:'Ford Mustang GT350',nickname:'Reddi Whip',note:'Owner / tuner: Devin Vanderhoof',art:'racers-02',panel:1}]},
+ {id:'ryan-hargett',name:'Ryan Hargett',cars:[{id:'drw-009-ryan-hargett',name:'1970 Chevrolet Camaro',art:'racers-02',panel:2}]},
+ {id:'ned-dunphy',name:'Ned Dunphy',cars:[{id:'drw-006-ned-dunphy',name:'2013 Dodge Viper',art:'racers-03',panel:1}]},
+ {id:'stefan-gustafsson',name:'Stefan Gustafson',cars:[{id:'drw-010-stefan-gustafsson',name:'1970 Chevrolet Camaro',art:'racers-03',panel:2}]},
+ {id:'jeff-lutz',name:'Jeff Lutz',cars:[{id:'drw-007-jeff-lutz',name:'1969 Chevrolet Camaro',nickname:'Mad Max',art:'racers-03',panel:3}]},
+ {id:'craig-miller',name:'Craig Miller',cars:[{id:'drw-023-craig-miller',name:'1968 Chevrolet Camaro Pro Mod',note:'SMX • Provisional artwork',art:'craig-miller',panel:0}]},
+ {id:'michael-westberg',name:'Michael Westberg',cars:[{id:'drw-011-michael-westberg',name:'1967 Chevrolet Camaro',art:'racers-04',panel:0}]},
+ {id:'steve-morris',name:'Steve Morris',cars:[{id:'drw-026-steve-morris',name:'1993 Chevrolet Caprice wagon',nickname:'Boostmaster',art:'racers-04',panel:1}]},
+ {id:'magnus-frost',name:'Magnus Frost',cars:[{id:'drw-012-magnus-frost',name:'1973 Opel Ascona',art:'racers-04',panel:2}]},
+ {id:'niklas-linrin',name:'Niklas Linrin',cars:[{id:'drw-013-niklas-linrin',name:'1967 Pontiac Firebird',art:'racers-05',panel:0}]},
+ {id:'nick-cryer',name:'Nick Cryer',cars:[{id:'drw-015-nick-cryer',name:'1933 Ford Coupe',art:'nick-cryer',panel:0}]},
+ {id:'timothy-blythe',name:'Timothy Blythe',cars:[{id:'drw-016-timothy-blythe',name:'1964 Triumph Spitfire',art:'racers-05',panel:2}]},
+ {id:'shaun-skipper',name:'Shaun Skipper',cars:[{id:'drw-017-shaun-skipper',name:'1954 Chevrolet Corvette',art:'racers-06',panel:0}]},
+ {id:'joel-kerr',name:'Joel Kerr',cars:[{id:'drw-018-joel-kerr',name:'1990 Aston Martin Vantage',art:'racers-06',panel:1}]},
+ {id:'scott-mueller',name:'Scott Mueller',cars:[{id:'drw-020-scott-mueller',name:'1934 Ford Coupe',art:'racers-06',panel:2}]},
+ {id:'brett-lasala',name:'Brett LaSala',cars:[{id:'drw-024-brett-lasala',name:'2011 Ford Mustang',nickname:'Snot Rocket 3.0',art:'racers-07',panel:0}]},
+ {id:'graham-hayes',name:'Graham Hayes',cars:[{id:'drw-029-graham-hayes',name:'1966 Chevrolet Nova',art:'racers-07',panel:1}]},
+ {id:'david-diehl',name:'David Diehl',cars:[{id:'drw-046-david-diehl',name:'2001 Ford Mustang',nickname:'Phoenix',art:'racers-07',panel:2}]},
+ {id:'nick-rinehart',name:'Nick Rinehart',cars:[{id:'drw-030-nick-rinehart',name:'1967 Chevrolet Nova',art:'racers-08',panel:0}]},
+ {id:'les-smith',name:'Les Smith',cars:[{id:'drw-027-les-smith',name:'2011 Chevrolet Camaro',art:'racers-08',panel:1}]},
+ {id:'will-fair',name:'Will Fair',cars:[{id:'drw-032-will-fair',name:'1956 Chevrolet Bel Air',art:'racers-08',panel:2}]}
+];
+root.DRWData={VERSION:'0.16',racers,SCHEMA:1,slots,parts,models,facilities,equipment,crew,events,stock,streetBuild,elite,classes:['Unlimited','Ultimate Iron','Small Tire','Naturally Aspirated','Stick Shift','Street']};
 if(typeof module!=='undefined')module.exports=root.DRWData;
 })(typeof globalThis!=='undefined'?globalThis:window);

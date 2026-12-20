@@ -158,9 +158,14 @@ function upgradeSave(s){
    for(const m of D.models.filter(m=>m.introduced==='0.11')){
      if(!present.has(m.id))s.market.push({id:id(s,'listing'),vehicle:vehicle(s,m),price:m.price,source:'Dealer',status:'active'});
    }
-   s.version=D.VERSION;
+   s.version='0.11';
    s.notices.unshift('v0.11: Expanded marketplace and vehicle artwork are available.');
  }
+ if(s.version==='0.11'){s.version='0.12';s.notices.unshift('v0.12: Real driver roster and vehicle reference art are available.');}
+ if(s.version==='0.12'){s.version='0.13';s.notices.unshift('v0.13: Four more real-racer illustrations added to the driver roster.');}
+ if(s.version==='0.13'){s.version='0.14';s.notices.unshift('v0.14: Craig Miller’s provisional Camaro Pro Mod artwork added.');}
+ if(s.version==='0.14'){s.version='0.15';s.notices.unshift('v0.15: Six more real drivers and vehicle illustrations added.');}
+ if(s.version==='0.15'){s.version=D.VERSION;s.notices.unshift('v0.16: Nine more real drivers and cars added to the illustrated roster.');}
  return validate(s);
 }
 function validPhoto(value){return typeof value==='string'&&value.length<=220000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(value)}

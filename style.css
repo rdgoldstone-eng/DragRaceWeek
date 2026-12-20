@@ -21,3 +21,33 @@
 .photo-actions{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;margin:0 0 12px}
 .modal-body>.vehicle-art{max-width:350px;margin:0 auto 12px}
 @media(max-width:750px){.garage-showcase.has-car{grid-template-columns:1fr;gap:10px}.garage-showcase.has-car .garage-hero{min-height:180px}.garage-showcase.has-car .garage-hero .hero-info{margin-top:20px}.garage-vehicle .vehicle-art{max-width:100%}.garage-vehicle{max-width:100%}.build-visual{max-width:100%}#market-search{font-size:16px}.vehicle-art.goldstone-art{aspect-ratio:700/683}}
+
+/* v0.12: independent driver/vehicle roster; same artwork framing as Goldstone. */
+.roster-list{display:grid;gap:14px}
+.roster-team .panel-title{align-items:center}
+.roster-cars{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.roster-car{min-width:0;background:#171b20;border:1px solid var(--line);border-radius:8px;padding:10px}
+.roster-car h3{margin:3px 0 2px}
+.roster-car p{margin:3px 0}
+.vehicle-art.roster-art{background-size:310.29% 106%;aspect-ratio:700/683;margin-bottom:8px}
+.vehicle-art.racers-01-art{background-image:url('assets/racers-01.png')}
+.vehicle-art.racers-02-art{background-image:url('assets/racers-02.png')}
+.roster-pending{aspect-ratio:700/683;background:linear-gradient(145deg,#20252c,#111419);display:flex;align-items:center;justify-content:center;color:#a6abb3;border:1px dashed #454b55;border-radius:7px;margin-bottom:8px;font-size:13px;text-align:center}
+@media(max-width:600px){.roster-cars{grid-template-columns:minmax(0,1fr)}}
+
+/* v0.13: four reference vehicles in a 2x2 sprite sheet. */
+.vehicle-art.racers-03-art{background-image:url('assets/racers-03.png');background-size:206.25% 206.25%;aspect-ratio:1}
+
+/* v0.14 — approved provisional single-image render for Craig Miller. */
+.vehicle-art.craig-miller-art{background-image:url('assets/craig-miller.png');background-size:100% 100%;aspect-ratio:1}
+
+/* v0.15: two triptychs, with Cryer's separately approved left-facing render. */
+.vehicle-art.racers-04-art{background-image:url('assets/racers-04.png');background-size:307.39% 105.82%;aspect-ratio:704/687}
+.vehicle-art.racers-05-art{background-image:url('assets/racers-05.png');background-size:300% 100%;aspect-ratio:1}
+.vehicle-art.nick-cryer-art{background-image:url('assets/nick-cryer.png');background-size:100% 100%;aspect-ratio:1}
+
+/* v0.16: three approved three-panel roster sheets (2172 x 724). */
+.vehicle-art.racers-06-art,.vehicle-art.racers-07-art,.vehicle-art.racers-08-art{background-size:310.29% 106.16%;aspect-ratio:700/682}
+.vehicle-art.racers-06-art{background-image:url('assets/racers-06.png')}
+.vehicle-art.racers-07-art{background-image:url('assets/racers-07.png')}
+.vehicle-art.racers-08-art{background-image:url('assets/racers-08.png')}
