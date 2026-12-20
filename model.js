@@ -1,0 +1,166 @@
+(function(root){
+'use strict';
+const D=root.DRWData||(typeof require==='function'&&require('./data.js'));
+const P=Object.fromEntries(D.parts.map(p=>[p.id,p]));
+const M=Object.fromEntries(D.models.map(m=>[m.id,m]));
+const C=Object.fromEntries(D.crew.map(c=>[c.id,c]));
+const E=Object.fromEntries(D.equipment.map(e=>[e.id,e]));
+const DAY=24,YEAR=365*DAY,MONTHS=[31,28,31,30,31,30,31,31,30,31,30,31];
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const copy=s=>JSON.parse(JSON.stringify(s));
+function err(m){throw Error(m)}
+function need(ok,m){if(!ok)err(m)}
+function money(n){return '$'+Math.round(n).toLocaleString('en-US')}
+function date(hour){
+  let day=Math.floor(hour/24)%365,m=0;while(day>=MONTHS[m])day-=MONTHS[m++];
+  return {year:Math.floor(hour/YEAR)+1,month:m+1,day:day+1,hour:Math.floor(hour%24),label:'Year '+(Math.floor(hour/YEAR)+1)+' · '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][m]+' '+(day+1)};
+}
+function eventHour(e,yr=1){return (yr-1)*YEAR+(MONTHS.slice(0,e.month-1).reduce((x,y)=>x+y,0)+e.start-1)*24}
+function nextEvent(s){let yr=date(s.hour).year;return D.events.map(e=>({...e,hour:eventHour(e,yr)})).find(e=>e.hour>=s.hour)||{...D.events[0],hour:eventHour(D.events[0],yr+1)}}
+function id(s,prefix){return prefix+'-'+s.nextId++}
+function part(s,sku,condition=100){need(P[sku],'Unknown component.');return {id:id(s,'part'),sku,condition:clamp(Math.round(condition),0,100)}}
+function vehicle(s,model,reference=false,health=null,build=null){
+ let h=health??model.health,components={};
+ for(const [slot,sku] of Object.entries(build||model.build)) components[slot]=part(s,sku,clamp(h+(slot==='oil'?-8:slot==='tires'?-3:0),0,100));
+ return {id:id(s,'car'),model:model.id,year:model.year,make:model.make,name:model.model,weight:model.weight,body:model.body,kind:model.kind,color:model.color,owner:null,parts:components,reference,tune:'Balanced',trackFuel:'Race',streetFuel:'Street',history:[]};
+}
+function name(v){return v.year+' '+v.make+' '+v.name}
+function record(s,v,label){v.history.push({hour:s.hour,label})}
+function post(s,amount,label,category){
+  need(Number.isFinite(amount),'Invalid transaction.');need(s.cash+amount>=0,'Insufficient racing funds.');
+  s.cash=Math.round(s.cash+amount);s.ledger.unshift({id:id(s,'ledger'),hour:s.hour,label,category,amount:Math.round(amount),balance:s.cash});
+}
+function seedMarket(s){return D.models.filter(m=>m.id!=='corvette'||s.mode!=='goldstone').map(m=>({id:id(s,'listing'),vehicle:vehicle(s,m),price:m.price,source:'Dealer',status:'active'}))}
+function create(cfg={}){
+ const mode=cfg.mode==='goldstone'?'goldstone':'custom',level=clamp(Math.floor(+cfg.level||0),0,4),budget=clamp(Math.round(+cfg.budget||0),0,1e9),income=clamp(Math.round(+cfg.income||0),0,1e8);
+ const s={schema:D.SCHEMA,version:D.VERSION,nextId:1,mode,driver:{name:String(cfg.name||'New Racer').trim().slice(0,60),team:String(cfg.team||'Independent Racing').trim().slice(0,60),home:String(cfg.home||'Elkhart, IN').trim().slice(0,60),background:cfg.background||'Enthusiast'},hour:0,cash:0,annualIncome:income,lastIncomeYear:1,garageLevel:mode==='goldstone'?2:level,equipment:[],cars:[],market:[],inventory:[],jobs:[],crew:[],coDriver:null,ledger:[],selected:null,tests:[],settings:{difficulty:cfg.difficulty||'Normal',failure:cfg.failure||'Normal',steering:cfg.steering||'Tilt'},lastMarketWeek:0,notices:[]};
+ need(s.driver.name.length>0,'Enter a driver name.');
+ post(s,budget,'Starting racing funds','Opening');if(income>0)post(s,income,'Year 1 racing contribution','Income');
+ if(mode==='goldstone'){
+   const refs=[['corvette',96,D.elite],['javelin',91,{...D.streetBuild,engine:'bbc',adder:'pt94',trans:'rossler',tires:'slickBig'}],['chevelle',86,{...D.streetBuild,engine:'bbc',trans:'ati',tires:'slickBig'}]];
+   refs.forEach(([mid,h,b])=>{let v=vehicle(s,M[mid],true,h,b);v.owner=s.driver.name;record(s,v,'Reference garage: initial acquisition');s.cars.push(v)});
+   s.selected=s.cars[0].id;
+ }
+ s.market=seedMarket(s);
+ if(mode!=='goldstone'&&cfg.starter&&cfg.starter!=='none'){
+   const l=s.market.find(l=>l.vehicle.model===cfg.starter);if(l){need(s.cash>=l.price,'Starting funds cannot cover that car.');buyCar(s,l.id)}
+ }
+ if(!s.selected&&s.cars.length)s.selected=s.cars[0].id;
+ return s;
+}
+function facility(s){return D.facilities[s.garageLevel]}
+function hasEquip(s,key){return s.equipment.includes(key)||facility(s).equipment.includes(key)}
+function caps(s){let f=facility(s);return {cars:f.capacity+(hasEquip(s,'parking')?2:0),bays:f.bays+(hasEquip(s,'bay')?1:0),storage:f.storage+(hasEquip(s,'storage')?12:0)}}
+function activeJobs(s){return s.jobs.filter(j=>j.status==='active')}
+function reservedSpace(s){return activeJobs(s).filter(j=>j.returnsPart).length}
+function inventoryUsed(s){return s.inventory.length+reservedSpace(s)}
+function car(s,cid){const v=s.cars.find(v=>v.id===cid);need(v,'Car not in garage.');return v}
+function selected(s){return s.cars.find(v=>v.id===s.selected)||s.cars[0]||null}
+function buyCar(s,lid){
+ const i=s.market.findIndex(l=>l.id===lid&&l.status==='active');need(i>=0,'Listing unavailable.');
+ need(s.cars.length<caps(s).cars,'No vehicle space. Expand your garage or sell a car.');
+ const l=s.market[i];post(s,-l.price,'Purchased '+name(l.vehicle),'Cars');l.vehicle.owner=s.driver.name;record(s,l.vehicle,'Purchased for '+money(l.price));s.cars.push(l.vehicle);s.selected=l.vehicle.id;s.market.splice(i,1);
+}
+function valueCar(v){const m=M[v.model],installed=Object.values(v.parts).reduce((sum,p)=>sum+P[p.sku].price*(p.condition/100),0),base=Object.values(m?.build||{}).reduce((sum,sku)=>sum+(P[sku]?.price||0),0);return Math.max(1000,Math.round(((m?.price||10000)*.58+Math.max(0,installed-base*.5)*.35)/50)*50)}
+function sellCar(s,cid){let v=car(s,cid);need(!activeJobs(s).some(j=>j.car===cid),'Finish active work before selling this vehicle.');let val=valueCar(v);post(s,val,'Sold '+name(v),'Cars');record(s,v,'Sold for '+money(val));v.owner='Marketplace';s.cars=s.cars.filter(x=>x.id!==cid);s.market.push({id:id(s,'listing'),vehicle:v,price:Math.round(val*1.18/50)*50,source:'Previous owner',status:'active'});if(s.selected===cid)s.selected=s.cars[0]?.id||null}
+function buyPart(s,sku,used=false){const p=P[sku];need(p&&p.price>0,'Item not offered for purchase.');need(inventoryUsed(s)<caps(s).storage,'Parts storage is full.');const price=Math.round(p.price*(used?.60:1));post(s,-price,'Purchased '+p.brand+' '+p.name,'Parts');s.inventory.push(part(s,sku,used?65:100))}
+function sellPart(s,pid){const i=s.inventory.findIndex(p=>p.id===pid);need(i>=0,'Part is not in storage.');const item=s.inventory[i],p=P[item.sku],price=Math.max(0,Math.round(p.price*.55*(item.condition/100)));post(s,price,'Sold '+p.brand+' '+p.name,'Parts');s.inventory.splice(i,1)}
+function fit(v,slot,sku){
+ const p=P[sku];if(!p||p.slot!==slot)return 'Wrong component category.';
+ if(slot==='tires'&&p.size==='Big'&&v.body==='Small')return 'Big tires do not fit this chassis.';
+ const en=slot==='engine'?p:P[v.parts.engine?.sku],tr=slot==='trans'?p:P[v.parts.trans?.sku],ad=slot==='adder'?p:P[v.parts.adder?.sku];
+ if(en&&tr&&tr.fit&&!tr.fit.includes(en.family))return 'Engine / transmission family mismatch. Remove the incompatible transmission or choose a matching part.';
+ if(en&&ad&&ad.fit&&!ad.fit.includes(en.family))return 'Power adder does not fit this engine family.';
+ return '';
+}
+function installable(v,sku){return fit(v,P[sku]?.slot,sku)}
+function workTime(s,slot,op='install'){
+ const standard={engine:60,adder:12,trans:24,tires:1,streetTires:1,suspension:24,fuel:8,ecu:5,dash:3,rear:14,cooling:5,brakes:5,oil:1,headers:5};
+ let hours=standard[slot]||4;if(op==='remove')hours*=.5;if(op==='repair')hours*=1.4;
+ if(hasEquip(s,'toolbox'))hours*=.9;if(hasEquip(s,'lift'))hours*=.85;if(slot==='engine'&&hasEquip(s,'engine'))hours*=.8;if(slot==='trans'&&hasEquip(s,'transbench'))hours*=.8;if(['tires','streetTires'].includes(slot)&&hasEquip(s,'tire'))hours*=.75;
+ if(s.crew.some(c=>c.active&&['mechanic','allrounder'].includes(c.id)))hours*=.72;
+ return Math.max(1,Math.ceil(hours))
+}
+function checkJob(s,v){need(!activeJobs(s).some(j=>j.car===v.id),'This car already has work in progress.');need(activeJobs(s).length<caps(s).bays,'All work bays are occupied.')}
+function schedule(s,cid,op,slot,pid=null){
+ let v=car(s,cid);need(D.slots.some(a=>a[0]===slot),'Unknown assembly.');checkJob(s,v);
+ let old=v.parts[slot],incoming=null,returnsPart=false,cost=0;
+ if(op==='install'){
+   incoming=s.inventory.find(p=>p.id===pid);need(incoming,'Choose a stored part.');
+   const why=fit(v,slot,incoming.sku);need(!why,why);
+   returnsPart=!!old&&P[old.sku].price>0;cost=Math.max(0,Math.round(P[incoming.sku].price*.025));
+ }else if(op==='remove'){
+   need(old,'Nothing installed.');returnsPart=P[old.sku].price>0;need(inventoryUsed(s)+(returnsPart?1:0)<=caps(s).storage,'No room for the removed component.');cost=25;
+ }else if(op==='repair'){
+   need(old,'Nothing to repair.');need(old.condition<100,'Component already at full condition.');cost=Math.max(35,Math.round(P[old.sku].price*.28*(100-old.condition)/100));
+ }else err('Invalid job.');
+ const label=(op==='install'?'Install ':op==='remove'?'Remove ':'Service ')+D.slots.find(x=>x[0]===slot)[1];
+ post(s,-cost,label+' · '+name(v),'Workshop');
+ if(incoming)s.inventory=s.inventory.filter(p=>p.id!==pid);
+ let j={id:id(s,'job'),car:cid,op,slot,incoming,returnsPart,cost,start:s.hour,due:s.hour+workTime(s,slot,op),label,status:'active'};
+ s.jobs.unshift(j);return j;
+}
+function complete(s,j){
+ const v=car(s,j.car),old=v.parts[j.slot];
+ if(j.op==='install'){if(old&&P[old.sku].price>0)s.inventory.push(old);v.parts[j.slot]=j.incoming}
+ if(j.op==='remove'){if(old&&P[old.sku].price>0)s.inventory.push(old);delete v.parts[j.slot]}
+ if(j.op==='repair')v.parts[j.slot].condition=100;
+ j.status='complete';j.finished=s.hour;record(s,v,j.label+' completed');s.notices.unshift(j.label+' completed on '+name(v));
+}
+function tune(s,cid,t){need(['Conservative','Balanced','Aggressive'].includes(t),'Invalid tune.');const v=car(s,cid);v.tune=t;record(s,v,'Race tune: '+t)}
+function metrics(v){
+ const get=k=>P[v.parts[k]?.sku],cond=k=>v.parts[k]?.condition||0;
+ let engine=get('engine'),adder=get('adder'),trans=get('trans'),ti=get('tires'),hp=engine?Math.round(engine.hp*(adder?.mult||1)*({Conservative:.8,Balanced:.9,Aggressive:1}[v.tune]||.9)*(0.75+cond('engine')*.0025)):0;
+ // The reference Corvette's 3,500 HP is its rated maximum, not current tune/condition output.
+ const rated=engine?Math.round(engine.hp*(adder?.mult||1)):0;
+ let health=Math.round(Object.values(v.parts).reduce((a,p)=>a+p.condition,0)/Math.max(1,Object.keys(v.parts).length));
+ let traction=Math.round(((ti?.quality||0)*.7+(get('suspension')?.quality||0)*.3)*(0.6+cond('tires')*.004));
+ let drive=trans?Math.round(trans.quality*clamp((trans.limit||1)/Math.max(1,hp),.25,1)*(.5+cond('trans')*.005)):0;
+ let reliability=Math.round(clamp(health*.7+(engine?.quality||0)*.3-({Conservative:0,Balanced:5,Aggressive:12}[v.tune]||0)-(hp>(trans?.limit||1)?15:0),0,100));
+ let streetability=Math.round(clamp((get('cooling')?.quality||0)*.35+(get('streetTires')?.quality||0)*.3+(get('fuel')?.dual?30:12)+(v.tune==='Aggressive'?-8:0),0,100));
+ let missing=['engine','trans','tires','streetTires','fuel','cooling','brakes','oil','rear','suspension','ecu','headers'].filter(k=>!v.parts[k]),issues=[];
+ if(missing.length)issues.push('Missing '+missing.map(k=>D.slots.find(x=>x[0]===k)[1]).join(', '));
+ if(engine&&trans){let problem=fit(v,'trans',trans.id);if(problem)issues.push(problem)}
+ if(engine&&adder){let problem=fit(v,'adder',adder.id);if(problem)issues.push(problem)}
+ if(get('tires')?.size==='Big'&&v.body==='Small')issues.push('Big tires do not fit chassis.');
+ if(hp>(trans?.limit||0)&&hp>0)issues.push('Transmission is under-rated for estimated power.');
+ if(Object.values(v.parts).some(p=>p.condition<35))issues.push('Critical component wear.');
+ let ready=!issues.length,et=ready&&hp?Math.max(5.55,5.82*Math.cbrt(v.weight/Math.max(1,hp))*(1+(100-traction)*.0023+(100-drive)*.0014)):null;
+ let eligible=[];if(ready){eligible.push('Unlimited');if(['AMC','Chevrolet','Ford','Dodge','Pontiac','Plymouth','Buick','Oldsmobile'].includes(v.make))eligible.push('Ultimate Iron');if(ti?.size==='Small')eligible.push('Small Tire');if(!adder||adder.id==='na')eligible.push('Naturally Aspirated');if(trans?.manual)eligible.push('Stick Shift');if(et>=8.5)eligible.push('Street')}
+ return {rated,hp,health,traction,drive,reliability,streetability,et:et?Math.round(et*100)/100:null,issues,ready,eligible};
+}
+function upgradeGarage(s){need(s.garageLevel<D.facilities.length-1,'Already at maximum garage level.');const f=D.facilities[s.garageLevel+1];post(s,-f.cost,'Upgrade to '+f.name,'Garage');s.garageLevel++}
+function buyEquipment(s,eid){const e=E[eid];need(e,'Unknown upgrade.');need(!hasEquip(s,eid),'Already equipped or included in your garage.');post(s,-e.cost,'Installed '+e.name,'Garage');s.equipment.push(eid)}
+function hire(s,cid){const c=C[cid];need(c,'Unknown crew member.');let person=s.crew.find(x=>x.id===cid);need(!person?.active,'Already on crew.');post(s,-c.cost,'First week — '+c.name,'Crew');if(person)person.active=true;else s.crew.push({id:cid,active:true});if(!s.coDriver)s.coDriver=cid}
+function fire(s,cid){const c=s.crew.find(x=>x.id===cid&&x.active);need(c,'Crew member not active.');c.active=false;if(s.coDriver===cid)s.coDriver=null}
+function setCo(s,cid){need(s.crew.some(c=>c.id===cid&&c.active),'Co-driver must be on active crew.');s.coDriver=cid}
+function refresh(s,w){s.market=s.market.filter(l=>l.source==='Previous owner');const used=new Set(s.cars.map(v=>v.model));for(const m of D.models){if(m.id==='corvette'&&s.mode==='goldstone')continue;
+  if((w+D.models.indexOf(m))%4===0&&m.id!=='fox')continue;
+  let car=vehicle(s,m,false,clamp(m.health+((w*13+D.models.indexOf(m)*7)%11)-5,50,98));s.market.push({id:id(s,'listing'),vehicle:car,price:Math.round(m.price*(.94+((w*7+D.models.indexOf(m)*3)%13)/100)/50)*50,source:'Dealer',status:'active'});
+ }s.lastMarketWeek=w}
+function advance(s,hours){
+ need(Number.isFinite(hours)&&hours>0&&hours<=YEAR*2,'Invalid time advance.');const end=s.hour+Math.floor(hours);
+ while(s.hour<end){
+   let next=Math.min(end, (Math.floor(s.hour/168)+1)*168, (Math.floor(s.hour/YEAR)+1)*YEAR,...activeJobs(s).map(j=>j.due));
+   need(next>s.hour,'Invalid work schedule.');s.hour=next;
+   if(s.hour%YEAR===0){let year=date(s.hour).year;if(year>s.lastIncomeYear){if(s.annualIncome)post(s,s.annualIncome,'Year '+year+' racing contribution','Income');s.lastIncomeYear=year}}
+   for(const j of activeJobs(s).filter(j=>j.due<=s.hour))complete(s,j);
+   if(s.hour%168===0){let w=Math.floor(s.hour/168);if(w>s.lastMarketWeek){for(const c of s.crew.filter(c=>c.active)){const p=C[c.id];if(s.cash>=p.cost)post(s,-p.cost,'Weekly pay — '+p.name,'Crew');else{c.active=false;if(s.coDriver===c.id)s.coDriver=null;s.notices.unshift(p.name+' is unavailable: weekly pay could not be covered.')}}refresh(s,w)}}
+ }
+ if(s.notices.length>50)s.notices=s.notices.slice(0,50);
+}
+function testRun(s,cid){let v=car(s,cid),m=metrics(v);need(m.ready,'Resolve build issues before testing.');need(!activeJobs(s).some(j=>j.car===cid),'Car is in the workshop.');post(s,-250,'Shop diagnostic test — '+name(v),'Testing');let result={id:id(s,'test'),car:cid,hour:s.hour,hp:m.hp,et:m.et,tune:v.tune};s.tests.unshift(result);Object.values(v.parts).forEach(p=>{p.condition=Math.max(0,p.condition-(['engine','trans','adder','tires','oil'].includes(P[p.sku].slot)?2:0))});record(s,v,'Shop diagnostic estimate: '+m.et.toFixed(2)+'s (not an official timeslip)');advance(s,6);return result}
+function cheat(s,amount){need(Number.isFinite(amount)&&amount>0&&amount<=1e8,'Enter a positive amount up to $100,000,000.');post(s,Math.round(amount),'Sandbox funds added','Sandbox')}
+function validate(s){
+ need(s&&s.schema===D.SCHEMA&&s.driver&&typeof s.driver.name==='string','Unsupported or damaged career save.');
+ need(Number.isFinite(s.cash)&&s.cash>=0&&Number.isInteger(s.hour)&&s.hour>=0&&Number.isInteger(s.nextId)&&s.nextId>0&&Number.isInteger(s.garageLevel)&&s.garageLevel>=0&&s.garageLevel<D.facilities.length,'Invalid career values.');
+ need(['cars','market','inventory','jobs','crew','ledger','equipment','notices','tests'].every(k=>Array.isArray(s[k])),'Incomplete career save.');
+ let ids=[],add=x=>{need(typeof x.id==='string','Missing identity.');ids.push(x.id)},checkPart=p=>{add(p);need(P[p.sku]&&Number.isFinite(p.condition)&&p.condition>=0&&p.condition<=100,'Invalid part.')},checkCar=v=>{add(v);need(M[v.model]&&v.parts&&Array.isArray(v.history),'Invalid vehicle.');for(const [slot,p] of Object.entries(v.parts)){checkPart(p);need(P[p.sku].slot===slot,'Wrong installed component.')}};
+ s.cars.forEach(checkCar);s.market.forEach(l=>{add(l);checkCar(l.vehicle);need(Number.isFinite(l.price)&&l.price>=0,'Invalid listing price.')});s.inventory.forEach(checkPart);
+ s.jobs.forEach(j=>{add(j);if(j.status==='active'){need(j.due>s.hour&&s.cars.some(v=>v.id===j.car),'Invalid active job.');if(j.incoming)checkPart(j.incoming)}});s.ledger.forEach(add);s.tests.forEach(add);
+ need(new Set(ids).size===ids.length,'Duplicate identity in save.');need(s.cars.length<=caps(s).cars&&inventoryUsed(s)<=caps(s).storage&&activeJobs(s).length<=caps(s).bays,'Capacity exceeded.');need(s.ledger.length===0||s.ledger[0].balance===s.cash,'Ledger balance mismatch.');
+ return s;
+}
+root.DRW={D,P,M,C,E,money,date,eventHour,nextEvent,name,copy,create,facility,hasEquip,caps,activeJobs,inventoryUsed,car,selected,buyCar,sellCar,valueCar,buyPart,sellPart,fit,installable,workTime,schedule,tune,metrics,upgradeGarage,buyEquipment,hire,fire,setCo,advance,testRun,cheat,validate};
+if(typeof module!=='undefined')module.exports=root.DRW;
+})(typeof globalThis!=='undefined'?globalThis:window);
