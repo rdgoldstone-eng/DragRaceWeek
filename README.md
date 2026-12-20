@@ -1,17 +1,23 @@
-# DragRaceWeek — v0.20
-**Live Paint & Graphics Shop**
+# DragRaceWeek — v0.20.1
+**Paint Coverage & Graphics Refinement**
 
 A static, mobile-first drag-and-drive garage prototype. All new custom drivers start at rookie skill levels. Existing careers and the Goldstone Racing reference career remain available.
 
-## v0.20 update from v0.19 (existing GitHub Pages repository)
+## v0.20.1 update from v0.20 (or v0.19) (existing GitHub Pages repository)
 
 1. Export a backup of your career from **More → Save & Settings → Export career**.
-2. Extract this update ZIP. Upload all five files in **game/**, including the new **paint.js**. Replace the other four files.
+2. Extract this update ZIP. Upload and replace all five files in **game/**.
 3. Upload and replace **index.html** and **README.md** in the repository root last.
 4. Keep the existing **assets/** folder exactly as it is. No artwork needs to be re-uploaded if you already installed v0.19.
-5. Wait for GitHub Pages to deploy, reopen your usual game URL, and verify the banner says **v0.20**. Your existing career migrates automatically.
+5. Wait for GitHub Pages to deploy, reopen your usual game URL, and verify the banner says **v0.20.1**. Your existing career migrates automatically.
 
 This is an update-only package. Do not delete the repository, existing artwork, or browser data. No build step is needed.
+
+## New in v0.20.1
+
+- Refined body contours and cutouts on the 1987 IROC-Z, Fox-body Mustang, 1970 Cutlass, Javelin Pro Mod and Cutlass Pro Mod (including their corresponding rollers).
+- Stronger paint recoloring preserves shading and highlights while reducing unwanted original paint showing through. Two-tone graphics now wrap around the nose. Other body masks remain approximate and may still require model-specific refinement.
+- More compact mobile sticky preview. Existing paint designs, finances, owned cars and artwork are unchanged.
 
 ## New in v0.20
 
@@ -62,7 +68,7 @@ No build step, installation, test scripts, ZIP files or original PNGs are needed
 
 ## Testing & scope
 
-Use the existing GitHub Pages URL or a local HTTP server (some browsers restrict canvas image access from file URLs). Autosave is stored locally in the browser; export/import JSON for backups. The version banner reads v0.20. Model, simulated UI and actual canvas-render tests pass; physical iPhone/Safari testing remains necessary.
+Use the existing GitHub Pages URL or a local HTTP server (some browsers restrict canvas image access from file URLs). Autosave is stored locally in the browser; export/import JSON for backups. The version banner reads v0.20.1. Model, simulated UI and actual canvas-render tests pass; physical iPhone/Safari testing remains necessary.
 
 Real-time cockpit racing, starting-tree reaction and tilt steering, road events and checkpoints, trailer packing, opponents, points, sponsorships and results are upcoming modules, not functional yet. The reference cars, fictional budgets, prototype ratings, class estimates and brand representations are for private game development. Obtain any necessary asset/name permissions before public release.
 
