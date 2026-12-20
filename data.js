@@ -1,4 +1,4 @@
-/* DRAGRACEWEEK 0.10 — prototype catalog. Names are references; costs and performance are game values. */
+/* DRAGRACEWEEK 0.11 — prototype catalog. Names are references; costs and performance are game values. */
 (function(root){
 const slots=[
  ['engine','Engine assembly'],['adder','Power adder'],['trans','Transmission'],['tires','Race tires'],['streetTires','Street tires'],['suspension','Suspension'],['fuel','Dual fuel system'],['ecu','Engine management'],['dash','Race dash'],['rear','Rear end'],['cooling','Cooling'],['brakes','Brakes'],['oil','Engine oil'],['headers','Headers']
@@ -13,18 +13,25 @@ const parts=[
  P('smx','engine','Steve Morris Engines / Brian Robbins','SMX race assembly',90000,{family:'SMX',hp:1500,quality:96}),
  P('coyote','engine','Ford Performance','5.0L Coyote',12000,{family:'COYOTE',hp:500,quality:85}),
  P('2jz','engine','Toyota','2JZ race assembly',13000,{family:'2JZ',hp:650,quality:85}),
+ P('olds350','engine','Oldsmobile','350 V8 street assembly',2800,{family:'OLDS',hp:310,quality:72}),
+ P('olds455','engine','Oldsmobile','455 big-block assembly',5500,{family:'OLDS',hp:455,quality:80}),
+ P('mopar440','engine','Mopar','440 V8 assembly',4200,{family:'MOPAR',hp:425,quality:78}),
+ P('buick38','engine','Buick','3.8L V6 race assembly',4200,{family:'BUICK',hp:200,quality:81}),
+ P('amc401','engine','AMC','401 V8 assembly',3800,{family:'AMC',hp:330,quality:72}),
  P('na','adder','Naturally aspirated','No power adder',0,{mult:1,quality:100}),
- P('nitrous','adder','Nitrous Express','Street/strip kit',1700,{mult:1.3,quality:76,fit:['SBF','SBC','LS','BBC','COYOTE','2JZ']}),
+ P('nitrous','adder','Nitrous Express','Street/strip kit',1700,{mult:1.3,quality:76,fit:['SBF','SBC','LS','BBC','COYOTE','2JZ','OLDS','MOPAR','AMC','BUICK']}),
  P('pt76','adder','Precision','Single turbo package',6200,{mult:1.65,quality:85,fit:['SBF','SBC','LS','BBC','COYOTE','2JZ']}),
  P('pt94','adder','Precision','Twin turbo package',14500,{mult:2.05,quality:91,fit:['BBC','SMX','LS']}),
  P('sd98','adder','Stainless Diesel','Twin 98 mm turbo package',24000,{mult:7/3,quality:95,fit:['SMX','BBC']}),
  P('pro','adder','ProCharger','Centrifugal supercharger kit',8800,{mult:1.65,quality:85,fit:['SBF','SBC','LS','BBC','COYOTE']}),
+ P('buickTurbo','adder','Precision','V6 turbo package',3500,{mult:1.65,quality:84,fit:['BUICK']}),
+ P('tf727','trans','TorqueFlite','727 automatic race assembly',2600,{fit:['AMC','MOPAR'],limit:650,quality:75}),
  P('c4','trans','Ford','C4 automatic',1600,{fit:['SBF'],limit:500,quality:62}),
- P('th350','trans','Chevrolet','TH350 automatic',2000,{fit:['SBC','BBC','LS'],limit:650,quality:68}),
- P('ati','trans','ATI','Race TH400',7600,{fit:['SBC','BBC','LS','SMX'],limit:1800,quality:88}),
- P('rossler','trans','Rossler','TH400 3-speed race package',15500,{fit:['SBC','BBC','LS','SMX'],limit:4000,quality:97}),
- P('tremec','trans','TREMEC','TKX 5-speed manual',3600,{fit:['SBF','SBC','BBC','LS'],limit:800,quality:79,manual:true}),
- P('liberty','trans',"Liberty's Gears",'Race manual gearbox',12000,{fit:['SBF','SBC','BBC','LS','SMX','COYOTE','2JZ'],limit:2500,quality:92,manual:true}),
+ P('th350','trans','Chevrolet','TH350 automatic',2000,{fit:['SBC','BBC','LS','OLDS','BUICK'],limit:650,quality:68}),
+ P('ati','trans','ATI','Race TH400',7600,{fit:['SBC','BBC','LS','SMX','OLDS','BUICK'],limit:1800,quality:88}),
+ P('rossler','trans','Rossler','TH400 3-speed race package',15500,{fit:['SBC','BBC','LS','SMX','OLDS','BUICK'],limit:4000,quality:97}),
+ P('tremec','trans','TREMEC','TKX 5-speed manual',3600,{fit:['SBF','SBC','BBC','LS','OLDS','MOPAR','AMC'],limit:800,quality:79,manual:true}),
+ P('liberty','trans',"Liberty's Gears",'Race manual gearbox',12000,{fit:['SBF','SBC','BBC','LS','SMX','COYOTE','2JZ','OLDS','MOPAR','AMC','BUICK'],limit:2500,quality:92,manual:true}),
  P('6r80','trans','Ford','6R80 automatic',4200,{fit:['COYOTE'],limit:850,quality:80}),
  P('r154','trans','Toyota','R154 5-speed manual',3500,{fit:['2JZ'],limit:750,manual:true,quality:78}),
  P('radial','tires','Mickey Thompson','Small radial set',1000,{size:'Small',type:'Radial',quality:76}),
@@ -62,6 +69,8 @@ const parts=[
 const stock={adder:'na',tires:'radial',streetTires:'street',suspension:'stockSusp',fuel:'streetFuel',ecu:'stockEcu',dash:'stockDash',rear:'stockRear',cooling:'stockCool',brakes:'stockBrake',oil:'driven',headers:'stockHead'};
 const streetBuild={...stock,suspension:'qa1',fuel:'aero',ecu:'holley',rear:'mos',cooling:'raceCool',headers:'raceHead'};
 const elite={...streetBuild,engine:'smx',adder:'sd98',trans:'rossler',tires:'slickBig',streetTires:'streetPro'};
+const proModBuild={...elite,suspension:'menscer',fuel:'ftfuel',ecu:'ft',dash:'racepak',rear:'strange',brakes:'wilwood'};
+const proModRoller={tires:'slickBig',streetTires:'streetPro',suspension:'menscer',rear:'strange',brakes:'wilwood',dash:'racepak'};
 const models=[
  {id:'fox',year:1990,make:'Ford',model:'Mustang LX',price:4500,weight:3100,body:'Small',health:74,kind:'Project',build:{...stock,engine:'sbf',trans:'c4'},color:'red'},
  {id:'nova',year:1972,make:'Chevrolet',model:'Nova',price:10500,weight:3300,body:'Small',health:82,kind:'Street',build:{...stock,engine:'sbc',trans:'th350'},color:'blue'},
@@ -73,7 +82,20 @@ const models=[
  {id:'supra',year:1995,make:'Toyota',model:'Supra',price:48500,weight:3450,body:'Small',health:91,kind:'Street/strip',build:{...streetBuild,engine:'2jz',adder:'pt76',trans:'liberty'},color:'blue'},
  {id:'corvette',year:1953,make:'Chevrolet',model:'Corvette',price:285000,weight:2850,body:'Big',health:96,kind:'Turnkey race',build:elite,color:'black'},
  {id:'roller',year:1967,make:'Chevrolet',model:'Chevy II',price:14500,weight:2800,body:'Big',health:84,kind:'Roller',build:{tires:'slickBig',streetTires:'street',suspension:'qa1',rear:'mos',brakes:'wilwood',dash:'stockDash'},color:'gray'},
- {id:'mustang',year:2011,make:'Ford',model:'Mustang GT',price:27000,weight:3500,body:'Small',health:92,kind:'Street/strip',build:{...streetBuild,engine:'coyote',trans:'6r80'},color:'green'}
+ {id:'mustang',year:2011,make:'Ford',model:'Mustang GT',price:27000,weight:3500,body:'Small',health:92,kind:'Street/strip',build:{...streetBuild,engine:'coyote',trans:'6r80'},color:'green'},
+ {id:'cutlass70',year:1970,make:'Oldsmobile',model:'Cutlass 442',price:21000,weight:3650,body:'Big',health:80,kind:'Street',build:{...stock,engine:'olds455',trans:'th350'},color:'gold',introduced:'0.11'},
+ {id:'cutlass87',year:1987,make:'Oldsmobile',model:'Cutlass Supreme',price:8500,weight:3350,body:'Small',health:76,kind:'Project',build:{...stock,engine:'olds350',trans:'th350'},color:'blue',introduced:'0.11'},
+ {id:'javelinPro',year:1973,make:'AMC',model:'Javelin Pro Mod',price:285000,weight:2700,body:'Big',health:96,kind:'Pro Mod',build:proModBuild,color:'blue',introduced:'0.11'},
+ {id:'cutlassPro',year:1987,make:'Oldsmobile',model:'Cutlass Pro Mod',price:275000,weight:2750,body:'Big',health:95,kind:'Pro Mod',build:proModBuild,color:'burgundy',introduced:'0.11'},
+ {id:'camaro69',year:1969,make:'Chevrolet',model:'Camaro',price:35000,weight:3300,body:'Big',health:89,kind:'Street/strip',build:{...streetBuild,engine:'bbc',trans:'ati'},color:'white',introduced:'0.11'},
+ {id:'charger68',year:1968,make:'Dodge',model:'Charger',price:39000,weight:3700,body:'Big',health:84,kind:'Street',build:{...streetBuild,engine:'mopar440',trans:'tf727'},color:'green',introduced:'0.11'},
+ {id:'barracuda70',year:1970,make:'Plymouth',model:'Barracuda',price:42000,weight:3450,body:'Big',health:86,kind:'Street/strip',build:{...streetBuild,engine:'mopar440',trans:'tf727',tires:'radialBig'},color:'purple',introduced:'0.11'},
+ {id:'gn87',year:1987,make:'Buick',model:'Grand National',price:22000,weight:3500,body:'Small',health:85,kind:'Street/strip',build:{...streetBuild,engine:'buick38',adder:'buickTurbo',trans:'th350'},color:'black',introduced:'0.11'},
+ {id:'fairmont78',year:1978,make:'Ford',model:'Fairmont',price:6500,weight:3000,body:'Small',health:70,kind:'Project',build:{...stock,engine:'sbf',trans:'c4'},color:'gray',introduced:'0.11'},
+ {id:'malibu80',year:1980,make:'Chevrolet',model:'Malibu',price:12500,weight:3200,body:'Small',health:78,kind:'Project',build:{...stock,engine:'sbc',trans:'th350'},color:'cherry',introduced:'0.11'},
+ {id:'c1069',year:1969,make:'Chevrolet',model:'C10',price:17500,weight:3700,body:'Big',health:82,kind:'Street',build:{...streetBuild,engine:'sbc',trans:'th350'},color:'turquoise',introduced:'0.11'},
+ {id:'javelinProRoller',year:1973,make:'AMC',model:'Javelin Pro Mod Roller',price:89000,weight:2700,body:'Big',health:94,kind:'Roller',build:proModRoller,color:'blue',introduced:'0.11'},
+ {id:'cutlassProRoller',year:1987,make:'Oldsmobile',model:'Cutlass Pro Mod Roller',price:85000,weight:2750,body:'Big',health:92,kind:'Roller',build:proModRoller,color:'burgundy',introduced:'0.11'}
 ];
 const facilities=[
  {name:'Home Garage',cost:0,bays:1,capacity:2,storage:20,equipment:[]},
@@ -105,6 +127,6 @@ const events=[
  ['Race Week 2.0',10,23,29,'SRCA → Thunder Valley → Tulsa → Mo-Kan → SRCA'],
  ['PRI / World Championship Awards',12,10,12,'Indianapolis']
 ].map(([name,month,start,end,route],i)=>({id:'event-'+i,name,month,start,end,route,race:i!==12}));
-root.DRWData={VERSION:'0.10',SCHEMA:1,slots,parts,models,facilities,equipment,crew,events,stock,streetBuild,elite,classes:['Unlimited','Ultimate Iron','Small Tire','Naturally Aspirated','Stick Shift','Street']};
+root.DRWData={VERSION:'0.11',SCHEMA:1,slots,parts,models,facilities,equipment,crew,events,stock,streetBuild,elite,classes:['Unlimited','Ultimate Iron','Small Tire','Naturally Aspirated','Stick Shift','Street']};
 if(typeof module!=='undefined')module.exports=root.DRWData;
 })(typeof globalThis!=='undefined'?globalThis:window);

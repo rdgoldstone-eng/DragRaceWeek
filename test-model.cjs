@@ -24,3 +24,22 @@ let r=G.create({name:'Roller',budget:100000,income:0,starter:'none'});G.buyCar(r
 assert.throws(()=>G.testRun(r,r.selected),/Resolve/);
 let corrupt=G.copy(gold);corrupt.cars[1].id=corrupt.cars[0].id;assert.throws(()=>G.validate(corrupt),/Duplicate/);
 console.log('PASS: create, finances, capacity, purchased part, incompatible fit, install and remove history, repair, test, crew, sell/rebuy identity, save/reload, rollover deposit, upgrades, Goldstone reference, invalid save.');
+let expanded=G.create({name:'Expanded catalog',budget:1000000,income:0,level:4,starter:'none'});
+assert.equal(G.D.models.length,24);
+for(const id of ['cutlass70','cutlass87','javelinPro','cutlassPro','javelinProRoller','cutlassProRoller'])assert(expanded.market.some(l=>l.vehicle.model===id),id);
+for(const id of ['javelinPro','cutlassPro']){const v=expanded.market.find(l=>l.vehicle.model===id).vehicle;assert.equal(G.metrics(v).rated,3500);assert.equal(G.metrics(v).ready,true)}
+for(const id of ['javelinProRoller','cutlassProRoller']){const v=expanded.market.find(l=>l.vehicle.model===id).vehicle;assert(!v.parts.engine&&!v.parts.trans);assert(!G.metrics(v).ready)}
+G.buyCar(expanded,expanded.market.find(l=>l.vehicle.model==='cutlassProRoller').id);
+assert.equal(G.selected(expanded).model,'cutlassProRoller');
+const photo='data:image/jpeg;base64,/9j/2Q==';
+G.setPhoto(expanded,expanded.selected,photo);G.validate(expanded);
+assert.equal(G.selected(G.validate(JSON.parse(JSON.stringify(expanded)))).photo,photo);
+assert.throws(()=>G.setPhoto(expanded,expanded.selected,'javascript:alert(1)'),/Invalid/);
+G.setPhoto(expanded,expanded.selected,null);assert.equal(G.selected(expanded).photo,undefined);
+let prior=G.copy(gold);prior.version='0.10';prior.market=prior.market.filter(l=>G.M[l.vehicle.model].introduced!=='0.11');
+let originalCars=JSON.stringify(prior.cars),originalLedger=JSON.stringify(prior.ledger),originalCash=prior.cash,beforeMarket=prior.market.map(l=>l.id);
+G.upgradeSave(prior);assert.equal(prior.version,'0.11');assert.equal(prior.market.length,beforeMarket.length+13);
+assert.equal(JSON.stringify(prior.cars),originalCars);assert.equal(JSON.stringify(prior.ledger),originalLedger);assert.equal(prior.cash,originalCash);
+assert.deepEqual(prior.market.slice(0,beforeMarket.length).map(l=>l.id),beforeMarket);
+let upgraded=JSON.stringify(prior);G.upgradeSave(prior);assert.equal(JSON.stringify(prior),upgraded);
+console.log('PASS: expanded market, Pro Mod packages, rollers, photo validation/persistence, idempotent career upgrade.');
