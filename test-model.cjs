@@ -38,7 +38,7 @@ assert.throws(()=>G.setPhoto(expanded,expanded.selected,'javascript:alert(1)'),/
 G.setPhoto(expanded,expanded.selected,null);assert.equal(G.selected(expanded).photo,undefined);
 let prior=G.copy(gold);prior.version='0.10';prior.market=prior.market.filter(l=>G.M[l.vehicle.model].introduced!=='0.11');
 let originalCars=JSON.stringify(prior.cars),originalLedger=JSON.stringify(prior.ledger),originalCash=prior.cash,beforeMarket=prior.market.map(l=>l.id);
-G.upgradeSave(prior);assert.equal(prior.version,'0.16');assert.equal(prior.market.length,beforeMarket.length+13);
+G.upgradeSave(prior);assert.equal(prior.version,'0.17');assert.equal(prior.market.length,beforeMarket.length+13);
 assert.equal(JSON.stringify(prior.cars),originalCars);assert.equal(JSON.stringify(prior.ledger),originalLedger);assert.equal(prior.cash,originalCash);
 assert.deepEqual(prior.market.slice(0,beforeMarket.length).map(l=>l.id),beforeMarket);
 let upgraded=JSON.stringify(prior);G.upgradeSave(prior);assert.equal(JSON.stringify(prior),upgraded);
@@ -59,20 +59,20 @@ assert.deepEqual(G.D.racers.flatMap(r=>r.cars).filter(c=>c.art==='racers-03').ma
 assert.equal(new Set(G.D.racers.flatMap(r=>r.cars.map(c=>c.id))).size,29);
 const before11=G.copy(gold);before11.version='0.11';
 const before11Cars=JSON.stringify(before11.cars),before11Market=JSON.stringify(before11.market),before11Cash=before11.cash;
-G.upgradeSave(before11);assert.equal(before11.version,'0.16');assert.equal(JSON.stringify(before11.cars),before11Cars);assert.equal(JSON.stringify(before11.market),before11Market);assert.equal(before11.cash,before11Cash);
+G.upgradeSave(before11);assert.equal(before11.version,'0.17');assert.equal(JSON.stringify(before11.cars),before11Cars);assert.equal(JSON.stringify(before11.market),before11Market);assert.equal(before11.cash,before11Cash);
 console.log('PASS: independent roster, two distinct Tom Bailey cars, twenty-nine renders, preserve v0.11 career.');
 
 const migr12=G.copy(gold);migr12.version='0.12';const migr12Cars=JSON.stringify(migr12.cars),migr12Market=JSON.stringify(migr12.market),migr12Cash=migr12.cash;
-G.upgradeSave(migr12);assert.equal(migr12.version,'0.16');assert.equal(JSON.stringify(migr12.cars),migr12Cars);assert.equal(JSON.stringify(migr12.market),migr12Market);assert.equal(migr12.cash,migr12Cash);
+G.upgradeSave(migr12);assert.equal(migr12.version,'0.17');assert.equal(JSON.stringify(migr12.cars),migr12Cars);assert.equal(JSON.stringify(migr12.market),migr12Market);assert.equal(migr12.cash,migr12Cash);
 console.log('PASS: v0.12 career migration unchanged; four panel artwork and Craig provisional render.');
 
 const migr13=G.copy(gold);migr13.version='0.13';const migr13Cars=JSON.stringify(migr13.cars),migr13Market=JSON.stringify(migr13.market),migr13Cash=migr13.cash;
-G.upgradeSave(migr13);assert.equal(migr13.version,'0.16');assert.equal(JSON.stringify(migr13.cars),migr13Cars);assert.equal(JSON.stringify(migr13.market),migr13Market);assert.equal(migr13.cash,migr13Cash);
+G.upgradeSave(migr13);assert.equal(migr13.version,'0.17');assert.equal(JSON.stringify(migr13.cars),migr13Cars);assert.equal(JSON.stringify(migr13.market),migr13Market);assert.equal(migr13.cash,migr13Cash);
 console.log('PASS: v0.13 career preserved; Craig Miller artwork mapped and tagged provisional.');
 
 const migr14=G.copy(gold);migr14.version='0.14';
 const old14=G.copy(migr14);G.upgradeSave(migr14);
-assert.equal(migr14.version,'0.16');
+assert.equal(migr14.version,'0.17');
 for (const key of Object.keys(old14)) if (!['version','notices'].includes(key)) assert.deepEqual(migr14[key],old14[key],key);
 const newArt={'michael-westberg':['racers-04',0],'steve-morris':['racers-04',1],'magnus-frost':['racers-04',2],'niklas-linrin':['racers-05',0],'nick-cryer':['nick-cryer',0],'timothy-blythe':['racers-05',2]};
 for (const [key,[art,panel]] of Object.entries(newArt)) {
@@ -82,10 +82,16 @@ assert(!G.D.racers.find(r=>r.id==='timothy-blythe').cars.some(c=>c.name.includes
 console.log('PASS: v0.14 career preserved, six new drivers mapped, standalone left-facing Cryer render.');
 
 const migr15=G.copy(gold);migr15.version='0.15';const old15=G.copy(migr15);G.upgradeSave(migr15);
-assert.equal(migr15.version,'0.16');
+assert.equal(migr15.version,'0.17');
 for (const key of Object.keys(old15)) if (!['version','notices'].includes(key)) assert.deepEqual(migr15[key],old15[key],key);
 const batch67={'shaun-skipper':['racers-06',0],'joel-kerr':['racers-06',1],'scott-mueller':['racers-06',2],'brett-lasala':['racers-07',0],'graham-hayes':['racers-07',1],'david-diehl':['racers-07',2],'nick-rinehart':['racers-08',0],'les-smith':['racers-08',1],'will-fair':['racers-08',2]};
 for (const [key,[art,panel]] of Object.entries(batch67)) {
  const r=G.D.racers.find(r=>r.id===key);assert(r,key);assert.equal(r.cars.length,1);assert.equal(r.cars[0].art,art);assert.equal(r.cars[0].panel,panel);
 }
 console.log('PASS: v0.15 career preserved, nine cars correctly mapped, LaSala included and skipped three remain excluded.');
+
+const migr16=G.copy(gold);migr16.version='0.16';const old16=G.copy(migr16);G.upgradeSave(migr16);
+assert.equal(migr16.version,'0.17');
+for (const key of Object.keys(old16)) if (!['version','notices'].includes(key)) assert.deepEqual(migr16[key],old16[key],key);
+assert.equal(G.D.racers.length,26);assert.equal(G.D.racers.flatMap(r=>r.cars).length,29);
+console.log('PASS: v0.16 career preserved, unchanged 26-driver roster.');

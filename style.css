@@ -51,3 +51,6 @@
 .vehicle-art.racers-06-art{background-image:url('assets/racers-06.png')}
 .vehicle-art.racers-07-art{background-image:url('assets/racers-07.png')}
 .vehicle-art.racers-08-art{background-image:url('assets/racers-08.png')}
+
+/* v0.17 — dedicated low-wing marketplace Pro Mod artwork. */
+.vehicle-art.marketplace-pro-art{background-image:url('assets/marketplace-pro-mods.png');background-size:310.29% 106%;aspect-ratio:700/681}

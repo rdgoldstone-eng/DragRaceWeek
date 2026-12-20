@@ -1,6 +1,14 @@
-# DragRaceWeek — v0.16
+# DragRaceWeek — v0.17
 **Home Garage: Driver Roster & Vehicle Artwork**
 Development started December 20, 2026.
+
+## Update from v0.16 (GitHub Pages)
+Export a career backup in Save & Settings. Extract the ZIP, replace the seven root files and upload marketplace-pro-mods.png inside the existing assets folder. If updating from an earlier build, upload the other missing assets too. Commit, wait for Pages, refresh and confirm v0.17. Existing saves migrate automatically without resetting your career.
+
+## What changed in v0.17
+- Corrected generic Marketplace Javelin, Cutlass and Corvette Pro Mod illustrations: low, deck-integrated drag-racing wings, not pedestal-mounted tuner wings. Both roller variants use the same corrected body artwork.
+- A Driver Roster shortcut is visible at the top of the Marketplace. You can still open Driver Roster from More or from the Garage. The roster has a Marketplace return shortcut.
+- No change to the 29 approved real-car reference artworks, market stock, build specifications or career gameplay.
 
 ## Update from v0.15 (GitHub Pages)
 Export a career backup from Save & Settings first. Extract the ZIP. Replace the seven root files and upload racers-06.png, racers-07.png and racers-08.png inside the existing assets folder. If updating from earlier versions, upload any missing assets from the ZIP as well. Commit and wait for Pages to publish; refresh and confirm v0.16. Existing v0.10–v0.15 saves migrate automatically without resetting funds, vehicle builds or history.

@@ -165,7 +165,8 @@ function upgradeSave(s){
  if(s.version==='0.12'){s.version='0.13';s.notices.unshift('v0.13: Four more real-racer illustrations added to the driver roster.');}
  if(s.version==='0.13'){s.version='0.14';s.notices.unshift('v0.14: Craig Miller’s provisional Camaro Pro Mod artwork added.');}
  if(s.version==='0.14'){s.version='0.15';s.notices.unshift('v0.15: Six more real drivers and vehicle illustrations added.');}
- if(s.version==='0.15'){s.version=D.VERSION;s.notices.unshift('v0.16: Nine more real drivers and cars added to the illustrated roster.');}
+ if(s.version==='0.15'){s.version='0.16';s.notices.unshift('v0.16: Nine more real drivers and cars added to the illustrated roster.');}
+ if(s.version==='0.16'){s.version='0.17';s.notices.unshift('v0.17: Marketplace Pro Mod artwork corrected and driver roster shortcut added.');}
  return validate(s);
 }
 function validPhoto(value){return typeof value==='string'&&value.length<=220000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(value)}
