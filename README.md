@@ -1,21 +1,27 @@
-# DragRaceWeek — v0.18
-**Rookie Driver Creation & GitHub Cleanup**
+# DragRaceWeek — v0.19
+**Expanded Car Marketplace**
 
 A static, mobile-first drag-and-drive garage prototype. All new custom drivers start at rookie skill levels. Existing careers and the Goldstone Racing reference career remain available.
 
-## One-time upgrade from any earlier version
+## v0.19 update from v0.18 (existing GitHub Pages repository)
 
-1. In the current game, choose **More → Save & Settings → Export career**. Keep the JSON backup.
-2. Extract the ZIP. The contents, not the ZIP itself, are the deployment files. KEEP the existing repository and main branch; don't recreate the repository or change your Pages URL.
-3. In the root of the repository, upload `index.html` and `README.md`. Create the following four folders (if they don't already exist) and upload the corresponding extracted files into them. Prefer uploading all new subfolder files first and the changed index.html LAST, to avoid a temporarily broken deployment.
-   - `game/`: app.js, data.js, model.js, style.css
-   - `assets/cars/`: all 14 .webp vehicle artwork sheets
-   - `assets/garages/`: home-garage.webp and pro-garage.webp
-   - `assets/drivers/`: rookie-portraits.webp
-   On GitHub's web interface you can create a folder by creating a file with a path such as `game/.gitkeep`. Then open that folder and use Upload files for that folder's files.
-4. Keep GitHub Pages set to main, /(root). Wait for it to publish, refresh the existing game URL, and check the version is 0.18 and the cars and driver portraits appear.
-5. ONLY AFTER confirming the new version works, delete the old root app.js, data.js, model.js, style.css and test-model.cjs (if present), and the old flat PNG files directly inside assets/. Do not delete the new nested asset folders, index.html, README.md, or your repository. Your existing Git history remains.
-6. Existing browser saves are preserved at the same GitHub Pages URL. If needed, restore your JSON backup. To experience the new creation wizard, export the current career and use **More → Save & Settings → Start a new career**.
+1. Export a backup of your current career from **More → Save & Settings → Export career**.
+2. Extract the update ZIP. Upload the three new WebP sheets to **assets/cars/** first. Keep every existing artwork file.
+3. Upload and replace all four files in **game/** with the update versions.
+4. Upload and replace **index.html** and **README.md** in the repository root last.
+5. Let GitHub Pages deploy, then reopen the game. The banner should show **v0.19**. Existing saved careers automatically gain the additional models, with no change to previously owned cars, current funds, driver, or jobs.
+
+This update-only package does not contain the unchanged artwork from v0.18. Do not delete or replace your repository, assets folder, or browser data. No build step is needed.
+
+## New in v0.19
+
+- 48 dealer configurations (47 in Goldstone mode); 24 new configurations include 12 new street/project body styles, 6 new Pro Mods and 6 corresponding rollers. Availability and prices still cycle in-game weekly.
+- New artwork: 18 original model illustrations, three compact WebP sheets. New Pro Mods have low integrated drag-race deck wings. Rollers intentionally use a completed body preview, with installed components clearly marked in their listing details.
+- Rookie-friendly default price sorting and a quick within-budget filter; category navigation with counts; make, maximum-price, chassis tire size and affordability filtering; search; sort by price, condition, estimated ET, model year or name.
+- Compact list view, gallery view, actual pagination (8 or 6 cards per page), visible condition and pricing, and purchase details including post-purchase cash. Unaffordable purchases and purchases when there is no garage space are disabled.
+- New Pontiac 400 and Ford 4.6L engine assemblies and Ford 4R70W automatic with applicable compatibility checks.
+- Existing careers migrate from v0.18 without changing their balance, owned cars, driver identity or work orders. Prices and builds are game values.
+- Visual body customization (paint, graphics and parts-driven changes) is not implemented yet. The images currently illustrate model/body configurations, not exact installed components.
 
 ## Current folder structure
 
@@ -28,7 +34,7 @@ game/
   model.js
   style.css
 assets/
-  cars/       14 WebP sheets, original panel sizes
+  cars/       17 WebP sheets, original panel sizes
   garages/    2 WebP backgrounds
   drivers/    1 WebP portrait sheet
 ```
@@ -42,11 +48,11 @@ No build step, installation, test scripts, ZIP files or original PNGs are needed
 - New My Driver page within the garage and More; rookie starting ratings (0–100) for reaction, car control, tuning, mechanical skill and reputation. Race-based progression is planned, not active yet. Age advances with career years. Existing driver data is not rewritten and the Goldstone reference preset is not assigned invented ratings.
 - The previous finance/garage options are retained in the second setup screen; default custom start is $10,000 savings + $10,000 annual contribution, no starter car. Change them as desired. The selected starter price is deducted before entering the garage.
 - Converted all existing car and garage illustrations to compressed WebP preserving original dimensions and composition. Images are loaded as the cards approach the visible area; older browsers fall back to normal loading.
-- The same 26-driver roster, 29 real-car illustrations, 24 marketplace configurations, corrected Pro Mod wings, and existing garage simulation.
+- The same 26-driver roster, 29 real-car illustrations, then-current 24 marketplace configurations, corrected Pro Mod wings, and existing garage simulation.
 
 ## Testing & scope
 
-Open index.html locally on a desktop browser or host at the existing GitHub Pages URL. Autosave is stored locally in the browser; export/import JSON for backups. The version banner reads v0.18. Physical mobile testing remains necessary.
+Open index.html locally on a desktop browser or host at the existing GitHub Pages URL. Autosave is stored locally in the browser; export/import JSON for backups. The version banner reads v0.19. Model and simulated UI tests pass; visual mobile testing remains necessary.
 
 Real-time cockpit racing, starting-tree reaction and tilt steering, road events and checkpoints, trailer packing, opponents, points, sponsorships and results are upcoming modules, not functional yet. The reference cars, fictional budgets, prototype ratings, class estimates and brand representations are for private game development. Obtain any necessary asset/name permissions before public release.
 
