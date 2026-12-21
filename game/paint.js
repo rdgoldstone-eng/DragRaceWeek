@@ -335,7 +335,77 @@ const stripeSide=[
  ['M',0,.33],['C',.25,.31,.47,.35,.69,.31],['C',.83,.28,.93,.21,1,.18],
  ['L',1,.28],['C',.92,.31,.85,.38,.69,.42],['C',.47,.46,.25,.42,0,.44],['Z']
 ];
-function graphicMask(p,style){
+// Hood centerlines measured from the actual nose/grille center and cowl, not
+// the bounding box of the visible (foreshortened) hood. Coordinates are % of the
+// original artwork cell. Door guides describe the usable metal between seams.
+// [noseX,noseY,cowlX,cowlY,front half-width,cowl half-width], [doorX,doorY,width,height,tilt]
+const decalGuides={
+ fox:[[19,58.5,48,50,8,7],[72,61,19,5,-.11]],
+ nova:[[26,57.2,57,49.8,8,7],[76,58,17,5,-.12]],
+ javelin:[[23,59,55,51,9,7],[75,61,19,5,-.13]],
+ camaro:[[24,58.5,55,50,9,7],[75,61,18,5,-.12]],
+ s10:[[26,57.5,50,49,9,7],[70,62,14,5,-.12]],
+ chevelle:[[26,55.5,57,48.5,9,7],[78,59,17,5,-.12]],
+ cobra:[[20,59,51,50,8,7],[73,62,19,5,-.12]],
+ supra:[[23,59.5,53,50.5,8,6.5],[75,60,16,5,-.14]],
+ roller:[[23,57,49,49,9,7],[73,61,18,5,-.13]],
+ mustang:[[18,55.5,49,46.5,8,7],[75,59,18,5,-.13]],
+ cutlass70:[[24,54.6,53.5,46.3,8.5,7],[77,58.5,16,5,-.12]],
+ cutlass87:[[24,54.5,53,47.8,8.5,7],[74,58.5,20,5,-.12]],
+ camaro69:[[25,58.5,53,50.5,9,7],[76,61,17,5,-.13]],
+ charger68:[[25,56.5,55,49,9,7.5],[75,60,18,5,-.12]],
+ barracuda70:[[27,56.3,56,50,9,7],[78,61,16,5,-.12]],
+ gn87:[[27,55,55,48,9,7],[77,60,16,5,-.12]],
+ fairmont78:[[26,55.7,56,49,9,7],[76,60,18,5,-.12]],
+ malibu80:[[27,54.7,57,48,9,7],[78,59,16,5,-.12]],
+ c1069:[[23,54,46,47.5,9,7],[68,61,13,5,-.10]],
+ javelinPro:[[23.5,55,51,45,9,7.5],[71,56,22,5,-.18]],
+ cutlassPro:[[23,53.7,51,44,9,7],[71,56,17,5,-.16]],
+ corvette:[[19.8,56,49,46,8,6],[68,58,18,5,-.13]],
+ monte85:[[19.5,55.3,51,48.5,8,7],[72,61,17,5,-.12]],
+ iroc87:[[19.5,55.6,46.8,48.1,8.5,7.2],[73,58,17,5,-.14]],
+ z2899:[[17.5,59.8,49.5,49.5,7.5,6.5],[73,58.7,18,5,-.14]],
+ mustang03:[[20.5,56.9,53,49,8,7],[73,60,19,5,-.12]],
+ dart71:[[24,54.9,49,50,8,7],[70,60,17,5,-.12]],
+ caprice94:[[20,57.5,50,51,8,6.5],[68,61,13,4.5,-.12]],
+ chevy55:[[23,46.8,46,41.5,8,7],[67,52.5,18,5,-.09]],
+ transam79:[[18,49.1,50,42,7.5,6],[73,54.5,17,5,-.13]],
+ duster72:[[20,47.3,45,42.7,8.5,7],[66,54.5,19,5,-.10]],
+ dakota89:[[23,47.6,47,42.5,8.5,7],[66,54,12,4.5,-.08]],
+ firebird67:[[16,49.3,49,43.1,7.5,6],[69,55.5,18,5,-.12]],
+ falcon65:[[23,48.6,46,43,8.5,7],[65,54.5,16,5,-.12]],
+ camaro69Pro:[[23,53.4,50,43,9,7],[70,56,19,5,-.16]],
+ chevelle70Pro:[[23,53.5,50,42.6,9,7],[72,56,19,5,-.16]],
+ s10Pro:[[23,54,48,42.2,9,7],[65,55.5,15,5,-.15]],
+ nova67Pro:[[23,53,50,41.4,9,7],[69,55.5,19,5,-.15]],
+ mustang03Pro:[[21,53,49,44,8.5,7],[72,54,19,5,-.15]],
+ viper13Pro:[[21,55.7,51,43.5,8.5,7],[70,55.8,19,5,-.17]]
+};
+for(const [id,[stripe,door]] of Object.entries(decalGuides)){map[id].decal={stripe,door};}
+function hoodCenterProjection(a){
+ const [ox,oy,w,h]=a.crop,[nx,ny,cx,cy,fw,rw]=a.decal.stripe;
+ // cross-section is symmetric about the real longitudinal centerline.
+ return (u,v)=>{const q=2*v-1,half=fw+(rw-fw)*u;return [ox+w*(nx+(cx-nx)*u+half*q)/100,oy+h*(ny+(cy-ny)*u+half*q*.055)/100]};
+}
+function stripeDecal(ctx,a,style){
+ const project=hoodCenterProjection(a),origin=a.crop;
+ const ranges=style==='hood-single'?[[.29,.71]]:style==='hood-pinstripe'?[[.12,.19],[.81,.88]]:[[.06,.43],[.57,.94]];
+ for(const [l,r] of ranges)traceGraphic(ctx,project,origin,rectUV(0,l,1,r));
+}
+function letteringDecal(ctx,a,text,scale=1,shift=0){
+ const [,,w,h]=a.crop,[x,y,width,height,tilt]=a.decal.door;
+ // Lettering is transparent around the glyphs. No large rectangular background.
+ ctx.save();ctx.translate((x+shift)*w/100,y*h/100);ctx.transform(1,tilt,-.16,1,0,0);ctx.scale(scale,scale);
+ const size=h*height/100,maxWidth=w*width/100;
+ ctx.textAlign='center';ctx.textBaseline='middle';
+ const str=String(text||'RACING').trim().slice(0,24).toUpperCase()||'RACING';
+ const font=n=>'900 '+n+'px "Arial Black", "DejaVu Sans", Arial, sans-serif';
+ const write=(line,nominal,yy)=>{ctx.font=font(nominal);const finalSize=nominal*Math.min(1,maxWidth/Math.max(1,ctx.measureText(line).width));ctx.font=font(finalSize);ctx.fillText(line,0,yy);};
+ const words=str.split(/\s+/);
+ if(words.length>1&&str.length>11){const last=words.pop(),main=words.join(' ');write(main,size*.77,-size*.24);write(last,size*.52,size*.43);}else write(str,size,0);
+ ctx.restore();
+}
+function graphicMask(p,style,options={}){
  const {a,factory}=p,[ox,oy,w,h]=a.crop,g=factory(w,h),ctx=g.getContext('2d',{willReadFrequently:true}),origin=[ox,oy];
  ctx.fillStyle='#fff';if(!style||style==='none')return g;
  const sf=surfaceFor(a),sp=sideProjection(sf),hp=hoodProjection(sf);
@@ -352,19 +422,24 @@ function graphicMask(p,style){
    traceGraphic(sc,sp,origin,sweepSide);
  }else if(style==='side-stripe'){
    traceGraphic(sc,sp,origin,stripeSide);
- }else if(style==='sponsor-panel'){
-   const [l,r]=sf.door,d=.025;traceGraphic(sc,sp,origin,[['M',l+d,.29],['L',r-d,.29],['C',r,.29,r,.32,r,.35],['L',r,.67],['C',r,.70,r-d,.72,r-d,.72],['L',l+d,.72],['C',l,.72,l,.70,l,.67],['L',l,.35],['C',l,.31,l,.29,l+d,.29],['Z']]);
+ }else if(style==='sponsor-panel'||style==='door-text'){
+   // Keep the complete decal clear of wheel openings and door boundaries.
+   // Start with the measured guide; if a large name would be clipped, fit it
+   // a little smaller rather than chopping off letters.
+   const sidePixels=p.sidePixels||(p.sidePixels=p.side.getContext('2d').getImageData(0,0,w,h).data);
+   const ratio=()=>{const glyph=sc.getImageData(0,0,w,h).data;let total=0,valid=0;for(let i=3;i<glyph.length;i+=4){total+=glyph[i];valid+=glyph[i]*sidePixels[i]/255;}return total?valid/total:0;};
+   let best={scale:1,shift:0,ratio:0};
+   for(const [scale,shift] of [[1,0],[.94,1],[.94,-1],[.86,0],[.78,1],[.70,0]]){sc.clearRect(0,0,w,h);letteringDecal(sc,a,options.text,scale,shift);const r=ratio();if(r>best.ratio)best={scale,shift,ratio:r};if(r>.985)break;}
+   sc.clearRect(0,0,w,h);letteringDecal(sc,a,options.text,best.scale,best.shift);
  }
  // Only the true side panel receives the side graphics; the wheel openings and trim
  // are also protected by the paint silhouette in the final pass.
  sc.globalCompositeOperation='destination-in';sc.drawImage(p.side,0,0);
  ctx.drawImage(sideLayer,0,0);
- if(style==='flames'||style==='stripes'){
+ if(style==='flames'||style==='stripes'||style.startsWith('hood-')){
    const layer=factory(w,h),hc=layer.getContext('2d');hc.fillStyle='#fff';
-   if(style==='stripes'){
-     traceGraphic(hc,hp,origin,rectUV(0,.33,1,.445));
-     traceGraphic(hc,hp,origin,rectUV(0,.555,1,.67));
-   }else traceGraphic(hc,hp,origin,flameHood);
+   if(style==='stripes'||style.startsWith('hood-'))stripeDecal(hc,a,style);
+   else traceGraphic(hc,hp,origin,flameHood);
    hc.globalCompositeOperation='destination-in';hc.drawImage(p.hood,0,0);
    ctx.drawImage(layer,0,0);
    // Paint the nose to join hood and side flames seamlessly. The full silhouette
@@ -377,23 +452,25 @@ function graphicMask(p,style){
 function draw(canvas,p,look={}){
  const {source,body,shade,shine,coverage,a}=p,[,,w,h]=a.crop;
  if(canvas.width!==w)canvas.width=w;if(canvas.height!==h)canvas.height=h;
- const ctx=canvas.getContext('2d'),baseColor=rgb(look.paint),accent=rgb(look.accent)||[232,232,232];
- if(!baseColor&&(!look.graphic||look.graphic==='none')){ctx.drawImage(p.base,0,0);return;}
- const baseGlint=baseColor ? .65+.35*clamp(Math.max(...baseColor)/180,0,1):1,accentGlint=.65+.35*clamp(Math.max(...accent)/180,0,1);
+ const ctx=canvas.getContext('2d'),baseColor=rgb(look.paint);
+ const layers=[];
+ const add=(style,color,options={})=>{const c=rgb(color)||[232,232,232];layers.push({c,glint:.65+.35*clamp(Math.max(...c)/180,0,1),mask:graphicMask(p,style,options).getContext('2d').getImageData(0,0,w,h).data});};
+ if(look.graphic&&look.graphic!=='none')add(look.graphic,look.accent);
+ if(look.hood)add('hood-'+look.hood.style,look.hood.color);
+ if(look.door)add('door-text',look.door.color,{text:look.door.text});
+ if(!baseColor&&!layers.length){ctx.drawImage(p.base,0,0);return;}
+ const baseGlint=baseColor ? .65+.35*clamp(Math.max(...baseColor)/180,0,1):1;
  const out=ctx.createImageData(w,h);out.data.set(source.data);
- const g=look.graphic&&look.graphic!=='none'?graphicMask(p,look.graphic).getContext('2d').getImageData(0,0,w,h).data:null;
  for(let i=0;i<out.data.length;i+=4){
    const j=i/4,alpha=coverage[j];if(alpha===0)continue;
-   // Graphics are already clipped to painted surfaces. Normalize the edge coverage
-   // so anti-aliased body boundaries are only applied once.
-   const ga=g?clamp(g[i+3]/Math.max(1,body[i+3]),0,1):0;
-   const light=shade[j],glint=shine[j];
+   const light=shade[j],glint=shine[j],denom=Math.max(1,body[i+3]);
    for(let k=0;k<3;k++){
      const original=source.data[i+k];
-     let base=baseColor?clamp((baseColor[k]*.97+3)*light,0,255):original;
-     if(baseColor)base=base+(255-base)*glint*baseGlint;
-     let graphic=clamp((accent[k]*.97+3)*light,0,255);graphic+=(255-graphic)*glint*accentGlint;
-     const transformed=base*(1-ga)+graphic*ga;
+     let transformed=baseColor?clamp((baseColor[k]*.97+3)*light,0,255):original;
+     if(baseColor)transformed+=(255-transformed)*glint*baseGlint;
+     for(const layer of layers){const ga=clamp(layer.mask[i+3]/denom,0,1);if(!ga)continue;
+      let graphic=clamp((layer.c[k]*.97+3)*light,0,255);graphic+=(255-graphic)*glint*layer.glint;
+      transformed=transformed*(1-ga)+graphic*ga;}
      out.data[i+k]=Math.round(original+(transformed-original)*alpha);
    }
  }
@@ -416,7 +493,7 @@ function render(canvas,id,look){
 function mount(root){
  for(const canvas of (root.querySelectorAll?root.querySelectorAll('canvas[data-paint-model]'):[])){
    if(canvas.id==='paint-preview')continue;
-   const d=canvas.dataset;render(canvas,d.paintModel,{paint:d.paintColor,graphic:d.paintGraphic,accent:d.paintAccent}).catch(()=>{const p=canvas.parentElement;if(p)p.classList.add('paint-render-error');});
+   const d=canvas.dataset,parse=v=>{try{return JSON.parse(v||'null')}catch{return null}};render(canvas,d.paintModel,{paint:d.paintColor,graphic:d.paintGraphic,accent:d.paintAccent,hood:parse(d.paintHood),door:parse(d.paintDoor)}).catch(()=>{const p=canvas.parentElement;if(p)p.classList.add('paint-render-error');});
  }
 }
 root.DRWPaint={map,prepare,draw,render,mount,supports:id=>!!map[id]};

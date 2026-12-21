@@ -136,7 +136,7 @@ function vehicleArt(v){
  if(!v)return '';
  if(G.validPhoto(v.photo))return '<div class="vehicle-art custom-art"><img alt="'+esc(G.name(v))+'" src="'+esc(v.photo)+'"><span>Your photo</span></div>';
  const look=G.appearance(v);
- if(!v.reference&&window.DRWPaint?.supports(v.model)&&(look.paint!=='original'||look.graphic!=='none'))return '<div class="vehicle-art painted-art">'+paintCanvas(v,look)+'<span>Custom paint</span><p class="paint-error">Artwork unavailable</p></div>';
+ if(!v.reference&&window.DRWPaint?.supports(v.model)&&(look.paint!=='original'||look.graphic!=='none'||look.hood||look.door))return '<div class="vehicle-art painted-art">'+paintCanvas(v,look)+'<span>Custom paint</span><p class="paint-error">Artwork unavailable</p></div>';
  const classic=['fox','nova','javelin','camaro','s10','chevelle','cobra','supra','unused','roller','mustang'];
  const expanded=['cutlass70','cutlass87','javelinPro','cutlassPro','camaro69','charger68','barracuda70','gn87','fairmont78','malibu80','c1069','corvette'];
  const key=v.model==='javelinProRoller'?'javelinPro':v.model==='cutlassProRoller'?'cutlassPro':v.model;
@@ -185,7 +185,7 @@ function paintVehicle(){
  return v;
 }
 function paintCanvas(v,look,id=''){
- return '<canvas '+(id?'id="'+id+'" ':'')+'data-paint-model="'+esc(v.model)+'" data-paint-color="'+esc(look.paint)+'" data-paint-graphic="'+esc(look.graphic)+'" data-paint-accent="'+esc(look.accent)+'" aria-label="Car artwork preview: '+esc(G.name(v))+'"></canvas>';
+ return '<canvas '+(id?'id="'+id+'" ':'')+'data-paint-model="'+esc(v.model)+'" data-paint-color="'+esc(look.paint)+'" data-paint-graphic="'+esc(look.graphic)+'" data-paint-accent="'+esc(look.accent)+'" data-paint-hood="'+esc(JSON.stringify(look.hood||null))+'" data-paint-door="'+esc(JSON.stringify(look.door||null))+'" aria-label="Car artwork preview: '+esc(G.name(v))+'"></canvas>';
 }
 function paintSwatches(field,value){
  return '<div class="paint-swatches">'+(field==='paint'?'<button type="button" class="paint-swatch" data-action="paint-color" data-field="paint" data-color="original" aria-pressed="'+(value==='original')+'"><span class="factory-swatch">↺</span><small>Original</small></button>':'')+PAINT_COLORS.map(([label,color])=>'<button type="button" class="paint-swatch" data-action="paint-color" data-field="'+field+'" data-color="'+color+'" aria-pressed="'+(value===color)+'"><span style="background:'+color+'"></span><small>'+label+'</small></button>').join('')+'</div>';
@@ -199,20 +199,22 @@ function paintShop(){
  const q=G.paintQuote(v,paintDraft),look=paintCompare?G.appearance(v):paintDraft;
  return header+selector+'<div class="paint-layout"><div class="paint-preview-panel"><div class="paint-preview-top"><strong id="paint-preview-label">'+(paintCompare?'Saved appearance':'Live preview')+'</strong><button type="button" class="btn secondary slim" id="paint-compare" data-action="paint-compare">'+(paintCompare?'Show preview':'Compare saved')+'</button></div><div class="paint-stage">'+paintCanvas(v,look,'paint-preview')+'<p class="paint-error">Car artwork could not load.</p></div><div class="paint-summary"><div><span class="small">Total cost</span><strong id="paint-price">'+money(q.total)+'</strong></div><div><span class="small">After purchase</span><strong id="paint-balance">'+money(state.cash-q.total)+'</strong></div><button type="button" class="btn" id="paint-apply" data-action="paint-apply" disabled>Apply design</button></div><p id="paint-cost-detail" class="small">'+paintCostText(q)+'</p></div><div class="paint-controls">'+
  section('Body paint',paintSwatches('paint',paintDraft.paint)+'<label class="paint-picker">Custom paint color<input id="paint-color" aria-label="Custom paint color" type="color" value="'+(paintDraft.paint==='original'?'#808080':paintDraft.paint)+'"></label>')+
- section('Graphics','<div class="paint-graphics">'+G.GRAPHICS.map(g=>'<button type="button" data-action="paint-graphic" data-graphic="'+g.id+'" aria-pressed="'+(paintDraft.graphic===g.id)+'"><span class="graphic-chip graphic-'+g.id+'" aria-hidden="true"></span><span>'+esc(g.name)+'<small>'+ (g.cost?money(g.cost):'No graphic')+'</small></span></button>').join('')+'</div>')+
+ section('Body graphics','<div class="paint-graphics">'+G.GRAPHICS.filter(g=>!['stripes','sponsor-panel'].includes(g.id)).map(g=>'<button type="button" data-action="paint-graphic" data-graphic="'+g.id+'" aria-pressed="'+(paintDraft.graphic===g.id)+'"><span class="graphic-chip graphic-'+g.id+'" aria-hidden="true"></span><span>'+esc(g.name)+'<small>'+ (g.cost?money(g.cost):'No graphic')+'</small></span></button>').join('')+'</div>')+
  '<div class="panel" id="paint-accent-panel" '+(paintDraft.graphic==='none'?'hidden':'')+'><h2>Graphics color</h2>'+paintSwatches('accent',paintDraft.accent)+'<label class="paint-picker">Custom graphics color<input id="paint-accent" aria-label="Custom graphics color" type="color" value="'+paintDraft.accent+'"></label></div>'+
+ section('Hood decals','<div class="paint-graphics">'+[{id:'none',name:'No hood decal',cost:0},...G.HOOD_DECALS].map(g=>'<button type="button" data-action="paint-hood" data-style="'+g.id+'" aria-pressed="'+((paintDraft.hood?.style||'none')===g.id)+'"><span class="graphic-chip hood-'+g.id+'" aria-hidden="true"></span><span>'+esc(g.name)+'<small>'+(g.cost?money(g.cost):'Off')+'</small></span></button>').join('')+'</div><div id="hood-options" '+(!paintDraft.hood?'hidden':'')+'><label class="paint-picker">Hood decal color<input id="hood-color" aria-label="Hood decal color" type="color" value="'+(paintDraft.hood?.color||'#f2f2ee')+'"></label></div>')+
+ section('Door lettering','<div class="paint-graphics"><button data-action="paint-door" data-enabled="no" aria-pressed="'+(!paintDraft.door)+'">Off</button><button data-action="paint-door" data-enabled="yes" aria-pressed="'+(!!paintDraft.door)+'"><span class="graphic-chip graphic-lettering" aria-hidden="true">A</span><span>Team lettering<small>$300</small></span></button></div><div class="door-options" id="door-options" '+(!paintDraft.door?'hidden':'')+'><div class="input-wrap"><label for="door-text">Lettering (24 characters max)</label><input id="door-text" maxlength="24" value="'+esc(paintDraft.door?.text||state.driver.team.slice(0,24))+'" placeholder="Team name"></div><label class="paint-picker">Lettering color<input id="door-color" aria-label="Door lettering color" type="color" value="'+(paintDraft.door?.color||'#f2f2ee')+'"></label></div>')+
  '<div class="panel"><p class="small">Preview freely. Apply to save your design to this car. Paint and graphics change appearance only, not performance.</p><div class="paint-reset-row">'+action('Reset preview','paint-reset',{},'secondary')+action('My Cars','nav',{view:'cars'},'ghost')+'</div></div></div></div>';
 }
 function paintCostText(q){
  if(!q.total)return 'No unsaved changes.';
- return 'Paint '+money(q.paint)+' · Graphics '+money(q.graphic)+(q.total>state.cash?' · Insufficient funds.':'');
+ return [['Paint',q.paint],['Body graphics',q.bodyGraphic],['Hood decals',q.hood],['Lettering',q.door]].filter(x=>x[1]).map(x=>x[0]+' '+money(x[1])).join(' · ')+(q.total>state.cash?' · Insufficient funds.':'');
 }
 function updatePaintPreview(){
  const v=paintVehicle();if(!canPaint(v))return;
  const q=G.paintQuote(v,paintDraft),look=paintCompare?G.appearance(v):paintDraft;
  const get=id=>document.getElementById(id),canvas=get('paint-preview');
  if(canvas){
-   Object.assign(canvas.dataset,{paintColor:look.paint,paintGraphic:look.graphic,paintAccent:look.accent});
+   Object.assign(canvas.dataset,{paintColor:look.paint,paintGraphic:look.graphic,paintAccent:look.accent,paintHood:JSON.stringify(look.hood||null),paintDoor:JSON.stringify(look.door||null)});
    window.DRWPaint.render(canvas,v.model,look).then(drawn=>{if(drawn&&get('paint-preview')===canvas&&get('paint-apply'))get('paint-apply').disabled=!q.total||q.total>state.cash||paintCompare;}).catch(()=>{if(get('paint-preview')===canvas&&get('paint-cost-detail'))get('paint-cost-detail').textContent='Artwork unavailable. Check your car image files.';});
  }
  if(get('paint-preview-label'))get('paint-preview-label').textContent=paintCompare?'Saved appearance':'Live preview';
@@ -224,9 +226,15 @@ function updatePaintPreview(){
  if(get('paint-accent-panel'))get('paint-accent-panel').hidden=paintDraft.graphic==='none';
  if(get('paint-color')&&paintDraft.paint!=='original')get('paint-color').value=paintDraft.paint;
  if(get('paint-accent'))get('paint-accent').value=paintDraft.accent;
+ if(get('hood-options'))get('hood-options').hidden=!paintDraft.hood;
+ if(get('door-options'))get('door-options').hidden=!paintDraft.door;
+ if(get('hood-color')&&paintDraft.hood)get('hood-color').value=paintDraft.hood.color;
+ if(get('door-color')&&paintDraft.door)get('door-color').value=paintDraft.door.color;
  if(document.querySelectorAll){
   for(const el of document.querySelectorAll('.paint-swatch'))el.setAttribute('aria-pressed',String(paintDraft[el.dataset.field]===el.dataset.color));
   for(const el of document.querySelectorAll('[data-action="paint-graphic"]'))el.setAttribute('aria-pressed',String(paintDraft.graphic===el.dataset.graphic));
+  for(const el of document.querySelectorAll('[data-action="paint-hood"]'))el.setAttribute('aria-pressed',String((paintDraft.hood?.style||'none')===el.dataset.style));
+  for(const el of document.querySelectorAll('[data-action="paint-door"]'))el.setAttribute('aria-pressed',String(!!paintDraft.door===(el.dataset.enabled==='yes')));
  }
 }
 
@@ -361,8 +369,10 @@ document.addEventListener('click',e=>{
   case 'paint-car':selectPaintCar(d.id);closeModal();go('paint');break;
   case 'paint-color':if(canPaint(paintVehicle())&&['paint','accent'].includes(d.field)){paintDraft[d.field]=d.color;paintCompare=false;updatePaintPreview()}break;
   case 'paint-graphic':if(canPaint(paintVehicle())){paintDraft.graphic=d.graphic;paintCompare=false;updatePaintPreview()}break;
+  case 'paint-hood':if(canPaint(paintVehicle())){if(d.style==='none')delete paintDraft.hood;else if(G.HOOD_DECALS.some(g=>g.id===d.style))paintDraft.hood={style:d.style,color:paintDraft.hood?.color||document.getElementById('hood-color')?.value||'#f2f2ee'};paintCompare=false;updatePaintPreview()}break;
+  case 'paint-door':if(canPaint(paintVehicle())){if(d.enabled==='no')delete paintDraft.door;else if(!paintDraft.door)paintDraft.door={text:(document.getElementById('door-text')?.value||state.driver.team||'RACING').slice(0,24),color:document.getElementById('door-color')?.value||'#f2f2ee'};paintCompare=false;updatePaintPreview()}break;
   case 'paint-compare':paintCompare=!paintCompare;updatePaintPreview();break;
-  case 'paint-reset':paintDraft=G.appearance(paintVehicle());paintCompare=false;updatePaintPreview();break;
+  case 'paint-reset':paintDraft=G.appearance(paintVehicle());paintCompare=false;if(document.getElementById('door-text'))document.getElementById('door-text').value=paintDraft.door?.text||state.driver.team.slice(0,24);updatePaintPreview();break;
   case 'paint-apply':{const v=paintVehicle();if(!canPaint(v)||paintCompare||document.getElementById('paint-apply')?.disabled)break;const q=G.paintQuote(v,paintDraft);if(!q.total)break;if(mutate(s=>G.applyAppearance(s,v.id,paintDraft),'Paint & graphics saved.')){paintDraft=G.appearance(G.car(state,v.id));paintCompare=false;updatePaintPreview();}break}
   case 'photo-restore':persistPhoto(d.id,null);break;
   case 'market-tab':marketTab=d.tab;render();break;
@@ -419,9 +429,15 @@ document.addEventListener('submit',e=>{
  if(e.target.id==='setup-form'){e.preventDefault();initCareer(setupValues());}
  }catch(err){notify(err.message,true)}
 })
-document.addEventListener('change',e=>{let t=e.target;if(t.id==='paint-car-select'){selectPaintCar(t.value);render();return}if(['paint-color','paint-accent'].includes(t.id)&&paintDraft){paintDraft[t.id==='paint-color'?'paint':'accent']=t.value;paintCompare=false;updatePaintPreview();return}if(t.id==='market-sort'){marketSort=t.value;marketPage=1;updateMarketResults()}if(['market-make','market-price','market-tire','market-affordable'].includes(t.id)){if(t.id==='market-make')marketMake=t.value;if(t.id==='market-price')marketPrice=t.value;if(t.id==='market-tire')marketTire=t.value;if(t.id==='market-affordable')marketAffordable=t.checked;marketPage=1;render()}if(t.id==='part-filter'){partFilter=t.value;render()}if(t.id==='inventory-filter'){inventoryFilter=t.value;render()}if(['steering','difficulty-setting','failure-setting'].includes(t.id)){const k=t.id==='steering'?'steering':t.id.split('-')[0];mutate(s=>s.settings[k]=t.value,'Preference saved.')}});
+document.addEventListener('change',e=>{let t=e.target;if(['hood-color','door-color','door-text'].includes(t.id)&&paintDraft){updateDecalInput(t);return}if(t.id==='paint-car-select'){selectPaintCar(t.value);render();return}if(['paint-color','paint-accent'].includes(t.id)&&paintDraft){paintDraft[t.id==='paint-color'?'paint':'accent']=t.value;paintCompare=false;updatePaintPreview();return}if(t.id==='market-sort'){marketSort=t.value;marketPage=1;updateMarketResults()}if(['market-make','market-price','market-tire','market-affordable'].includes(t.id)){if(t.id==='market-make')marketMake=t.value;if(t.id==='market-price')marketPrice=t.value;if(t.id==='market-tire')marketTire=t.value;if(t.id==='market-affordable')marketAffordable=t.checked;marketPage=1;render()}if(t.id==='part-filter'){partFilter=t.value;render()}if(t.id==='inventory-filter'){inventoryFilter=t.value;render()}if(['steering','difficulty-setting','failure-setting'].includes(t.id)){const k=t.id==='steering'?'steering':t.id.split('-')[0];mutate(s=>s.settings[k]=t.value,'Preference saved.')}});
 document.getElementById('import-input').addEventListener('change',async e=>{let f=e.target.files[0];if(!f)return;try{let s=G.upgradeSave(JSON.parse(await f.text()));state=s;selectPaintCar(null);save();view='garage';render();notify('Career imported.')}catch(err){notify('Import failed: '+err.message,true)}e.target.value=''});
+function updateDecalInput(t){
+ if(t.id==='hood-color'&&paintDraft.hood)paintDraft.hood.color=t.value;
+ if(paintDraft.door){if(t.id==='door-color')paintDraft.door.color=t.value;if(t.id==='door-text')paintDraft.door.text=t.value.slice(0,24);}
+ paintCompare=false;updatePaintPreview();
+}
 document.addEventListener('input',e=>{
+ if(['hood-color','door-color','door-text'].includes(e.target.id)&&paintDraft){updateDecalInput(e.target);return}
  if(['paint-color','paint-accent'].includes(e.target.id)&&paintDraft){paintDraft[e.target.id==='paint-color'?'paint':'accent']=e.target.value;paintCompare=false;updatePaintPreview();return}
  if(e.target.id!=='market-search')return;
  marketQuery=e.target.value;marketPage=1;updateMarketResults();

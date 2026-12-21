@@ -79,26 +79,36 @@ const GRAPHICS=Object.freeze([
  {id:'none',name:'Solid paint',cost:0},{id:'stripes',name:'Hood stripes',cost:250},
  {id:'side-stripe',name:'Side stripe',cost:250},{id:'two-tone',name:'Two-tone',cost:400},
  {id:'flames',name:'Flames',cost:600},{id:'sweep',name:'Sweep',cost:450},
- {id:'sponsor-panel',name:'Door panel',cost:300}
+ {id:'sponsor-panel',name:'Door lettering',cost:300}
 ].map(Object.freeze));
+const HOOD_DECALS=Object.freeze([{id:'double',name:'Twin stripes',cost:250},{id:'single',name:'Center stripe',cost:220},{id:'pinstripe',name:'Twin pinstripes',cost:180}].map(Object.freeze));
 function normalizeAppearance(look){
  const hex=v=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v);
  need(look&&(look.paint==='original'||hex(look.paint))&&GRAPHICS.some(g=>g.id===look.graphic)&&hex(look.accent),'Invalid paint or graphics selection.');
- return {paint:look.paint.toLowerCase(),graphic:look.graphic,accent:look.accent.toLowerCase()};
+ const next={paint:look.paint.toLowerCase(),graphic:look.graphic,accent:look.accent.toLowerCase()};
+ if(look.hood){need(HOOD_DECALS.some(g=>g.id===look.hood.style)&&hex(look.hood.color),'Invalid hood decal.');next.hood={style:look.hood.style,color:look.hood.color.toLowerCase()};}
+ if(look.door){need(typeof look.door.text==='string'&&look.door.text.length<=24&&hex(look.door.color),'Invalid door lettering.');next.door={text:look.door.text.trim()||'RACING',color:look.door.color.toLowerCase()};}
+ // Preserve purchased legacy decals as separate layers, without charging again.
+ if(next.graphic==='stripes'){next.hood=next.hood||{style:'double',color:next.accent};next.graphic='none';}
+ if(next.graphic==='sponsor-panel'){next.door=next.door||{text:'RACING',color:next.accent};next.graphic='none';}
+ return next;
 }
 function appearance(v){return v.appearance?normalizeAppearance(v.appearance):{...DEFAULT_LOOK}}
 function paintQuote(v,look){
  const old=appearance(v),next=normalizeAppearance(look);
  if(next.graphic==='none')next.accent=old.accent;
  const paint=old.paint!==next.paint?900:0;
- const graphic=old.graphic!==next.graphic||(next.graphic!=='none'&&old.accent!==next.accent)?(next.graphic==='none'?150:GRAPHICS.find(g=>g.id===next.graphic).cost):0;
- return {paint,graphic,total:paint+graphic,next};
+ const bodyGraphic=old.graphic!==next.graphic||(next.graphic!=='none'&&old.accent!==next.accent)?(next.graphic==='none'?150:GRAPHICS.find(g=>g.id===next.graphic).cost):0;
+ const hood=JSON.stringify(old.hood||null)!==JSON.stringify(next.hood||null)?(next.hood?HOOD_DECALS.find(g=>g.id===next.hood.style).cost:150):0;
+ const door=JSON.stringify(old.door||null)!==JSON.stringify(next.door||null)?(next.door?300:150):0;
+ const graphic=bodyGraphic+hood+door;
+ return {paint,graphic,bodyGraphic,hood,door,total:paint+graphic,next};
 }
 function applyAppearance(s,cid,look){
  const v=car(s,cid);need(!v.reference,'Reference artwork is locked.');need(!v.photo,'Restore standard artwork before customizing this car.');
  const q=paintQuote(v,look);if(!q.total)return q;
  post(s,-q.total,'Paint and graphics · '+name(v),'Cosmetics');
- v.appearance=q.next;record(s,v,'Appearance updated: '+(q.next.paint==='original'?'Original paint':q.next.paint)+' · '+GRAPHICS.find(g=>g.id===q.next.graphic).name);
+ v.appearance=q.next;record(s,v,'Appearance updated: '+(q.next.paint==='original'?'Original paint':q.next.paint)+' · '+[GRAPHICS.find(g=>g.id===q.next.graphic).name,q.next.hood&&HOOD_DECALS.find(g=>g.id===q.next.hood.style).name,q.next.door&&'Door lettering'].filter(Boolean).join(' + '));
  return q;
 }
 function valueCar(v){const m=M[v.model],installed=Object.values(v.parts).reduce((sum,p)=>sum+P[p.sku].price*(p.condition/100),0),base=Object.values(m?.build||{}).reduce((sum,sku)=>sum+(P[sku]?.price||0),0);return Math.max(1000,Math.round(((m?.price||10000)*.58+Math.max(0,installed-base*.5)*.35)/50)*50)}
@@ -218,6 +228,7 @@ function upgradeSave(s){
  if(s.version==='0.19'){s.version='0.20';s.notices.unshift('v0.20: Paint & Graphics Shop is open. Preview your new look before purchasing.');}
  if(s.version==='0.20'){s.version='0.20.1';s.notices.unshift('v0.20.1: Refined paint coverage and graphics. Existing designs and balances preserved.');}
  if(s.version==='0.20.1'){s.version='0.20.2';s.notices.unshift('v0.20.2: Body-following graphics. Saved design choices and balances preserved.');}
+ if(s.version==='0.20.2'){s.version='0.20.3';s.notices.unshift('v0.20.3: Centered hood decals and independent decal layers. Existing designs and funds preserved.');}
  return validate(s);
 }
 function validPhoto(value){return typeof value==='string'&&value.length<=220000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(value)}
@@ -239,6 +250,6 @@ function validate(s){
  need(new Set(ids).size===ids.length,'Duplicate identity in save.');need(s.cars.length<=caps(s).cars&&inventoryUsed(s)<=caps(s).storage&&activeJobs(s).length<=caps(s).bays,'Capacity exceeded.');need(s.ledger.length===0||s.ledger[0].balance===s.cash,'Ledger balance mismatch.');
  return s;
 }
-root.DRW={D,P,M,C,E,ROOKIE_SKILLS,DRIVER_AVATARS,rookieProfile,money,date,eventHour,nextEvent,name,copy,create,facility,hasEquip,caps,activeJobs,inventoryUsed,car,selected,buyCar,sellCar,valueCar,buyPart,sellPart,fit,installable,workTime,schedule,tune,metrics,upgradeGarage,buyEquipment,hire,fire,setCo,advance,testRun,cheat,validate,upgradeSave,setPhoto,validPhoto,DEFAULT_LOOK,GRAPHICS,appearance,paintQuote,applyAppearance};
+root.DRW={D,P,M,C,E,ROOKIE_SKILLS,DRIVER_AVATARS,rookieProfile,money,date,eventHour,nextEvent,name,copy,create,facility,hasEquip,caps,activeJobs,inventoryUsed,car,selected,buyCar,sellCar,valueCar,buyPart,sellPart,fit,installable,workTime,schedule,tune,metrics,upgradeGarage,buyEquipment,hire,fire,setCo,advance,testRun,cheat,validate,upgradeSave,setPhoto,validPhoto,DEFAULT_LOOK,GRAPHICS,HOOD_DECALS,appearance,paintQuote,applyAppearance};
 if(typeof module!=='undefined')module.exports=root.DRW;
 })(typeof globalThis!=='undefined'?globalThis:window);
