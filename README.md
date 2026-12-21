@@ -1,17 +1,24 @@
-# DragRaceWeek — v0.20.2
-**Body-following Paint & Graphics**
+# DragRaceWeek — v0.20.3
+**Model-specific Decals & Layering**
 
 A static, mobile-first drag-and-drive garage prototype. All new custom drivers start at rookie skill levels. Existing careers and the Goldstone Racing reference career remain available.
 
-## v0.20.2 update from v0.20.1 (or v0.20/v0.19) (existing GitHub Pages repository)
+## v0.20.3 update from v0.20.2 (or earlier v0.20/v0.19) (existing GitHub Pages repository)
 
 1. Export a backup of your career from **More → Save & Settings → Export career**.
 2. Extract this update ZIP. Upload and replace all five files in **game/**.
 3. Upload and replace **index.html** and **README.md** in the repository root last.
 4. Keep the existing **assets/** folder exactly as it is. No artwork needs to be re-uploaded if you already installed v0.19.
-5. Wait for GitHub Pages to deploy, reopen your usual game URL, and verify the banner says **v0.20.2**. Your existing career migrates automatically.
+5. Wait for GitHub Pages to deploy, reopen your usual game URL, and verify the banner says **v0.20.3**. Your existing career migrates automatically.
 
 This is an update-only package. Do not delete the repository, existing artwork, or browser data. No build step is needed.
+
+## New in v0.20.3
+
+- Measured individual hood centerline and door-lettering guides for **40 distinct car illustrations**, shared by the 48 model configurations. Twin stripes, center stripe and twin pinstripes follow the physical center of each hood rather than an image bounding box.
+- Independent body graphics, hood decal and transparent team-lettering layers, each with its own color. Pick one per region; arbitrary placement, rotation and multiple decals on the same panel are not included yet.
+- Customize door lettering up to 24 characters (defaults to your team name). The previous rectangular door panel is replaced by fitted lettering. A legacy saved door panel appears as RACING lettering with its saved color; legacy hood stripes become the twin-stripe layer. Neither is charged again.
+- Quotes itemize changed layers; unchanged layers are free and removal costs $150 per layer. Saved appearance renders throughout the garage, builder and marketplace. Actual 2D paint masks and reflections remain approximate, particularly on older car artwork.
 
 ## New in v0.20.2
 
@@ -75,7 +82,7 @@ No build step, installation, test scripts, ZIP files or original PNGs are needed
 
 ## Testing & scope
 
-Use the existing GitHub Pages URL or a local HTTP server (some browsers restrict canvas image access from file URLs). Autosave is stored locally in the browser; export/import JSON for backups. The version banner reads v0.20.2. Model, simulated UI and actual canvas-render tests pass; physical iPhone/Safari testing remains necessary.
+Use the existing GitHub Pages URL or a local HTTP server (some browsers restrict canvas image access from file URLs). Autosave is stored locally in the browser; export/import JSON for backups. The version banner reads v0.20.3. Model, simulated UI and actual canvas-render tests pass; physical iPhone/Safari testing remains necessary.
 
 Real-time cockpit racing, starting-tree reaction and tilt steering, road events and checkpoints, trailer packing, opponents, points, sponsorships and results are upcoming modules, not functional yet. The reference cars, fictional budgets, prototype ratings, class estimates and brand representations are for private game development. Obtain any necessary asset/name permissions before public release.
 
