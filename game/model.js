@@ -426,6 +426,14 @@ function inspectTech(s){
  if(result.ready){record(s,car(s,s.trip.car),'Passed event tech inspection.');s.notices.unshift('Tech approved. Ready for race day.');}
  return s.trip.tech;
 }
+// Opening-day race results are stored independently of the travel clock.
+function racePass(s,rt,control){
+ const t=s.trip;need(t?.tech?.status==='approved','Pass tech first.');need(Number.isFinite(rt)&&rt>=-2&&rt<=5&&Number.isFinite(control)&&control>=0&&control<=1,'Invalid race inputs.');
+ const m=metrics(car(s,t.car));need(m.ready,'Car is not ready.');const race=t.race??={passes:[],submitted:null,field:null};need(race.submitted===null,'Your daily slip is already submitted.');need(race.passes.length<100,'Daily pass limit reached.');
+ const et=Math.round((m.et+(1-control)*1.2+Math.random()*.12)*1000)/1000;
+ const slip={number:race.passes.length+1,rt:Math.round(rt*1000)/1000,et,mph:Math.round(1380/et*100)/100,sixty:Math.round(et*.16*1000)/1000,valid:rt>=0};race.passes.push(slip);return slip;
+}
+function submitSlip(s,n){const t=s.trip,r=t?.race;need(t?.tech?.status==='approved'&&r&&r.submitted===null,'No open race day.');const p=r.passes.find(p=>p.number===n&&p.valid);need(p,'Select a valid pass.');r.submitted=n;const iron=['alex-taylor','steve-morris','graham-hayes','les-smith','will-fair','david-armentrout','shayne-propst'];const base={'bryant-goldstone':5.98,'tom-bailey':5.85,'craig-miller':6.15,'ned-dunphy':6.03,'larry-larson':6.02,'alex-taylor':6.75,'steve-morris':6.83,'graham-hayes':6.65,'les-smith':6.86,'will-fair':6.85,'david-armentrout':6.94,'shayne-propst':6.96,'alan-whitaker':7.00,'glenn-hunter':7.05,'doug-cook':6.95,'sheldon-root':7.1};r.field=D.racers.map((d,i)=>({name:d.name,className:iron.includes(d.id)?'Ultimate Iron':'Unlimited',et:Math.round(((base[d.id]??(6.6+i%7*.32))+Math.random()*.35)*1000)/1000}));return p;}
 function upgradeGarage(s){homeOnly(s);need(s.garageLevel<D.facilities.length-1,'Already at maximum garage level.');const f=D.facilities[s.garageLevel+1];post(s,-f.cost,'Upgrade to '+f.name,'Garage');s.garageLevel++}
 function buyEquipment(s,eid){homeOnly(s);const e=E[eid];need(e,'Unknown upgrade.');need(!hasEquip(s,eid),'Already equipped or included in your garage.');post(s,-e.cost,'Installed '+e.name,'Garage');s.equipment.push(eid)}
 function hire(s,cid){homeOnly(s);const c=C[cid];need(c,'Unknown crew member.');let person=s.crew.find(x=>x.id===cid);need(!person?.active,'Already on crew.');post(s,-c.cost,'First week — '+c.name,'Crew');if(person)person.active=true;else s.crew.push({id:cid,active:true});if(!s.coDriver)s.coDriver=cid}
@@ -483,6 +491,7 @@ function upgradeSave(s){
  if(s.version==='0.22'){s.rigLevel??=1;s.trip??=null;s.version='0.23';s.notices.unshift('v0.23: Event travel and transport upgrades are available. Existing trailer loadout and entries preserved.');}
  if(s.version==='0.23'){s.version='0.24';s.notices.unshift('v0.24: Six new drivers added to the reference roster.');}
  if(s.version==='0.24'){s.version='0.25';s.notices.unshift('v0.25: Tech inspection is available at the track.');}
+ if(s.version==='0.25'){s.version='0.26';s.notices.unshift('v0.26: Opening-day racing is available.');}
  return validate(s);
 }
 function validPhoto(value){return typeof value==='string'&&value.length<=220000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(value)}
@@ -549,6 +558,6 @@ function validate(s){
  need(new Set(ids).size===ids.length,'Duplicate identity in save.');need(s.cars.length<=caps(s).cars&&inventoryUsed(s)<=caps(s).storage&&activeJobs(s).length<=caps(s).bays,'Capacity exceeded.');need(s.ledger.length===0||s.ledger[0].balance===s.cash,'Ledger balance mismatch.');
  return s;
 }
-root.DRW={D,P,M,C,E,T,S,ROOKIE_SKILLS,DRIVER_AVATARS,rookieProfile,money,date,eventHour,nextEvent,eventById,registration,registrationIssues,registerEvent,withdrawEvent,registeredEventStart,entryById,trailerValue,buyTrailer,sellTrailer,assignTrailer,unloadTrailer,customizeTrailer,serviceTrailer,cargoSize,isPacked,trailerLoad,spareReason,packPart,unpackPart,buyPackedPart,supplyOwned,supplyPacked,packSupply,unpackSupply,prepStatus,confirmPreparation,rig,upgradeRig,defaultTravelMiles,travelQuote,travelToEvent,setupPits,techStatus,inspectTech,name,copy,create,facility,hasEquip,caps,activeJobs,inventoryUsed,car,selected,buyCar,sellCar,valueCar,buyPart,sellPart,fit,installable,workTime,schedule,tune,metrics,upgradeGarage,buyEquipment,hire,fire,setCo,advance,testRun,cheat,validate,upgradeSave,setPhoto,validPhoto,DEFAULT_LOOK,GRAPHICS,HOOD_DECALS,appearance,paintQuote,applyAppearance};
+root.DRW={D,P,M,C,E,T,S,ROOKIE_SKILLS,DRIVER_AVATARS,rookieProfile,money,date,eventHour,nextEvent,eventById,registration,registrationIssues,registerEvent,withdrawEvent,registeredEventStart,entryById,trailerValue,buyTrailer,sellTrailer,assignTrailer,unloadTrailer,customizeTrailer,serviceTrailer,cargoSize,isPacked,trailerLoad,spareReason,packPart,unpackPart,buyPackedPart,supplyOwned,supplyPacked,packSupply,unpackSupply,prepStatus,confirmPreparation,rig,upgradeRig,defaultTravelMiles,travelQuote,travelToEvent,setupPits,techStatus,inspectTech,racePass,submitSlip,name,copy,create,facility,hasEquip,caps,activeJobs,inventoryUsed,car,selected,buyCar,sellCar,valueCar,buyPart,sellPart,fit,installable,workTime,schedule,tune,metrics,upgradeGarage,buyEquipment,hire,fire,setCo,advance,testRun,cheat,validate,upgradeSave,setPhoto,validPhoto,DEFAULT_LOOK,GRAPHICS,HOOD_DECALS,appearance,paintQuote,applyAppearance};
 if(typeof module!=='undefined')module.exports=root.DRW;
 })(typeof globalThis!=='undefined'?globalThis:window);
