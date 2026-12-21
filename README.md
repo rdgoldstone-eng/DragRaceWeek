@@ -1,3 +1,26 @@
+# DragRaceWeek — v0.27
+**Cockpit Racing & Street Legs**
+
+## Install this update
+1. Export a backup of your current career from **Save & Settings**.
+2. Extract this ZIP and upload the files in **game/** into the existing repository's **game/** folder. Replace matching files and add the new **race.js**. Keep **paint.js** and all existing **assets/** untouched.
+3. Replace **index.html** and **README.md** in the repository root last.
+4. Wait for GitHub Pages to deploy, then reopen your regular game URL. The banner should read **v0.27**. Your v0.26 career (including race slips, registration, tech approval and packed trailer) migrates automatically. No images are included in this update.
+
+## Race day
+- Open **At the Track → Enter racing cockpit**. Select Touch, Enable tilt (phone motion permission is required on supported browsers), or Assist. Touch arrows are always available. Tilt is calibrated to the angle of the phone when it first sends motion data. If tilt isn't available, choose Touch. On a keyboard, Space is throttle and Left/Right are steering.
+- Burnout, pre-stage, and stage, then watch the paired stage bulbs and full 0.500-second sportsman tree. Press and hold the throttle on green. Launching early records an invalid red-light pass.
+- The animated original 2D cockpit shows the lane, moving track markers and a simulated same-class opponent. The opponent's pace is based on the existing provisional AI baseline and is stable for the race day. The hood/cockpit is stylized; it is not a photorealistic view of each individual model.
+- Speed is integrated from acceleration, throttle and wheelspin; the run ends at 1,320 ft, not a preset timer. Installed power, weight, drivetrain, tires, suspension, tune, driver control, tuner and fictional track prep influence the simulation. Lift to reduce throttle, use steering arrows or tilt to correct drifting; crossing the lane boundary invalidates the pass. Assisted steering provides automated correction but does not automate launching or throttle.
+- The timing slip records RT independently of ET, 60 ft, 330 ft, eighth-mile ET/MPH, 1000 ft and quarter-mile ET/MPH. Submit one valid slip for the day. Legacy v0.26 slips remain readable (missing intermediate times show dashes). The standings continue to be simulated provisional game results.
+
+## Street legs
+- After submitting your daily slip, choose **Pack up & start street leg**. The registered race car is treated as switched to its street equipment and the single-axle competition trailer is attached. The original transport receipt stays unchanged.
+- The first Sick Week leg is Gainesville Raceway to South Georgia Motorsports Park, with 145 fictional game miles. Drive each of three segments, record both checkpoint photo confirmations, and refill street fuel as necessary. Future legs follow the existing event route list and use modeled distances, not verified routes.
+- The fuel tank begins the leg with existing fuel; fill-ups cost fictional racing funds and enter the finance ledger. Fuel mileage uses the build's streetability and power. Long segments beyond tank range display and charge an additional en-route fuel stop. A completed leg has recorded elapsed minutes, costs, mileage and both checkpoint confirmations.
+- Upon arrival, choose **Set up pits for the next day**. Earlier day's submitted timeslip and road receipts are archived; another race day is available at the next track. You can complete each route stop and see previous results and your combined ET average. Your initial transport clock remains paused; event day and road elapsed time are tracked separately.
+- **Scope:** Checkpoint photos are in-game confirmations rather than camera photos. Road segments are interactive simulations, not real-time street driving. No mechanical failures/wear, actual street photos, track-specific physics calibration, audio, official event awards/points, or return-home travel yet. All values are game models.
+
 # DragRaceWeek — v0.26
 
 Opening-day racing: burnout, staging, full tree, hold gas, manual steering slider, timeslips and simulated standings. AI class assignments and ET baselines are provisional gameplay estimates. No street travel, tilt steering, mechanical wear or second race day yet. Merge into existing repository retaining all prior assets.
