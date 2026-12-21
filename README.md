@@ -1,3 +1,7 @@
+# DragRaceWeek — v0.26
+
+Opening-day racing: burnout, staging, full tree, hold gas, manual steering slider, timeslips and simulated standings. AI class assignments and ET baselines are provisional gameplay estimates. No street travel, tilt steering, mechanical wear or second race day yet. Merge into existing repository retaining all prior assets.
+
 # DragRaceWeek — v0.25
 **Tech Inspection**
 
