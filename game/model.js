@@ -18,7 +18,7 @@ function date(hour){
   return {year:Math.floor(hour/YEAR)+1,month:m+1,day:day+1,hour:Math.floor(hour%24),label:'Year '+(Math.floor(hour/YEAR)+1)+' · '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][m]+' '+(day+1)};
 }
 function eventHour(e,yr=1){return (yr-1)*YEAR+(MONTHS.slice(0,e.month-1).reduce((x,y)=>x+y,0)+e.start-1)*24}
-function nextEvent(s){let yr=date(s.hour).year;return D.events.map(e=>({...e,hour:eventHour(e,yr)})).find(e=>e.hour+DAY>s.hour)||{...D.events[0],hour:eventHour(D.events[0],yr+1)}}
+function nextEvent(s){if(s.trip){const r=entryById(s,s.trip.entryId),e=eventById(r.eventId);return {...e,hour:eventHour(e,r.year)}}let yr=date(s.hour).year;return D.events.map(e=>({...e,hour:eventHour(e,yr)})).find(e=>e.hour+DAY>s.hour)||{...D.events[0],hour:eventHour(D.events[0],yr+1)}}
 function id(s,prefix){return prefix+'-'+s.nextId++}
 function part(s,sku,condition=100){need(P[sku],'Unknown component.');return {id:id(s,'part'),sku,condition:clamp(Math.round(condition),0,100)}}
 function vehicle(s,model,reference=false,health=null,build=null){
@@ -47,7 +47,7 @@ function rookieProfile(cfg={}){
 }
 function create(cfg={}){
  const mode=cfg.mode==='goldstone'?'goldstone':'custom',level=clamp(Math.floor(+cfg.level||0),0,4),budget=clamp(Math.round(+cfg.budget||0),0,1e9),income=clamp(Math.round(+cfg.income||0),0,1e8);
- const s={schema:D.SCHEMA,version:D.VERSION,nextId:1,mode,driver:{name:String(cfg.name||'New Racer').trim().slice(0,60),team:String(cfg.team||'Independent Racing').trim().slice(0,60),home:String(cfg.home||'Elkhart, IN').trim().slice(0,60),background:mode==='goldstone'?'Veteran racer':'Rookie'},hour:0,cash:0,annualIncome:income,lastIncomeYear:1,garageLevel:mode==='goldstone'?2:level,equipment:[],cars:[],market:[],inventory:[],jobs:[],crew:[],coDriver:null,ledger:[],selected:null,tests:[],registrations:[],trailer:null,supplies:{},settings:{difficulty:cfg.difficulty||'Normal',failure:cfg.failure||'Normal',steering:cfg.steering||'Tilt'},lastMarketWeek:0,notices:[]};
+ const s={schema:D.SCHEMA,version:D.VERSION,nextId:1,mode,driver:{name:String(cfg.name||'New Racer').trim().slice(0,60),team:String(cfg.team||'Independent Racing').trim().slice(0,60),home:String(cfg.home||'Elkhart, IN').trim().slice(0,60),background:mode==='goldstone'?'Veteran racer':'Rookie'},hour:0,cash:0,annualIncome:income,lastIncomeYear:1,garageLevel:mode==='goldstone'?2:level,equipment:[],cars:[],market:[],inventory:[],jobs:[],crew:[],coDriver:null,ledger:[],selected:null,tests:[],registrations:[],trailer:null,supplies:{},rigLevel:1,trip:null,settings:{difficulty:cfg.difficulty||'Normal',failure:cfg.failure||'Normal',steering:cfg.steering||'Tilt'},lastMarketWeek:0,notices:[]};
  if(mode==='custom')s.driver.profile=rookieProfile(cfg.profile);
  need(s.driver.name.length>0,'Enter a driver name.');
  post(s,budget,'Starting racing funds','Opening');if(income>0)post(s,income,'Year 1 racing contribution','Income');
@@ -71,7 +71,7 @@ function reservedSpace(s){return activeJobs(s).filter(j=>j.returnsPart).length}
 function inventoryUsed(s){return s.inventory.length+reservedSpace(s)}
 function car(s,cid){const v=s.cars.find(v=>v.id===cid);need(v,'Car not in garage.');return v}
 function selected(s){return s.cars.find(v=>v.id===s.selected)||s.cars[0]||null}
-function buyCar(s,lid){
+function buyCar(s,lid){homeOnly(s);
  const i=s.market.findIndex(l=>l.id===lid&&l.status==='active');need(i>=0,'Listing unavailable.');
  need(s.cars.length<caps(s).cars,'No vehicle space. Expand your garage or sell a car.');
  const l=s.market[i];post(s,-l.price,'Purchased '+name(l.vehicle),'Cars');l.vehicle.owner=s.driver.name;record(s,l.vehicle,'Purchased for '+money(l.price));s.cars.push(l.vehicle);s.selected=l.vehicle.id;s.market.splice(i,1);
@@ -106,7 +106,7 @@ function paintQuote(v,look){
  const graphic=bodyGraphic+hood+door;
  return {paint,graphic,bodyGraphic,hood,door,total:paint+graphic,next};
 }
-function applyAppearance(s,cid,look){
+function applyAppearance(s,cid,look){homeOnly(s);
  const v=car(s,cid);need(!v.reference,'Reference artwork is locked.');need(!v.photo,'Restore standard artwork before customizing this car.');
  const q=paintQuote(v,look);if(!q.total)return q;
  post(s,-q.total,'Paint and graphics · '+name(v),'Cosmetics');
@@ -114,9 +114,9 @@ function applyAppearance(s,cid,look){
  return q;
 }
 function valueCar(v){const m=M[v.model],installed=Object.values(v.parts).reduce((sum,p)=>sum+P[p.sku].price*(p.condition/100),0),base=Object.values(m?.build||{}).reduce((sum,sku)=>sum+(P[sku]?.price||0),0);return Math.max(1000,Math.round(((m?.price||10000)*.58+Math.max(0,installed-base*.5)*.35)/50)*50)}
-function sellCar(s,cid){let v=car(s,cid);need(!(s.registrations||[]).some(r=>r.status==='registered'&&r.car===cid),'This car is entered in an event. Change or withdraw the entry before selling.');need(!activeJobs(s).some(j=>j.car===cid),'Finish active work before selling this vehicle.');let val=valueCar(v);post(s,val,'Sold '+name(v),'Cars');record(s,v,'Sold for '+money(val));v.owner='Marketplace';s.cars=s.cars.filter(x=>x.id!==cid);s.market.push({id:id(s,'listing'),vehicle:v,price:Math.round(val*1.18/50)*50,source:'Previous owner',status:'active'});if(s.selected===cid)s.selected=s.cars[0]?.id||null}
-function buyPart(s,sku,used=false){const p=P[sku];need(p&&p.price>0,'Item not offered for purchase.');need(inventoryUsed(s)<caps(s).storage,'Parts storage is full.');const price=Math.round(p.price*(used?.60:1));post(s,-price,'Purchased '+p.brand+' '+p.name,'Parts');s.inventory.push(part(s,sku,used?65:100))}
-function sellPart(s,pid){need(!isPacked(s,pid),'This part is packed in the competition trailer. Unpack it first.');const i=s.inventory.findIndex(p=>p.id===pid);need(i>=0,'Part is not in storage.');const item=s.inventory[i],p=P[item.sku],price=Math.max(0,Math.round(p.price*.55*(item.condition/100)));post(s,price,'Sold '+p.brand+' '+p.name,'Parts');s.inventory.splice(i,1)}
+function sellCar(s,cid){homeOnly(s);let v=car(s,cid);need(!(s.registrations||[]).some(r=>r.status==='registered'&&r.car===cid),'This car is entered in an event. Change or withdraw the entry before selling.');need(!activeJobs(s).some(j=>j.car===cid),'Finish active work before selling this vehicle.');let val=valueCar(v);post(s,val,'Sold '+name(v),'Cars');record(s,v,'Sold for '+money(val));v.owner='Marketplace';s.cars=s.cars.filter(x=>x.id!==cid);s.market.push({id:id(s,'listing'),vehicle:v,price:Math.round(val*1.18/50)*50,source:'Previous owner',status:'active'});if(s.selected===cid)s.selected=s.cars[0]?.id||null}
+function buyPart(s,sku,used=false){homeOnly(s);const p=P[sku];need(p&&p.price>0,'Item not offered for purchase.');need(inventoryUsed(s)<caps(s).storage,'Parts storage is full.');const price=Math.round(p.price*(used?.60:1));post(s,-price,'Purchased '+p.brand+' '+p.name,'Parts');s.inventory.push(part(s,sku,used?65:100))}
+function sellPart(s,pid){homeOnly(s);need(!isPacked(s,pid),'This part is packed in the competition trailer. Unpack it first.');const i=s.inventory.findIndex(p=>p.id===pid);need(i>=0,'Part is not in storage.');const item=s.inventory[i],p=P[item.sku],price=Math.max(0,Math.round(p.price*.55*(item.condition/100)));post(s,price,'Sold '+p.brand+' '+p.name,'Parts');s.inventory.splice(i,1)}
 function fit(v,slot,sku){
  const p=P[sku];if(!p||p.slot!==slot)return 'Wrong component category.';
  if(slot==='tires'&&p.size==='Big'&&v.body==='Small')return 'Big tires do not fit this chassis.';
@@ -134,7 +134,7 @@ function workTime(s,slot,op='install'){
  return Math.max(1,Math.ceil(hours))
 }
 function checkJob(s,v){need(!activeJobs(s).some(j=>j.car===v.id),'This car already has work in progress.');need(activeJobs(s).length<caps(s).bays,'All work bays are occupied.')}
-function schedule(s,cid,op,slot,pid=null){
+function schedule(s,cid,op,slot,pid=null){homeOnly(s);
  let v=car(s,cid);need(D.slots.some(a=>a[0]===slot),'Unknown assembly.');checkJob(s,v);
  let old=v.parts[slot],incoming=null,returnsPart=false,cost=0;
  if(op==='install'){
@@ -159,7 +159,7 @@ function complete(s,j){
  if(j.op==='repair')v.parts[j.slot].condition=100;
  j.status='complete';j.finished=s.hour;record(s,v,j.label+' completed');s.notices.unshift(j.label+' completed on '+name(v));
 }
-function tune(s,cid,t){need(['Conservative','Balanced','Aggressive'].includes(t),'Invalid tune.');const v=car(s,cid);v.tune=t;record(s,v,'Race tune: '+t)}
+function tune(s,cid,t){homeOnly(s);need(['Conservative','Balanced','Aggressive'].includes(t),'Invalid tune.');const v=car(s,cid);v.tune=t;record(s,v,'Race tune: '+t)}
 function metrics(v){
  const get=k=>P[v.parts[k]?.sku],cond=k=>v.parts[k]?.condition||0;
  let engine=get('engine'),adder=get('adder'),trans=get('trans'),ti=get('tires'),hp=engine?Math.round(engine.hp*(adder?.mult||1)*({Conservative:.8,Balanced:.9,Aggressive:1}[v.tune]||.9)*(0.75+cond('engine')*.0025)):0;
@@ -197,6 +197,7 @@ function registrationIssues(s,cid,className,coDriver){
  return issues;
 }
 function entryWindow(s,eventId,year){
+ homeOnly(s);
  const e=eventById(eventId);need(Number.isInteger(year)&&year===date(s.hour).year,'Select an event in the current season.');
  need(eventHour(e,year)+DAY>s.hour,'Registration has closed for this event.');
  return e;
@@ -226,18 +227,18 @@ function withdrawEvent(s,eventId,year){
  return r;
 }
 function registeredEventStart(s){
- return (s.registrations||[]).filter(r=>r.status==='registered').map(r=>({r,event:eventById(r.eventId),hour:Math.max(eventHour(eventById(r.eventId),r.year),r.registeredAt)})).sort((a,b)=>a.hour-b.hour)[0]||null;
+ return (s.registrations||[]).filter(r=>r.status==='registered').map(r=>({r,event:eventById(r.eventId),hour:s.trip?.entryId===r.id?s.trip.arriveAt:Math.max(eventHour(eventById(r.eventId),r.year),r.registeredAt)})).sort((a,b)=>a.hour-b.hour)[0]||null;
 }
 function checkEventAdvance(s,hours){
  const upcoming=registeredEventStart(s);
- if(upcoming&&s.hour+Math.floor(hours)>upcoming.hour)err('Time is paused at '+upcoming.event.name+' registration. Advance only to the event start; travel and racing arrive in a later update.');
+ if(upcoming&&s.hour+Math.floor(hours)>upcoming.hour)err('Time is paused at '+upcoming.event.name+' registration. Open Event Travel to depart, or continue from the arrival screen. Racing arrives in a later update.');
 }
 // The competition trailer is a single physical asset. Packed items remain owned
 // and reserved in inventory; unpacks never create items or refund purchases.
 function entryById(s,rid){const r=(s.registrations||[]).find(r=>r.id===rid&&r.status==='registered');need(r,'Select an active event registration first.');return r}
 function trailerValue(s){const t=s.trailer;if(!t)return 0;const avg=Object.values(t.condition).reduce((a,b)=>a+b,0)/D.trailerComponents.length;return Math.round(T[t.model].price*.65*avg/100/10)*10}
 function clearTrailerLoad(t,unassign=false){t.parts=[];t.cargo={};t.prepared=null;if(unassign)t.entryId=null}
-function buyTrailer(s,mid,rid=null){
+function buyTrailer(s,mid,rid=null){homeOnly(s);
  const spec=T[mid];need(spec,'Choose a competition trailer.');need(s.trailer?.model!==mid,'You already own that trailer.');
  if(rid!==null)entryById(s,rid);
  const trade=trailerValue(s),cost=spec.price-trade;
@@ -245,18 +246,18 @@ function buyTrailer(s,mid,rid=null){
  s.trailer={id:id(s,'trailer'),model:mid,condition:Object.fromEntries(D.trailerComponents.map(([k])=>[k,100])),entryId:rid,parts:[],cargo:{},prepared:null,color:'#eeeeee',lettering:s.driver.team.slice(0,32)};
  return s.trailer;
 }
-function sellTrailer(s){need(s.trailer,'No competition trailer owned.');post(s,trailerValue(s),'Sold competition trailer','Travel equipment');s.trailer=null}
-function assignTrailer(s,rid){
+function sellTrailer(s){homeOnly(s);need(s.trailer,'No competition trailer owned.');post(s,trailerValue(s),'Sold competition trailer','Travel equipment');s.trailer=null}
+function assignTrailer(s,rid){homeOnly(s);
  entryById(s,rid);need(s.trailer,'Buy a competition trailer first.');
  if(s.trailer.entryId!==rid){clearTrailerLoad(s.trailer);s.trailer.entryId=rid}
 }
-function unloadTrailer(s){need(s.trailer,'No competition trailer owned.');clearTrailerLoad(s.trailer)}
-function customizeTrailer(s,color,lettering){
+function unloadTrailer(s){homeOnly(s);need(s.trailer,'No competition trailer owned.');clearTrailerLoad(s.trailer)}
+function customizeTrailer(s,color,lettering){homeOnly(s);
  const t=s.trailer;need(t,'No competition trailer owned.');
  need(typeof color==='string'&&/^#[0-9a-f]{6}$/i.test(color)&&typeof lettering==='string'&&lettering.length<=32,'Invalid trailer appearance.');
  t.color=color.toLowerCase();t.lettering=lettering.trim();
 }
-function serviceTrailer(s,key){
+function serviceTrailer(s,key){homeOnly(s);
  const t=s.trailer;need(t&&D.trailerComponents.some(([k])=>k===key),'Invalid trailer component.');need(t.condition[key]<100,'Component already at full condition.');
  const cost=Math.max(30,Math.round((100-t.condition[key])*2.5));post(s,-cost,'Service trailer '+D.trailerComponents.find(([k])=>k===key)[1],'Travel equipment');t.condition[key]=100;t.prepared=null;
 }
@@ -269,7 +270,7 @@ function trailerLoad(s){
  for(const [k,q] of Object.entries(t.cargo)){const spec=S[k];if(!spec)continue;space+=spec.space*q;weight+=spec.weight*q}
  const spec=T[t.model];return {space,capacity:spec.capacity,weight,totalWeight:spec.weight+weight,free:spec.capacity-space};
 }
-function packingTarget(s,rid){
+function packingTarget(s,rid){homeOnly(s);
  const r=entryById(s,rid);need(s.trailer?.entryId===rid,'Assign your trailer to this event first.');return {r,t:s.trailer,v:car(s,r.car)};
 }
 function spareReason(v,p,className){
@@ -342,21 +343,84 @@ function prepStatus(s,rid){
  const prepared=ready&&t?.prepared?.entryId===r.id&&t.prepared.signature===signature;
  return {r,v,m,assigned:!!assigned,load:d,checks,advice,spareAdvice,ready,prepared,signature,incompatible};
 }
-function confirmPreparation(s,rid){
+function confirmPreparation(s,rid){homeOnly(s);
  const status=prepStatus(s,rid);need(status.ready,status.checks.find(x=>!x.ok)?.detail||'Complete the preparation checklist.');
  s.trailer.prepared={entryId:rid,hour:s.hour,signature:status.signature};return s.trailer.prepared;
 }
-function upgradeGarage(s){need(s.garageLevel<D.facilities.length-1,'Already at maximum garage level.');const f=D.facilities[s.garageLevel+1];post(s,-f.cost,'Upgrade to '+f.name,'Garage');s.garageLevel++}
-function buyEquipment(s,eid){const e=E[eid];need(e,'Unknown upgrade.');need(!hasEquip(s,eid),'Already equipped or included in your garage.');post(s,-e.cost,'Installed '+e.name,'Garage');s.equipment.push(eid)}
-function hire(s,cid){const c=C[cid];need(c,'Unknown crew member.');let person=s.crew.find(x=>x.id===cid);need(!person?.active,'Already on crew.');post(s,-c.cost,'First week — '+c.name,'Crew');if(person)person.active=true;else s.crew.push({id:cid,active:true});if(!s.coDriver)s.coDriver=cid}
-function fire(s,cid){const c=s.crew.find(x=>x.id===cid&&x.active);need(c,'Crew member not active.');c.active=false;if(s.coDriver===cid)s.coDriver=null}
-function setCo(s,cid){need(s.crew.some(c=>c.id===cid&&c.active),'Co-driver must be on active crew.');s.coDriver=cid}
+// v0.23: no separate truck parts, repairs, or performance bonus.
+// Advance the existing career clock only via a confirmed one-way trip.
+function homeOnly(s){need(!s.trip,'You are at the event. Home garage changes resume after the return-home module.')}
+function rig(s){return D.rigs[(s.rigLevel??1)-1]}
+function upgradeRig(s,level){
+ homeOnly(s);need(Number.isInteger(level)&&level>rig(s).level&&level<=D.rigs.length,'Choose a higher transport level.');
+ const target=D.rigs[level-1],cost=target.price-rig(s).price;
+ post(s,-cost,'Transport upgrade — '+target.name,'Transport');s.rigLevel=level;return target;
+}
+function defaultTravelMiles(s,rid){
+ const r=entryById(s,rid),e=eventById(r.eventId);
+ return /^elkhart(?:\s*$|\s*,\s*(?:in(?:diana)?)(?:\s*,.*)?$)/i.test((s.driver.home||'').trim())?e.elkhartMiles:null;
+}
+function tripCosts(spec,miles){
+ const driveHours=Math.max(1,Math.ceil(miles/55)),nights=Math.max(0,Math.ceil(driveHours/10)-1);
+ const travelHours=driveHours+nights*12+2;
+ const fuel=Math.round(miles/10*3.6),lodging=Math.round(nights*100*(1-spec.lodging/100)),food=(nights+1)*50;
+ const baseFatigue=Math.min(60,driveHours*2),fatigue=Math.round(baseFatigue*(1-spec.fatigue/100));
+ return {driveHours,nights,travelHours,fuel,lodging,food,total:fuel+lodging+food,baseFatigue,fatigue};
+}
+function travelQuote(s,rid,miles=defaultTravelMiles(s,rid)){
+ const r=entryById(s,rid),e=eventById(r.eventId),spec=rig(s);
+ need(Number.isInteger(miles)&&miles>=1&&miles<=5000,'Enter a one-way distance from 1 to 5,000 miles.');
+ const costs=tripCosts(spec,miles),start=eventHour(e,r.year),deadline=start+(e.end-e.start+1)*DAY;
+ const departAt=Math.max(s.hour,start-6-costs.travelHours),arriveAt=departAt+costs.travelHours;
+ const weeks=Math.max(0,Math.floor(arriveAt/168)-Math.max(s.lastMarketWeek,Math.floor(s.hour/168)));
+ const wages=weeks*s.crew.filter(c=>c.active).reduce((sum,c)=>sum+C[c.id].cost,0);
+ const reasons=[];
+ if(s.trip)reasons.push('Already at an event.');
+ if(registeredEventStart(s)?.r.id!==rid)reasons.push('Travel to your earliest registered event first.');
+ if(!prepStatus(s,rid).prepared)reasons.push('Confirm the event preparation checklist first.');
+ if(arriveAt>=deadline)reasons.push('This trip would arrive after the scheduled event has ended.');
+ if(s.cash<costs.total+wages)reasons.push('Insufficient funds for travel and the scheduled crew wages.');
+ return {entryId:rid,eventId:r.eventId,year:r.year,rigLevel:spec.level,miles,origin:s.driver.home,destination:e.track,location:e.location,...costs,departAt,arriveAt,waitHours:departAt-s.hour,late:arriveAt>start,wages,required:costs.total+wages,reasons,ready:reasons.length===0};
+}
+function travelToEvent(s,rid,miles){
+ homeOnly(s);
+ const q=travelQuote(s,rid,miles);need(q.ready,q.reasons[0]);
+ const r=entryById(s,rid);
+ // Simulate waiting and the transport journey on a draft. If any step fails,
+ // the public model leaves the original career completely unchanged.
+ const draft=copy(s);
+ if(q.waitHours>0)advanceClock(draft,q.waitHours);
+ need(prepStatus(draft,rid).prepared,'Preparation changed before departure. Review the checklist.');
+ post(draft,-q.fuel,'Transport fuel · '+eventById(r.eventId).name,'Travel');
+ post(draft,-q.food,'Travel meals · '+eventById(r.eventId).name,'Travel');
+ if(q.lodging)post(draft,-q.lodging,'Travel lodging · '+eventById(r.eventId).name,'Travel');
+ advanceClock(draft,q.travelHours);
+ need(draft.hour===q.arriveAt&&draft.crew.some(c=>c.id===r.coDriver&&c.active),'Travel could not be completed.');
+ const {reasons,ready,required,waitHours,...receipt}=q;
+ draft.trip={...receipt,id:id(draft,'trip'),car:r.car,coDriver:r.coDriver,className:r.className,trailerId:draft.trailer.id,status:'arrived',pitAt:null};
+ draft.notices.unshift('Arrived at '+q.destination+' for '+eventById(r.eventId).name+'.');
+ record(draft,car(draft,r.car),'Arrived at '+q.destination+' in the transport rig.');
+ validate(draft);Object.assign(s,draft);return s.trip;
+}
+function setupPits(s){
+ need(s.trip&&s.trip.status==='arrived','Arrive at the track before unloading and setting up the pits.');
+ s.trip.status='pits';s.trip.pitAt=s.hour;
+ s.notices.unshift('Race car unloaded. Competition trailer and transport rig are parked. Awaiting tech inspection.');
+ return s.trip;
+}
+function upgradeGarage(s){homeOnly(s);need(s.garageLevel<D.facilities.length-1,'Already at maximum garage level.');const f=D.facilities[s.garageLevel+1];post(s,-f.cost,'Upgrade to '+f.name,'Garage');s.garageLevel++}
+function buyEquipment(s,eid){homeOnly(s);const e=E[eid];need(e,'Unknown upgrade.');need(!hasEquip(s,eid),'Already equipped or included in your garage.');post(s,-e.cost,'Installed '+e.name,'Garage');s.equipment.push(eid)}
+function hire(s,cid){homeOnly(s);const c=C[cid];need(c,'Unknown crew member.');let person=s.crew.find(x=>x.id===cid);need(!person?.active,'Already on crew.');post(s,-c.cost,'First week — '+c.name,'Crew');if(person)person.active=true;else s.crew.push({id:cid,active:true});if(!s.coDriver)s.coDriver=cid}
+function fire(s,cid){homeOnly(s);const c=s.crew.find(x=>x.id===cid&&x.active);need(c,'Crew member not active.');c.active=false;if(s.coDriver===cid)s.coDriver=null}
+function setCo(s,cid){homeOnly(s);need(s.crew.some(c=>c.id===cid&&c.active),'Co-driver must be on active crew.');s.coDriver=cid}
 function refresh(s,w){s.market=s.market.filter(l=>l.source==='Previous owner');const used=new Set(s.cars.map(v=>v.model));for(const m of D.models){if(m.id==='corvette'&&s.mode==='goldstone')continue;
   if((w+D.models.indexOf(m))%4===0&&m.id!=='fox')continue;
   let car=vehicle(s,m,false,clamp(m.health+((w*13+D.models.indexOf(m)*7)%11)-5,50,98));s.market.push({id:id(s,'listing'),vehicle:car,price:Math.round(m.price*(.94+((w*7+D.models.indexOf(m)*3)%13)/100)/50)*50,source:'Dealer',status:'active'});
  }s.lastMarketWeek=w}
 function advance(s,hours){
- need(Number.isFinite(hours)&&hours>0&&hours<=YEAR*2,'Invalid time advance.');checkEventAdvance(s,hours);const end=s.hour+Math.floor(hours);
+ need(Number.isFinite(hours)&&hours>0&&hours<=YEAR*2,'Invalid time advance.');checkEventAdvance(s,hours);advanceClock(s,hours);
+}
+function advanceClock(s,hours){const end=s.hour+Math.floor(hours);
  while(s.hour<end){
    let next=Math.min(end, (Math.floor(s.hour/168)+1)*168, (Math.floor(s.hour/YEAR)+1)*YEAR,...activeJobs(s).map(j=>j.due));
    need(next>s.hour,'Invalid work schedule.');s.hour=next;
@@ -366,7 +430,7 @@ function advance(s,hours){
  }
  if(s.notices.length>50)s.notices=s.notices.slice(0,50);
 }
-function testRun(s,cid){let v=car(s,cid),m=metrics(v);need(m.ready,'Resolve build issues before testing.');need(!activeJobs(s).some(j=>j.car===cid),'Car is in the workshop.');checkEventAdvance(s,6);post(s,-250,'Shop diagnostic test — '+name(v),'Testing');let result={id:id(s,'test'),car:cid,hour:s.hour,hp:m.hp,et:m.et,tune:v.tune};s.tests.unshift(result);Object.values(v.parts).forEach(p=>{p.condition=Math.max(0,p.condition-(['engine','trans','adder','tires','oil'].includes(P[p.sku].slot)?2:0))});record(s,v,'Shop diagnostic estimate: '+m.et.toFixed(2)+'s (not an official timeslip)');advance(s,6);return result}
+function testRun(s,cid){homeOnly(s);let v=car(s,cid),m=metrics(v);need(m.ready,'Resolve build issues before testing.');need(!activeJobs(s).some(j=>j.car===cid),'Car is in the workshop.');checkEventAdvance(s,6);post(s,-250,'Shop diagnostic test — '+name(v),'Testing');let result={id:id(s,'test'),car:cid,hour:s.hour,hp:m.hp,et:m.et,tune:v.tune};s.tests.unshift(result);Object.values(v.parts).forEach(p=>{p.condition=Math.max(0,p.condition-(['engine','trans','adder','tires','oil'].includes(P[p.sku].slot)?2:0))});record(s,v,'Shop diagnostic estimate: '+m.et.toFixed(2)+'s (not an official timeslip)');advance(s,6);return result}
 function cheat(s,amount){need(Number.isFinite(amount)&&amount>0&&amount<=1e8,'Enter a positive amount up to $100,000,000.');post(s,Math.round(amount),'Sandbox funds added','Sandbox')}
 function upgradeSave(s){
  validate(s);
@@ -398,6 +462,7 @@ function upgradeSave(s){
  if(s.version==='0.20.2'){s.version='0.20.3';s.notices.unshift('v0.20.3: Centered hood decals and independent decal layers. Existing designs and funds preserved.');}
  if(s.version==='0.20.3'){s.registrations??=[];s.version='0.21';s.notices.unshift('v0.21: Event registration is open. Select a car, class and co-driver from the calendar.');}
  if(s.version==='0.21'){s.trailer??=null;s.supplies??={};s.version='0.22';s.notices.unshift('v0.22: Competition trailers and event preparation are available. Your entries and builds are preserved.');}
+ if(s.version==='0.22'){s.rigLevel??=1;s.trip??=null;s.version='0.23';s.notices.unshift('v0.23: Event travel and transport upgrades are available. Existing trailer loadout and entries preserved.');}
  return validate(s);
 }
 function validPhoto(value){return typeof value==='string'&&value.length<=220000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(value)}
@@ -417,7 +482,7 @@ function validate(s){
  s.cars.forEach(checkCar);s.market.forEach(l=>{add(l);checkCar(l.vehicle);need(Number.isFinite(l.price)&&l.price>=0,'Invalid listing price.')});s.inventory.forEach(checkPart);
  s.jobs.forEach(j=>{add(j);if(j.status==='active'){need(j.due>s.hour&&s.cars.some(v=>v.id===j.car),'Invalid active job.');if(j.incoming)checkPart(j.incoming)}});s.ledger.forEach(add);s.tests.forEach(add);
  // Older saves are validated before migration, then acquire an empty registration list.
- if(s.version==='0.21'||s.version==='0.22'||s.registrations!==undefined){
+ if(['0.21','0.22','0.23'].includes(s.version)||s.registrations!==undefined){
    need(Array.isArray(s.registrations),'Invalid event registrations.');
    const active=new Set();
    for(const r of s.registrations){
@@ -427,11 +492,11 @@ function validate(s){
      need(['registered','withdrawn'].includes(r.status),'Invalid registration status.');
      if(r.status==='registered'){
        const key=r.eventId+':'+r.year;need(!active.has(key),'Duplicate registration.');active.add(key);
-       need(Math.max(start,r.registeredAt)>=s.hour&&s.cars.some(v=>v.id===r.car),'Active entry is past its event or missing its car.');
+       need((Math.max(start,r.registeredAt)>=s.hour||s.trip?.entryId===r.id)&&s.cars.some(v=>v.id===r.car),'Active entry is past its event or missing its car.');
      }else need(Number.isInteger(r.withdrawnAt)&&r.withdrawnAt>=r.updatedAt&&r.withdrawnAt<=s.hour&&r.withdrawnAt<start+DAY&&r.refund===r.fee,'Invalid entry refund.');
    }
  }
- if(s.version==='0.22'||s.trailer!==undefined||s.supplies!==undefined){
+ if(['0.22','0.23'].includes(s.version)||s.trailer!==undefined||s.supplies!==undefined){
    need(s.supplies&&typeof s.supplies==='object'&&!Array.isArray(s.supplies)&&Object.entries(s.supplies).every(([k,q])=>Object.hasOwn(S,k)&&Number.isInteger(q)&&q>=0&&q<=99),'Invalid supply stock.');
    const t=s.trailer;need(t===null||(t&&typeof t==='object'&&!Array.isArray(t)),'Invalid competition trailer.');
    if(t){
@@ -445,9 +510,24 @@ function validate(s){
      if(t.prepared!==null)need(t.prepared&&t.prepared.entryId===t.entryId&&Number.isInteger(t.prepared.hour)&&t.prepared.hour>=0&&t.prepared.hour<=s.hour&&typeof t.prepared.signature==='string'&&t.prepared.signature.length<=20000,'Invalid preparation confirmation.');
    }
  }
+ if(s.version==='0.23'||s.rigLevel!==undefined||s.trip!==undefined){
+   need(Number.isInteger(s.rigLevel)&&s.rigLevel>=1&&s.rigLevel<=D.rigs.length,'Invalid transport level.');
+   need(s.trip===null||(s.trip&&typeof s.trip==='object'&&!Array.isArray(s.trip)),'Invalid travel receipt.');
+   if(s.trip){
+     const t=s.trip,r=entryById(s,t.entryId),e=eventById(r.eventId),start=eventHour(e,r.year),deadline=start+(e.end-e.start+1)*DAY;
+     add(t);
+     need(t.eventId===r.eventId&&t.year===r.year&&t.car===r.car&&t.coDriver===r.coDriver&&t.className===r.className&&t.trailerId===s.trailer?.id&&s.trailer.entryId===r.id&&t.rigLevel===s.rigLevel,'Travel receipt does not match the event loadout.');
+     need(t.origin===s.driver.home&&t.destination===e.track&&t.location===e.location&&Number.isInteger(t.miles)&&t.miles>=1&&t.miles<=5000,'Invalid travel route.');
+     const expected=tripCosts(rig(s),t.miles);
+     need(Object.entries(expected).every(([k,v])=>t[k]===v),'Invalid travel expenses or fatigue.');
+     need(Number.isInteger(t.departAt)&&t.departAt>=r.updatedAt&&t.departAt>=s.trailer.prepared?.hour&&t.arriveAt===t.departAt+t.travelHours&&t.arriveAt===s.hour&&t.arriveAt<deadline&&t.late===(t.arriveAt>start)&&Number.isInteger(t.wages)&&t.wages>=0,'Invalid trip dates.');
+     need(s.crew.some(c=>c.id===r.coDriver&&c.active)&&prepStatus(s,r.id).prepared,'Registered loadout changed after travel.');
+     need(['arrived','pits'].includes(t.status)&&(t.status==='arrived'?t.pitAt===null:t.pitAt===s.hour),'Invalid arrival status.');
+   }
+ }
  need(new Set(ids).size===ids.length,'Duplicate identity in save.');need(s.cars.length<=caps(s).cars&&inventoryUsed(s)<=caps(s).storage&&activeJobs(s).length<=caps(s).bays,'Capacity exceeded.');need(s.ledger.length===0||s.ledger[0].balance===s.cash,'Ledger balance mismatch.');
  return s;
 }
-root.DRW={D,P,M,C,E,T,S,ROOKIE_SKILLS,DRIVER_AVATARS,rookieProfile,money,date,eventHour,nextEvent,eventById,registration,registrationIssues,registerEvent,withdrawEvent,registeredEventStart,entryById,trailerValue,buyTrailer,sellTrailer,assignTrailer,unloadTrailer,customizeTrailer,serviceTrailer,cargoSize,isPacked,trailerLoad,spareReason,packPart,unpackPart,buyPackedPart,supplyOwned,supplyPacked,packSupply,unpackSupply,prepStatus,confirmPreparation,name,copy,create,facility,hasEquip,caps,activeJobs,inventoryUsed,car,selected,buyCar,sellCar,valueCar,buyPart,sellPart,fit,installable,workTime,schedule,tune,metrics,upgradeGarage,buyEquipment,hire,fire,setCo,advance,testRun,cheat,validate,upgradeSave,setPhoto,validPhoto,DEFAULT_LOOK,GRAPHICS,HOOD_DECALS,appearance,paintQuote,applyAppearance};
+root.DRW={D,P,M,C,E,T,S,ROOKIE_SKILLS,DRIVER_AVATARS,rookieProfile,money,date,eventHour,nextEvent,eventById,registration,registrationIssues,registerEvent,withdrawEvent,registeredEventStart,entryById,trailerValue,buyTrailer,sellTrailer,assignTrailer,unloadTrailer,customizeTrailer,serviceTrailer,cargoSize,isPacked,trailerLoad,spareReason,packPart,unpackPart,buyPackedPart,supplyOwned,supplyPacked,packSupply,unpackSupply,prepStatus,confirmPreparation,rig,upgradeRig,defaultTravelMiles,travelQuote,travelToEvent,setupPits,name,copy,create,facility,hasEquip,caps,activeJobs,inventoryUsed,car,selected,buyCar,sellCar,valueCar,buyPart,sellPart,fit,installable,workTime,schedule,tune,metrics,upgradeGarage,buyEquipment,hire,fire,setCo,advance,testRun,cheat,validate,upgradeSave,setPhoto,validPhoto,DEFAULT_LOOK,GRAPHICS,HOOD_DECALS,appearance,paintQuote,applyAppearance};
 if(typeof module!=='undefined')module.exports=root.DRW;
 })(typeof globalThis!=='undefined'?globalThis:window);

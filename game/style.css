@@ -238,3 +238,31 @@
 .garage-next-event .btn.block+.btn.block,.entry-next .btn.block+.btn.block{margin-top:9px}
 .event-calendar-details .btn+.btn{margin-left:6px}
 @media(max-width:365px){.prep-tabs button{font-size:11px}.prep-check{gap:7px}.prep-check .btn{max-width:78px;padding:6px}.prep-load strong{font-size:18px}.pack-row .pill{font-size:10px}}
+
+/* Transport and track arrival: compact, readable mobile-first panels. */
+.travel-tabs{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin:0 0 14px;padding:5px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.travel-tabs button{min-height:44px;color:var(--muted);font-weight:750;border-radius:7px}
+.travel-tabs button.active{color:var(--accent);background:#352b20;box-shadow:inset 0 0 0 1px #a86b30}
+.transport-current h2,.arrival-card h2{margin:4px 0;font-size:20px;line-height:1.25}
+.travel-note{margin:9px 0;line-height:1.45}
+.travel-route{display:grid;gap:13px;padding:6px 0 14px}
+.travel-route>div{display:flex;align-items:flex-start;gap:13px;position:relative}
+.travel-route>div:first-child:after{content:"";position:absolute;top:17px;bottom:-16px;left:6px;border-left:2px dashed #53616c}
+.route-dot{width:14px;height:14px;margin-top:3px;border-radius:50%;border:2px solid #91a1ad;flex:none;background:var(--panel);z-index:1}
+.route-dot.destination{background:var(--accent);border-color:var(--accent)}
+.travel-route strong,.travel-route small{display:block}.travel-route small{color:var(--muted);font-size:12px}.travel-route strong{margin:3px 0;line-height:1.3}
+.travel-entry{background:#151a20;padding:12px;border-radius:8px;margin-bottom:12px;border:1px solid var(--line)}
+.travel-entry h3{line-height:1.3;margin-bottom:5px}
+.travel-timeline{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.travel-timeline>div{border:1px solid var(--line);border-radius:8px;padding:10px;min-width:0}
+.travel-timeline small,.travel-timeline strong{display:block}.travel-timeline small{color:var(--muted);margin-bottom:5px}.travel-timeline strong{font-size:13px;line-height:1.45;overflow-wrap:anywhere}
+.travel-costs{margin:10px 0}.travel-costs .list-row h3{font-size:14px}.travel-costs .list-row .grow{min-width:0}.travel-costs .list-row:last-child{border-bottom:0}
+.travel-balance{margin:10px 0 12px}.travel-balance strong{overflow-wrap:anywhere}
+#travel-quote-host>.btn{display:block;width:100%;margin-top:9px;min-height:44px}.travel-metrics .metric strong,.arrival-metrics .metric strong{font-size:18px;overflow-wrap:anywhere}
+.rig-row{padding:15px 0;border-top:1px solid var(--line)}.rig-row h3{line-height:1.3;margin:3px 0}.rig-row .small{margin-top:4px}.rig-row.rig-current h3{color:var(--green)}.rig-row .btn{min-height:40px}
+.arrival-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:16px 0;gap:6px}
+.arrival-steps>div{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:9px 4px;border:1px solid var(--line);border-radius:8px;color:var(--muted);font-size:12px;font-weight:750;text-align:center}
+.arrival-steps span{font-size:18px;line-height:1.2}.arrival-steps .done{color:var(--green);background:#20372d}.arrival-steps .active{color:var(--accent);background:#352b20}
+.arrival-card .vehicle-art{max-width:540px;margin:0 auto 12px;aspect-ratio:1}
+.arrival-metrics{margin-top:12px}.arrival-card>.notice{margin:10px 0}.arrival-card>.btn{margin-top:12px}
+@media(max-width:365px){.travel-timeline strong{font-size:12px}.travel-metrics .metric strong,.arrival-metrics .metric strong{font-size:15px}.travel-balance strong{font-size:18px}}

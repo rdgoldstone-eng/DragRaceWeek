@@ -216,7 +216,31 @@ const supplies=[
  {id:'tuning',name:'Tuning laptop kit',category:'Tools',price:350,space:1,weight:8,durable:true}
 ];
 const trailerComponents=[['tires','Trailer tires'],['bearings','Wheel bearings'],['axle','Axle / suspension'],['lights','Wiring & lights'],['hitch','Hitch']];
+// Simple all-in transport tiers; the competition trailer is separate.
+// These prices, distances and travel effects are fictional simulation values.
+const rigs=[
+ {level:1,name:'Pickup & open hauler',price:0,fatigue:0,lodging:0,detail:'Starter transport for one race car and its competition trailer.'},
+ {level:2,name:'Pickup & enclosed trailer',price:25000,fatigue:5,lodging:0,detail:'Covered transport and a little more crew comfort.'},
+ {level:3,name:'Pickup & gooseneck trailer',price:50000,fatigue:10,lodging:0,detail:'Roomier transport setup for the team.'},
+ {level:4,name:'Motorhome & race trailer',price:150000,fatigue:15,lodging:50,detail:'Onboard accommodations reduce hotel costs.'},
+ {level:5,name:'Toterhome & stacker trailer',price:350000,fatigue:20,lodging:50,detail:'The most comfortable transport setup.'}
+];
+const eventArrivals=[
+ ['Gainesville Raceway','Gainesville, FL',1030],
+ ['Shadyside Dragway','Shelby, NC',665],
+ ['Tulsa Raceway Park','Tulsa, OK',780],
+ ['Wabash Valley Dragway','Terre Haute, IN',220],
+ ['SRCA Dragstrip','Great Bend, KS',850],
+ ['Byron Dragway','Byron, IL',205],
+ ['Yellowstone Drag Strip','Acton, MT',1390],
+ ['RAD Torque Raceway','Nisku, AB',1840],
+ ['Mid-Michigan Motorplex','Stanton, MI',150],
+ ['National Trail Raceway','Hebron, OH',250],
+ ['Mo-Kan Dragway','Asbury, MO',690],
+ ['SRCA Dragstrip','Great Bend, KS',850]
+];
+events.filter(e=>e.race).forEach((e,i)=>{const [track,location,elkhartMiles]=eventArrivals[i];Object.assign(e,{track,location,elkhartMiles})});
 const cargoSizes={engine:[16,480],adder:[4,70],trans:[9,160],tires:[6,85],streetTires:[6,85],suspension:[4,75],fuel:[3,35],ecu:[1,8],dash:[1,8],rear:[8,145],cooling:[3,30],brakes:[3,35],oil:[2,16],headers:[3,35]};
-root.DRWData={VERSION:'0.22',racers,SCHEMA:1,slots,parts,models,facilities,equipment,crew,events,trailers,supplies,trailerComponents,cargoSizes,stock,streetBuild,elite,classes:['Unlimited','Ultimate Iron','Small Tire','Naturally Aspirated','Stick Shift','Street']};
+root.DRWData={VERSION:'0.23',racers,SCHEMA:1,slots,parts,models,facilities,equipment,crew,events,rigs,trailers,supplies,trailerComponents,cargoSizes,stock,streetBuild,elite,classes:['Unlimited','Ultimate Iron','Small Tire','Naturally Aspirated','Stick Shift','Street']};
 if(typeof module!=='undefined')module.exports=root.DRWData;
 })(typeof globalThis!=='undefined'?globalThis:window);
