@@ -1,17 +1,28 @@
-# DragRaceWeek — v0.20.3
-**Model-specific Decals & Layering**
+# DragRaceWeek — v0.21
+**Event Registration**
 
-A static, mobile-first drag-and-drive garage prototype. All new custom drivers start at rookie skill levels. Existing careers and the Goldstone Racing reference career remain available.
+A static, mobile-first drag-and-drive career prototype. All new custom drivers start at rookie skill levels. Existing careers and the Goldstone Racing reference career remain available.
 
-## v0.20.3 update from v0.20.2 (or earlier v0.20/v0.19) (existing GitHub Pages repository)
+## v0.21 update (existing GitHub Pages repository, v0.19 or later)
 
 1. Export a backup of your career from **More → Save & Settings → Export career**.
 2. Extract this update ZIP. Upload and replace all five files in **game/**.
 3. Upload and replace **index.html** and **README.md** in the repository root last.
 4. Keep the existing **assets/** folder exactly as it is. No artwork needs to be re-uploaded if you already installed v0.19.
-5. Wait for GitHub Pages to deploy, reopen your usual game URL, and verify the banner says **v0.20.3**. Your existing career migrates automatically.
+5. Wait for GitHub Pages to deploy, reopen your usual game URL, and verify the banner says **v0.21**. Your existing career migrates automatically.
 
 This is an update-only package. Do not delete the repository, existing artwork, or browser data. No build step is needed.
+
+## New in v0.21
+
+- On the garage's Next event card, tap **Register for Sick Week**, or choose **More → Calendar** and any of the season's 12 race events. PRI remains an awards date.
+- Pick one owned, operational car, an eligible class and one active crew member as your event co-driver. The registration page shows the vehicle artwork, estimated performance, build health, class eligibility and co-driver skills. You can return from the Crew page after hiring without losing the draft.
+- **Review entry** displays the event, car, class, co-driver, fee and funds remaining. Confirm to pay once. Entry fees are fictional gameplay values: $450 for events lasting six or more calendar days (including Sick Week), $250 for shorter events.
+- Each event allows one active entry per career year. Edit the selected car, class or crew without another charge, or withdraw for a full refund during this registration-only prototype. Re-entry while registration is open pays the fee again. You can register for more than one distinct event, and choose a different eligible class each time.
+- Existing six preliminary class rules determine eligibility. The car must currently be operational. A pending workshop job is flagged but can be completed before the later tech inspection. Registration does not certify real-world event rules or tech compliance.
+- Registration closes when the first event day has passed. A confirmed entry pauses the calendar at the event start (or at the current hour if you register during the first day); you cannot advance beyond it, including by running shop diagnostics. Unregistered dates can still be skipped. If you register for several events, the earliest entry comes first.
+- Your entry and payment persist in the current autosave and exported career JSON. Existing v0.20.3 and earlier careers migrate to v0.21 without losing funds, cars, builds, designs, jobs or crew. The paint renderer is unchanged.
+- **Next milestone:** event preparation and trailer packing, followed by travel and tech inspection. Track passes, road legs, results and points are still unavailable.
 
 ## New in v0.20.3
 
@@ -82,7 +93,7 @@ No build step, installation, test scripts, ZIP files or original PNGs are needed
 
 ## Testing & scope
 
-Use the existing GitHub Pages URL or a local HTTP server (some browsers restrict canvas image access from file URLs). Autosave is stored locally in the browser; export/import JSON for backups. The version banner reads v0.20.3. Model, simulated UI and actual canvas-render tests pass; physical iPhone/Safari testing remains necessary.
+Use the existing GitHub Pages URL or a local HTTP server (some browsers restrict canvas image access from file URLs). Autosave is stored locally in the browser; export/import JSON for backups. The version banner reads v0.21. Model and simulated UI tests pass for registration, save migration, class/car changes, crew, payment, refunds and the event-day clock lock. The existing canvas-render regression tests pass. Live browser testing was unavailable in the build environment; physical iPhone/Safari testing remains necessary.
 
 Real-time cockpit racing, starting-tree reaction and tilt steering, road events and checkpoints, trailer packing, opponents, points, sponsorships and results are upcoming modules, not functional yet. The reference cars, fictional budgets, prototype ratings, class estimates and brand representations are for private game development. Obtain any necessary asset/name permissions before public release.
 
