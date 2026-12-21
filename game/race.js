@@ -1,4 +1,4 @@
-/* DragRaceWeek v0.28 — original dependency-free quarter-mile simulation and canvas cockpit. */
+/* DragRaceWeek v0.30 — original dependency-free quarter-mile simulation and canvas cockpit. */
 (function(root){
 'use strict';
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)), MPH=3600/5280, DIST=1320, K=2.45;
@@ -70,12 +70,13 @@ function step(r,dt,pedal,steering,assisted=false){
     if(key==='et'){r.splits.mph=v*MPH;r.distance=DIST;r.time=t;r.speed=v;r.done=true;r.reason=r.rt<0?'Red light':'Complete';}
    }
   }
-  if(!r.done&&Math.abs(r.x)>5.65){r.done=true;r.reason='Lane violation';}
+  if(!r.done&&Math.abs(r.x)>5.65){r.done=true;r.reason=p.damageEnabled&&r.speed*MPH>=100&&Math.abs(r.sideSpeed)>2.2?'Wreck':'Lane violation';}
+  if(!r.done&&p.incident&&r.distance>=p.incident.atFeet){r.done=true;r.reason='Mechanical breakdown';r.failureSlot=p.incident.slot;}
   if(!r.done&&r.time>=45){r.done=true;r.reason='Time limit';}
  }
  return r;
 }
-function result(r){const round=(n,d=3)=>n===null?null:Number(n.toFixed(d));return {rt:round(r.rt),sixty:round(r.splits.sixty),threeThirty:round(r.splits.threeThirty),eighth:round(r.splits.eighth),eighthMph:round(r.splits.eighthMph,2),thousand:round(r.splits.thousand),et:round(r.splits.et),mph:round(r.splits.mph,2),valid:r.reason==='Complete'&&r.rt>=0,reason:r.reason||'Aborted',distance:r.splits.et===null?Math.min(1319.9,round(r.distance,1)):1320};}
+function result(r){const round=(n,d=3)=>n===null?null:Number(n.toFixed(d));return {rt:round(r.rt),sixty:round(r.splits.sixty),threeThirty:round(r.splits.threeThirty),eighth:round(r.splits.eighth),eighthMph:round(r.splits.eighthMph,2),thousand:round(r.splits.thousand),et:round(r.splits.et),mph:round(r.splits.mph,2),valid:r.reason==='Complete'&&r.rt>=0,reason:r.reason||'Aborted',...(r.failureSlot?{failureSlot:r.failureSlot}:{}),distance:r.splits.et===null?Math.min(1319.9,round(r.distance,1)):1320};}
 const API={create,step,result,referenceDistance,MPH,createBurnout,stepBurnout,burnoutResult,heatLabel,createShutdown,pullChute,stepShutdown,shutdownResult};
 
 function open(opts){
@@ -84,7 +85,7 @@ function open(opts){
  const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const el=document.createElement('section');el.className='drw-race-overlay';el.setAttribute('aria-label','Drag race cockpit');
  el.innerHTML='<header class="race-top"><div><strong>'+esc(profile.track)+'</strong><small>'+esc(profile.carName)+' · '+esc(profile.tune)+' · ¼ mile</small></div><button type="button" id="r27-exit" class="race-mini">Exit</button></header>'+
- '<div class="race-scene"><canvas id="r27-canvas" aria-label="Animated first-person dragstrip"></canvas><div class="race-scene-top"><div class="race-lane-info"><small>OTHER LANE</small><b>'+esc(profile.opponent.name)+'</b><small>'+esc(profile.opponent.carName||'Race car')+'</small></div><div class="race-track-info"><small>TRACK PREP</small><b>'+profile.prep+'%</b></div></div>'+
+ '<div class="race-scene"><canvas id="r27-canvas" aria-label="Animated first-person dragstrip"></canvas><div class="race-scene-top"><div class="race-lane-info"><small>OTHER LANE</small><b>'+esc(profile.opponent.name)+'</b><small>'+esc(profile.opponent.carName||'Vehicle not recorded')+'</small></div><div class="race-track-info"><small>TRACK PREP</small><b>'+profile.prep+'%</b></div></div>'+
  '<div class="r27-tree" id="r27-tree" aria-label="Sportsman starting tree"><div class="r27-tree-cap">PRE-STAGE</div><div class="r27-light-row"><i data-light="pre"></i><i data-light="pre"></i></div><div class="r27-tree-cap">STAGE</div><div class="r27-light-row"><i data-light="stage"></i><i data-light="stage"></i></div><div class="r27-tree-bulbs"><i data-light="a1"></i><i data-light="a2"></i><i data-light="a3"></i><i data-light="green"></i><i data-light="red"></i></div></div>'+
  '<div class="race-status" id="r27-status" aria-live="polite">Pull into the burnout box</div><div class="r27-center-guide" id="r27-guide"><span></span><i></i><span></span></div></div>'+
  '<div class="race-digital"><div><small>SPEED</small><strong id="r27-speed">0</strong><small>MPH</small></div><div><small>ET</small><strong id="r27-et">0.000</strong><small>SEC</small></div><div><small>DISTANCE</small><strong id="r27-distance">0</strong><small>FT / 1320</small></div><div><small>RT</small><strong id="r27-rt">—</strong><small>SEC</small></div></div>'+
@@ -203,7 +204,7 @@ function draw(c,w,h,run,phase,now,greenAt,p,burnout,shutdown){
  // Opponent uses the same distance curve; no forced head-to-head result.
  const oppElapsed=greenAt?Math.max(0,(now-greenAt)/1000-p.opponent.rt):0;
  const od=referenceDistance(oppElapsed,p.opponent.et);const z=od-distance+32;
- if(z>1&&z<650){const a=project(15.5,z),s=a.s;const carW=6.8*s,carH=3.2*s;let y=a.y-carH;let left=a.x-carW*.5;
+ if(!p.opponent.solo&&z>1&&z<650){const a=project(15.5,z),s=a.s;const carW=6.8*s,carH=3.2*s;let y=a.y-carH;let left=a.x-carW*.5;
   c.fillStyle='#121719';c.fillRect(left-carW*.05,a.y-carH*.47,carW*1.1,carH*.51);
   c.fillStyle=p.opponent.color||'#bcbfc4';c.beginPath();c.moveTo(left,y+carH*.32);c.lineTo(left+carW*.18,y);c.lineTo(left+carW*.78,y);c.lineTo(left+carW,y+carH*.32);c.lineTo(left+carW,a.y-carH*.18);c.lineTo(left,a.y-carH*.18);c.closePath();c.fill();
   c.fillStyle='#1c2830';c.fillRect(left+carW*.23,y+carH*.08,carW*.53,carH*.33);c.fillStyle='#d32c24';c.fillRect(left+carW*.07,y+carH*.61,carW*.22,carH*.13);c.fillRect(left+carW*.71,y+carH*.61,carW*.22,carH*.13);c.fillStyle='#171b1e';c.fillRect(left-carW*.06,y+carH*.45,carW*1.12,carH*.055);
