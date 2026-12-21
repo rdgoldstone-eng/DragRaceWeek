@@ -1,17 +1,28 @@
-# DragRaceWeek — v0.22
-**Trailer Packing & Event Preparation**
+# DragRaceWeek — v0.23
+**Event Travel & Transport Rigs**
 
 A static, mobile-first drag-and-drive career prototype. All new custom drivers start at rookie skill levels. Existing careers and the Goldstone Racing reference career remain available.
 
-## v0.22 update (existing GitHub Pages repository, v0.19 or later)
+## v0.23 update (existing GitHub Pages repository, v0.19 or later)
 
 1. Export a backup of your career from **More → Save & Settings → Export career**.
 2. Extract this update ZIP. Upload and replace all five files in **game/**.
 3. Upload and replace **index.html** and **README.md** in the repository root last.
 4. Keep the existing **assets/** folder exactly as it is. No artwork needs to be re-uploaded if you already installed v0.19.
-5. Wait for GitHub Pages to deploy, reopen your usual game URL, and verify the banner says **v0.22**. Your existing career migrates automatically.
+5. Wait for GitHub Pages to deploy, reopen your usual game URL, and verify the banner says **v0.23**. Your existing career migrates automatically.
 
 This is an update-only package. Do not delete the repository, existing artwork, or browser data. No build step is needed.
+
+## New in v0.23
+
+- After confirming your departure checklist in v0.22, choose **Garage → Plan travel to Sick Week** or **Event Prep → Plan event travel**. The same registered car, class, co-driver, packed competition trailer and existing career are retained. Event Travel is also available from More, even before registering.
+- All careers start with a level 1 transport rig, a pickup and open hauler. Four optional one-time upgrades: pickup/enclosed ($25,000 cumulative, 5% less simulated travel fatigue), pickup/gooseneck ($50,000, 10%), motorhome/race trailer ($150,000, 15%), toterhome/stacker ($350,000, 20%). Upgrade prices are the difference between the new and owned tier's cumulative prices. Levels 4–5 reduce fictional trip lodging costs by 50%. There are no truck parts, rig maintenance, multiple-car advantages, or direct race-car performance bonuses. The single-axle competition trailer is a separate asset and its cargo capacity is unaffected.
+- Each of the 12 race events has its first track and location identified in the fictional game calendar. Trips from Elkhart have adjustable suggested mileage; for a different home city, enter your estimated distance. No online mapping service or route data is required. The estimate is a gameplay value, not a verified route. The trip quote shows travel time, departure/arrival dates, crew fatigue, fuel, food, lodging, regular crew wages and remaining cash.
+- The recommended departure advances the game to arrive at the first track the evening before the event when possible. If the calendar is already close to the event or paused on day one, depart immediately instead; the clock does not move backwards. A late arrival is flagged, with no race penalty implemented yet. Trips that would arrive after the event ends, bypass an earlier registered event, or lack preparation or funds are blocked.
+- Review and confirm to simulate the trip. Scheduled work and weekly crew wages advance using the existing career clock. Travel expenses appear once in the finance ledger, and only the registered car and its co-driver travel. The other cars remain at home, and race-car condition, installed parts and packed supplies remain unchanged by transport. Fatigue is saved in the travel receipt for a later racing/rest module.
+- The arrival screen shows the current event, car, co-driver, transport rig, preserved cargo and expense receipt. Tap **Unload car & set up pits** to reach the tech-inspection handoff. Arrival and pit state survive autosave and import/export; at-track navigation provides event, car collection, driver, finances and settings views.
+- **Scope:** v0.23 stops at the arrival/pit screen; home garage changes and the clock are paused until the next event module. Export a backup before departure if you want to return to pre-trip preparation for testing. No return travel, road-leg breakdowns, manual driving, rig artwork or tech inspection yet. All time, cost and fatigue parameters are fictional. No real-world travel or towing advice.
+- **Next milestone:** tech inspection, followed by the first race pass and timeslip.
 
 ## New in v0.22
 
@@ -22,7 +33,7 @@ This is an update-only package. Do not delete the repository, existing artwork, 
 - The co-driver recommends supplies and spares for the registered car and event. The departure checklist covers the operational car, eligible class, active co-driver, complete workshop jobs, assigned/serviceable trailer, required gear, capacity and compatible spares. Confirm when ready; changing the relevant loadout or build requires checking readiness again.
 - One trailer can be packed for one event at a time. Switching assignments, trading in or selling the trailer, or withdrawing its registered entry unloads the cargo back into owned stock. All trailer, supply, packing and confirmation data persists in the autosave and exports.
 - Existing v0.21 careers migrate without losing funds, registrations, cars, designs or crew. Trailer purchases, capacities, cargo weights, prices and readiness thresholds are fictional game mechanics, not actual specifications or towing/tech guidance.
-- **Next milestone:** departure and travel to the first track, then tech inspection and track passes. Cargo consumption and roadside repair will come with road gameplay. The calendar continues to pause at the registered event; confirming preparation does not start travel yet.
+- Preparation is the prerequisite for event travel (added in v0.23). Cargo consumption and roadside repair will come with road gameplay.
 
 ## New in v0.21
 
@@ -104,8 +115,8 @@ No build step, installation, test scripts, ZIP files or original PNGs are needed
 
 ## Testing & scope
 
-Use the existing GitHub Pages URL or a local HTTP server (some browsers restrict canvas image access from file URLs). Autosave is stored locally in the browser; export/import JSON for backups. The version banner reads v0.22. Model and simulated UI tests pass for registration, save migration, trailer purchase/trade-in, cargo accounting, supply reuse, spare reservation and compatibility, readiness invalidation, repair, reassignment, withdrawal, and the event-day clock lock. Existing garage, market, layered paint and canvas-render regression tests pass. Live browser testing was unavailable in the build environment; physical iPhone/Safari testing remains necessary.
+Use the existing GitHub Pages URL or a local HTTP server (some browsers restrict canvas image access from file URLs). Autosave is stored locally in the browser; export/import JSON for backups. The version banner reads v0.23. Model and simulated UI tests pass for the v0.22 packed-save migration, rig upgrades and fatigue, mileage and costs, payroll, correct registered-car and cargo preservation, late arrival, receipt validation, duplicate-trip prevention, home-action locks, persisted pit setup, registration, trailer packing, and save migration. Existing garage, market, layered paint and canvas-render regression tests pass. Live browser testing was unavailable in the build environment; physical iPhone/Safari testing remains necessary.
 
-Real-time cockpit racing, starting-tree reaction and tilt steering, road events and checkpoints, trailer towing and roadside cargo consumption, opponents, points, sponsorships and results are upcoming modules, not functional yet. The reference cars, fictional budgets, prototype ratings, class estimates and brand representations are for private game development. Obtain any necessary asset/name permissions before public release.
+Real-time cockpit racing, starting-tree reaction and tilt steering, road events and checkpoints, competition-trailer road-leg towing, roadside cargo consumption, return-home travel, tech inspection, opponents, points, sponsorships and results are upcoming modules, not functional yet. The reference cars, fictional budgets, prototype ratings, class estimates and brand representations are for private game development. Obtain any necessary asset/name permissions before public release.
 
 Developer regression scripts remain outside the deployment folder. For the local sandbox, tap the version five times quickly, then use the previously supplied developer code to add funds.
