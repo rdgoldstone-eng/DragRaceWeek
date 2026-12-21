@@ -1,3 +1,8 @@
+# DragRaceWeek — v0.24
+**Racer Roster Expansion**
+
+Update-only ZIP: back up your career, merge the game and assets folders into the existing repository, then replace index.html and README.md. Keep all existing assets and browser data. Six new reference drivers, three provisional reference photos, and historical performance notes. Three illustrations pending. No AI race simulation or tech inspection yet. Existing trip state is unchanged.
+
 # DragRaceWeek — v0.23
 **Event Travel & Transport Rigs**
 
