@@ -1,3 +1,10 @@
+# DragRaceWeek — v0.25
+**Tech Inspection**
+
+Update-only ZIP. Export your career first, merge game/ and assets/ into your existing repository, then replace index.html and README.md. Keep all previous artwork and browser storage. Existing v0.23 and v0.24 saves migrate automatically.
+
+At the track, unload and set up pits if needed, then select Go to Tech Inspection. The inspection checks the existing component fit, class, crew, brakes, tires and pending jobs. Approval persists in the trip receipt without advancing time or charging a fee. Existing preparation rules already require a qualifying build, so a valid prepared arrival should pass. Dedicated safety hardware, trackside repairs, staging and actual race passes are not implemented in this release. These are fictional game checks, not real-world certification.
+
 # DragRaceWeek — v0.24
 **Racer Roster Expansion**
 
