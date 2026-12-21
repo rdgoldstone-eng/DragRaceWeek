@@ -209,3 +209,32 @@
 .entry-details .list-row:last-child{border-bottom:0}
 .entry-confirm>p{margin-bottom:12px}
 @media(max-width:750px){.entry-layout{display:block}.entry-review{position:static}.entry-car .metric strong{font-size:15px}.entry-car .metric{padding:9px 6px}.entry-calendar-details .btn{min-width:100px}.calendar-summary{gap:12px}.entry-cost strong{font-size:21px}}
+
+/* Event preparation and competition trailer loadout */
+.prep-event-info h2{font-size:19px;line-height:1.2}.prep-event-info .small{margin-top:5px}
+.prep-car-metrics{padding-top:11px;margin-top:11px;border-top:1px solid var(--line);flex-wrap:wrap;gap:8px}
+.prep-load{padding:14px 16px}.prep-load strong{font-size:20px;line-height:1.2}.prep-load strong .muted{font-size:14px;font-weight:600}
+.prep-capacity{height:10px;margin:11px 0}.prep-capacity span{height:100%}
+.prep-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:14px 0;padding:5px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.prep-tabs button{min-height:43px;min-width:0;padding:6px 3px;border-radius:7px;color:var(--muted);font-weight:750;font-size:13px;line-height:1.2}
+.prep-tabs button.active{color:var(--accent);background:#352b20;box-shadow:inset 0 0 0 1px #a86b30}
+.prep-check{display:flex;align-items:flex-start;gap:10px;padding:12px 0;border-top:1px solid var(--line)}
+.prep-check:first-child{border-top:0;padding-top:0}.prep-check .grow{min-width:0}.prep-check strong{font-size:14px}.prep-check p{overflow-wrap:anywhere;margin-top:3px}
+.prep-check-icon{width:24px;height:24px;flex:none;display:grid;place-items:center;font-weight:900;border-radius:50%;background:#392b21;color:var(--accent)}
+.prep-check-icon.passed{background:#20372d;color:var(--green)}
+.prep-check .btn{flex:none;max-width:94px;min-height:38px}
+.prep-confirm{margin-top:10px;padding-top:13px;border-top:1px solid var(--line)}.prep-confirm>.btn{margin-top:10px}
+.prep-lead{margin:0 0 11px;line-height:1.45}
+.pack-row{border-top:1px solid var(--line);padding:13px 0;min-width:0}.pack-row:first-child{border-top:0;padding-top:0}
+.pack-row h3{font-size:14px;overflow-wrap:anywhere}.pack-row .grow{min-width:0}.pack-row .pill{flex:none;font-size:11px}
+.pack-row-meta{margin:5px 0}.pack-row p{margin-top:6px}
+.pack-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}.pack-actions .btn,.trailer-listing .btn{min-height:40px}
+.trailer-listing{border-top:1px solid var(--line);padding:16px 0}.trailer-listing p{font-size:13px;margin:7px 0}
+.trailer-specs{display:flex;gap:5px;flex-wrap:wrap;margin:10px 0}
+.trailer-design-info{display:flex;align-items:center;gap:10px;padding:12px;background:#171c21;border-radius:8px;margin:13px 0;overflow-wrap:anywhere}
+.trailer-color-sample{display:inline-block;width:38px;height:38px;border:1px solid #777;border-radius:6px;flex:none}
+.trailer-design-info>div{flex:1;min-width:0}.trailer-condition-row{margin:7px 0}
+.trailer-condition-row>.btn{margin-left:auto;display:block}
+.garage-next-event .btn.block+.btn.block,.entry-next .btn.block+.btn.block{margin-top:9px}
+.event-calendar-details .btn+.btn{margin-left:6px}
+@media(max-width:365px){.prep-tabs button{font-size:11px}.prep-check{gap:7px}.prep-check .btn{max-width:78px;padding:6px}.prep-load strong{font-size:18px}.pack-row .pill{font-size:10px}}

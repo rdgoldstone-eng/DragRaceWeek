@@ -1,4 +1,4 @@
-/* DRAGRACEWEEK 0.21 — prototype catalog. Names are references; costs and performance are game values. */
+/* DRAGRACEWEEK 0.22 — prototype catalog. Names are references; costs and performance are game values. */
 (function(root){
 const slots=[
  ['engine','Engine assembly'],['adder','Power adder'],['trans','Transmission'],['tires','Race tires'],['streetTires','Street tires'],['suspension','Suspension'],['fuel','Dual fuel system'],['ecu','Engine management'],['dash','Race dash'],['rear','Rear end'],['cooling','Cooling'],['brakes','Brakes'],['oil','Engine oil'],['headers','Headers']
@@ -193,6 +193,30 @@ const racers=[
  {id:'les-smith',name:'Les Smith',cars:[{id:'drw-027-les-smith',name:'2011 Chevrolet Camaro',art:'racers-08',panel:1}]},
  {id:'will-fair',name:'Will Fair',cars:[{id:'drw-032-will-fair',name:'1956 Chevrolet Bel Air',art:'racers-08',panel:2}]}
 ];
-root.DRWData={VERSION:'0.21',racers,SCHEMA:1,slots,parts,models,facilities,equipment,crew,events,stock,streetBuild,elite,classes:['Unlimited','Ultimate Iron','Small Tire','Naturally Aspirated','Stick Shift','Street']};
+// Fictional game packages inspired by single-axle drag-and-drive trailers.
+// Capacities and weights are gameplay estimates, not real towing specifications.
+const trailers=[
+ {id:'open',name:'Open single-axle',brand:'Utility trailer',price:1200,capacity:12,weight:350,description:'Light and inexpensive. Exposed cargo.'},
+ {id:'vnose',name:'Enclosed V-nose',brand:'Discovery',price:4500,capacity:24,weight:650,description:'Covered storage and room for a race-week kit.'},
+ {id:'extended',name:'Extended enclosed',brand:'Discovery',price:8000,capacity:36,weight:900,description:'Largest competition trailer; more simulated towing weight.'}
+];
+const supplies=[
+ {id:'toolbox',name:'Roadside toolbox',category:'Tools',price:250,space:4,weight:55,essential:true,durable:true},
+ {id:'jack',name:'Jack & stands kit',category:'Tools',price:180,space:3,weight:45,essential:true,durable:true},
+ {id:'luggage',name:'Two-person luggage',category:'Personal',price:40,space:2,weight:25,essential:true,durable:true},
+ {id:'raceFuel',name:'Race fuel jug kit',category:'Fluids',price:110,space:4,weight:40},
+ {id:'fluids',name:'Oil & fluids kit',category:'Fluids',price:95,space:2,weight:20},
+ {id:'belts',name:'Belts & hoses kit',category:'Spares',price:75,space:1,weight:8},
+ {id:'plugs',name:'Spark plugs kit',category:'Spares',price:45,space:1,weight:3},
+ {id:'alternator',name:'Alternator repair kit',category:'Spares',price:180,space:2,weight:15},
+ {id:'pump',name:'Fuel pump repair kit',category:'Spares',price:145,space:1,weight:5},
+ {id:'electrical',name:'Electrical repair kit',category:'Spares',price:65,space:1,weight:5},
+ {id:'rain',name:'Weather protection kit',category:'Personal',price:40,space:1,weight:8,durable:true},
+ {id:'trailerSpare',name:'Trailer spare wheel',category:'Trailer',price:100,space:3,weight:30,durable:true},
+ {id:'tuning',name:'Tuning laptop kit',category:'Tools',price:350,space:1,weight:8,durable:true}
+];
+const trailerComponents=[['tires','Trailer tires'],['bearings','Wheel bearings'],['axle','Axle / suspension'],['lights','Wiring & lights'],['hitch','Hitch']];
+const cargoSizes={engine:[16,480],adder:[4,70],trans:[9,160],tires:[6,85],streetTires:[6,85],suspension:[4,75],fuel:[3,35],ecu:[1,8],dash:[1,8],rear:[8,145],cooling:[3,30],brakes:[3,35],oil:[2,16],headers:[3,35]};
+root.DRWData={VERSION:'0.22',racers,SCHEMA:1,slots,parts,models,facilities,equipment,crew,events,trailers,supplies,trailerComponents,cargoSizes,stock,streetBuild,elite,classes:['Unlimited','Ultimate Iron','Small Tire','Naturally Aspirated','Stick Shift','Street']};
 if(typeof module!=='undefined')module.exports=root.DRWData;
 })(typeof globalThis!=='undefined'?globalThis:window);
