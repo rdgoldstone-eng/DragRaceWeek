@@ -463,6 +463,7 @@ function upgradeSave(s){
  if(s.version==='0.20.3'){s.registrations??=[];s.version='0.21';s.notices.unshift('v0.21: Event registration is open. Select a car, class and co-driver from the calendar.');}
  if(s.version==='0.21'){s.trailer??=null;s.supplies??={};s.version='0.22';s.notices.unshift('v0.22: Competition trailers and event preparation are available. Your entries and builds are preserved.');}
  if(s.version==='0.22'){s.rigLevel??=1;s.trip??=null;s.version='0.23';s.notices.unshift('v0.23: Event travel and transport upgrades are available. Existing trailer loadout and entries preserved.');}
+ if(s.version==='0.23'){s.version='0.24';s.notices.unshift('v0.24: Six new drivers added to the reference roster.');}
  return validate(s);
 }
 function validPhoto(value){return typeof value==='string'&&value.length<=220000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(value)}

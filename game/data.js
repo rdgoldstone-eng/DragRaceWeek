@@ -162,7 +162,7 @@ const events=[
 // Real-racer reference cars; independent from dealership stock and career save state.
 const racers=[
  {id:'bryant-goldstone',name:'Bryant Goldstone',cars:[
-  {id:'drw-001-bryant-goldstone-corvette',name:'1953 Chevrolet Corvette',art:'goldstone',panel:0},
+  {id:'drw-001-bryant-goldstone-corvette',name:'1953 Chevrolet Corvette',note:'Primary event car • Unlimited',art:'goldstone',panel:0},
   {id:'drw-002-bryant-goldstone-javelin',name:'1973 AMC Javelin',art:'goldstone',panel:1},
   {id:'drw-003-bryant-goldstone-chevelle',name:'1970 Chevrolet Chevelle',art:'goldstone',panel:2}]},
  {id:'tom-bailey',name:'Tom Bailey',cars:[
@@ -191,7 +191,13 @@ const racers=[
  {id:'david-diehl',name:'David Diehl',cars:[{id:'drw-046-david-diehl',name:'2001 Ford Mustang',nickname:'Phoenix',art:'racers-07',panel:2}]},
  {id:'nick-rinehart',name:'Nick Rinehart',cars:[{id:'drw-030-nick-rinehart',name:'1967 Chevrolet Nova',art:'racers-08',panel:0}]},
  {id:'les-smith',name:'Les Smith',cars:[{id:'drw-027-les-smith',name:'2011 Chevrolet Camaro',art:'racers-08',panel:1}]},
- {id:'will-fair',name:'Will Fair',cars:[{id:'drw-032-will-fair',name:'1956 Chevrolet Bel Air',art:'racers-08',panel:2}]}
+ {id:'will-fair',name:'Will Fair',cars:[{id:'drw-032-will-fair',name:'1956 Chevrolet Bel Air',art:'racers-08',panel:2}]},
+ {"id": "sheldon-root", "name": "Sheldon Root", "cars": [{"id": "drw-v024-sheldon-root", "name": "1962 Pontiac Acadian", "note": "Pro Street \u2022 6.512 best recorded pass; 8.047 event average \u2022 Reference photo", "art": "sheldon-root", "panel": 0}]},
+ {"id": "david-armentrout", "name": "David Armentrout", "cars": [{"id": "drw-v024-david-armentrout", "name": "1967 Chevrolet Chevy II", "note": "Ultimate Iron \u2022 6.716 best recorded pass; 6.936 event average \u2022 Reference photo", "art": "david-armentrout", "panel": 0}]},
+ {"id": "doug-cook", "name": "Doug Cook", "cars": [{"id": "drw-v024-doug-cook", "name": "1972 Chevrolet Nova", "note": "Super Street \u2022 6.852 best recorded pass \u2022 Artwork pending"}]},
+ {"id": "glenn-hunter", "name": "Glenn Hunter", "cars": [{"id": "drw-v024-glenn-hunter", "name": "1956 Chevrolet Bel Air", "note": "Pro Street \u2022 6.932 best recorded pass; 6.968 event average \u2022 Reference photo", "art": "glenn-hunter", "panel": 0}]},
+ {"id": "shayne-propst", "name": "Shayne Propst", "cars": [{"id": "drw-v024-shayne-propst", "name": "1967 Chevrolet Nova", "note": "Ultimate Iron \u2022 6.961 recorded pass \u2022 Artwork pending"}]},
+ {"id": "alan-whitaker", "name": "Alan Whitaker", "cars": [{"id": "drw-v024-alan-whitaker", "name": "1972 Chevrolet Monte Carlo", "note": "Heavy Metal \u2022 6.962 best recorded pass; 7.001 event average \u2022 Artwork pending"}]}
 ];
 // Fictional game packages inspired by single-axle drag-and-drive trailers.
 // Capacities and weights are gameplay estimates, not real towing specifications.
@@ -241,6 +247,6 @@ const eventArrivals=[
 ];
 events.filter(e=>e.race).forEach((e,i)=>{const [track,location,elkhartMiles]=eventArrivals[i];Object.assign(e,{track,location,elkhartMiles})});
 const cargoSizes={engine:[16,480],adder:[4,70],trans:[9,160],tires:[6,85],streetTires:[6,85],suspension:[4,75],fuel:[3,35],ecu:[1,8],dash:[1,8],rear:[8,145],cooling:[3,30],brakes:[3,35],oil:[2,16],headers:[3,35]};
-root.DRWData={VERSION:'0.23',racers,SCHEMA:1,slots,parts,models,facilities,equipment,crew,events,rigs,trailers,supplies,trailerComponents,cargoSizes,stock,streetBuild,elite,classes:['Unlimited','Ultimate Iron','Small Tire','Naturally Aspirated','Stick Shift','Street']};
+root.DRWData={VERSION:'0.24',racers,SCHEMA:1,slots,parts,models,facilities,equipment,crew,events,rigs,trailers,supplies,trailerComponents,cargoSizes,stock,streetBuild,elite,classes:['Unlimited','Ultimate Iron','Small Tire','Naturally Aspirated','Stick Shift','Street']};
 if(typeof module!=='undefined')module.exports=root.DRWData;
 })(typeof globalThis!=='undefined'?globalThis:window);

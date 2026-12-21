@@ -266,3 +266,7 @@
 .arrival-card .vehicle-art{max-width:540px;margin:0 auto 12px;aspect-ratio:1}
 .arrival-metrics{margin-top:12px}.arrival-card>.notice{margin:10px 0}.arrival-card>.btn{margin-top:12px}
 @media(max-width:365px){.travel-timeline strong{font-size:12px}.travel-metrics .metric strong,.arrival-metrics .metric strong{font-size:15px}.travel-balance strong{font-size:18px}}
+
+.vehicle-art.sheldon-root-art{background-image:url('../assets/cars/sheldon-root.webp');background-size:contain;background-repeat:no-repeat;aspect-ratio:1}
+.vehicle-art.david-armentrout-art{background-image:url('../assets/cars/david-armentrout.webp');background-size:contain;background-repeat:no-repeat;aspect-ratio:1}
+.vehicle-art.glenn-hunter-art{background-image:url('../assets/cars/glenn-hunter.webp');background-size:contain;background-repeat:no-repeat;aspect-ratio:1}
