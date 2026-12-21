@@ -1,4 +1,4 @@
-/* DragRaceWeek v0.30 — original dependency-free quarter-mile simulation and canvas cockpit. */
+/* DragRaceWeek v0.31 — original dependency-free quarter-mile simulation and canvas cockpit. */
 (function(root){
 'use strict';
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)), MPH=3600/5280, DIST=1320, K=2.45;
@@ -84,8 +84,8 @@ function open(opts){
  let phase='burnout',burnout=createBurnout(),burnGas=false,brake=false,shutdown=null,timedSlip=null,treeStart=0,greenAt=0,greenShown=false,launchAt=0,run=null,gas=false,left=false,right=false,keyGas=false,keys={left:false,right:false},tilt=0,mode='Touch',neutral=null,tiltSeen=false,done=false,raf=0,last=performance.now(),lastSize='',listeners=[],lastStatus='',lastLights='',oldOverflow=document.body.style.overflow;
  const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const el=document.createElement('section');el.className='drw-race-overlay';el.setAttribute('aria-label','Drag race cockpit');
- el.innerHTML='<header class="race-top"><div><strong>'+esc(profile.track)+'</strong><small>'+esc(profile.carName)+' · '+esc(profile.tune)+' · ¼ mile</small></div><button type="button" id="r27-exit" class="race-mini">Exit</button></header>'+
- '<div class="race-scene"><canvas id="r27-canvas" aria-label="Animated first-person dragstrip"></canvas><div class="race-scene-top"><div class="race-lane-info"><small>OTHER LANE</small><b>'+esc(profile.opponent.name)+'</b><small>'+esc(profile.opponent.carName||'Vehicle not recorded')+'</small></div><div class="race-track-info"><small>TRACK PREP</small><b>'+profile.prep+'%</b></div></div>'+
+ el.innerHTML='<header class="race-top"><div><strong>'+esc(profile.track)+'</strong><small>'+esc(profile.event?profile.event+' · '+profile.carName:profile.carName)+' · '+esc(profile.tune)+' · ¼ mile</small></div><button type="button" id="r27-exit" class="race-mini">Exit</button></header>'+
+ '<div class="race-scene"><canvas id="r27-canvas" aria-label="Animated first-person dragstrip"></canvas><div class="race-scene-top"><div class="race-lane-info"><small>OTHER LANE</small><b>'+esc(profile.opponent.name)+'</b><small>'+esc(profile.opponent.carName||'Vehicle not recorded')+'</small></div><div class="race-track-info"><small>TRACK PREP</small><b>'+profile.prep+'%</b>'+(profile.weather?'<small>'+esc(profile.weather)+' · '+profile.temperature+'°F</small>':'')+'</div></div>'+
  '<div class="r27-tree" id="r27-tree" aria-label="Sportsman starting tree"><div class="r27-tree-cap">PRE-STAGE</div><div class="r27-light-row"><i data-light="pre"></i><i data-light="pre"></i></div><div class="r27-tree-cap">STAGE</div><div class="r27-light-row"><i data-light="stage"></i><i data-light="stage"></i></div><div class="r27-tree-bulbs"><i data-light="a1"></i><i data-light="a2"></i><i data-light="a3"></i><i data-light="green"></i><i data-light="red"></i></div></div>'+
  '<div class="race-status" id="r27-status" aria-live="polite">Pull into the burnout box</div><div class="r27-center-guide" id="r27-guide"><span></span><i></i><span></span></div></div>'+
  '<div class="race-digital"><div><small>SPEED</small><strong id="r27-speed">0</strong><small>MPH</small></div><div><small>ET</small><strong id="r27-et">0.000</strong><small>SEC</small></div><div><small>DISTANCE</small><strong id="r27-distance">0</strong><small>FT / 1320</small></div><div><small>RT</small><strong id="r27-rt">—</strong><small>SEC</small></div></div>'+
@@ -174,10 +174,18 @@ function draw(c,w,h,run,phase,now,greenAt,p,burnout,shutdown){
  const project=(x,z)=>({x:cx+(x-lat)*focal/(z+near),y:horizon+eye*focal/(z+near),s:focal/(z+near)});
  const poly=(pts,color)=>{c.beginPath();pts.forEach((a,i)=>i?c.lineTo(a.x,a.y):c.moveTo(a.x,a.y));c.closePath();c.fillStyle=color;c.fill()};
  const quad=(x1,x2,z1,z2,col)=>poly([project(x1,z1),project(x2,z1),project(x2,z2),project(x1,z2)],col);
- let sky=c.createLinearGradient(0,0,0,horizon);sky.addColorStop(0,'#4a7798');sky.addColorStop(.65,'#b6d3df');sky.addColorStop(1,'#dce2de');c.fillStyle=sky;c.fillRect(0,0,w,h);
- // Far trees and grassy infield.
- c.fillStyle='#536b54';c.fillRect(0,horizon-12,w,20);for(let i=0;i<39;i++){let px=i*w/38,hh=7+8*Math.sin(i*2.31)**2;c.beginPath();c.ellipse(px,horizon-9,12,hh,0,0,Math.PI*2);c.fill();}
- c.fillStyle='#55604d';c.fillRect(0,horizon,w,h-horizon);
+ const scene=p.scenery||'woods',regional=p.theme==='regional',tour=p.theme==='tour',cloudy=p.weather==='Overcast'||p.weather==='Dry after morning rain';
+ const ground={palms:['#5b7755','#63785b'],woods:['#526f54','#56674e'],plains:['#9c9c6b','#85885c'],mountains:['#7b8966','#6d805c'],desert:['#aa875e','#a18c68']}[scene]||['#536b54','#55604d'];
+ let sky=c.createLinearGradient(0,0,0,horizon);sky.addColorStop(0,cloudy?'#788b9a':scene==='desert'?'#5287a9':'#4a7798');sky.addColorStop(.65,cloudy?'#b2bcc3':'#b6d3df');sky.addColorStop(1,'#dce2de');c.fillStyle=sky;c.fillRect(0,0,w,h);
+ if(cloudy||p.weather==='Partly cloudy'){for(let i=0;i<6;i++){let x=w*(i*.21-.08),y=horizon*(.25+(i%3)*.14);c.fillStyle=cloudy?'rgba(225,230,231,.4)':'rgba(250,250,244,.58)';c.beginPath();c.ellipse(x,y,w*.17,horizon*.1,0,0,Math.PI*2);c.fill();}}
+ if(scene==='mountains'){
+  for(let layer=0;layer<2;layer++){const pts=[{x:0,y:horizon}];for(let i=0;i<=12;i++)pts.push({x:i*w/12,y:horizon-(.08+.19*Math.abs(Math.sin(i*1.83+layer)))*h-(1-layer)*h*.06});pts.push({x:w,y:horizon});poly(pts,layer?'#717f74':'#91a2a9');}
+ }
+ c.fillStyle=ground[0];c.fillRect(0,horizon-5,w,12);
+ if(scene==='palms'){for(let i=0;i<12;i++){const x=w*i/11,y=horizon-11-(i%3)*8;c.strokeStyle='#68644c';c.lineWidth=2;c.beginPath();c.moveTo(x,horizon);c.lineTo(x+3,y);c.stroke();c.fillStyle='#48694c';for(let j=0;j<5;j++){c.beginPath();c.ellipse(x+3+Math.cos(j*1.26)*6,y+Math.sin(j*1.26)*3,8,2.3,j*1.26,0,Math.PI*2);c.fill();}}}
+ else if(scene==='woods'){c.fillStyle=ground[0];for(let i=0;i<39;i++){let px=i*w/38,hh=7+8*Math.sin(i*2.31)**2;c.beginPath();c.ellipse(px,horizon-9,12,hh,0,0,Math.PI*2);c.fill();}}
+ else {c.fillStyle=ground[0];for(let i=0;i<17;i++){c.beginPath();c.ellipse(i*w/16,horizon-3,9,2+3*Math.sin(i*2.3)**2,0,0,Math.PI*2);c.fill();}}
+ c.fillStyle=ground[1];c.fillRect(0,horizon,w,h-horizon);
  const asphalt=c.createLinearGradient(0,horizon,0,h);asphalt.addColorStop(0,'#65696b');asphalt.addColorStop(.25,'#3c4041');asphalt.addColorStop(1,'#353739');quad(-8,24,0,1800,asphalt);
  quad(-7.7,7.0,0,1800,'rgba(110,111,110,.07)');quad(7.6,22.8,0,1800,'rgba(0,0,0,.05)');
  // Rubbered grooves and narrow lane boundary.
@@ -191,11 +199,17 @@ function draw(c,w,h,run,phase,now,greenAt,p,burnout,shutdown){
    const p0=project(x,z),p1=project(x,z+52);
    poly([{x:p0.x,y:p0.y},{x:p1.x,y:p1.y},{x:p1.x,y:p1.y-2.6*p1.s},{x:p0.x,y:p0.y-2.6*p0.s}],(Math.floor(d/55)%2?'#d6d1c9':'#bdbcb7'));
    c.strokeStyle='#60676b';c.lineWidth=Math.max(.4,p0.s*.07);c.beginPath();c.moveTo(p0.x,p0.y);c.lineTo(p0.x,p0.y-2.6*p0.s);c.stroke();
-   if(Math.round(d/55)%3===0){const lx=x+(x<0?-4:4);const a=project(lx,z);c.strokeStyle='#555e62';c.lineWidth=Math.max(1,a.s*.11);c.beginPath();c.moveTo(a.x,a.y);c.lineTo(a.x,a.y-24*a.s);c.lineTo(a.x+(x<0?1:-1)*4*a.s,a.y-24*a.s);c.stroke();c.fillStyle='#eff6f0';c.fillRect(a.x+(x<0?1:-1)*4*a.s-2,a.y-24*a.s,4,3);}
+   if(Math.round(d/55)%(regional?6:tour?4:3)===0){const lx=x+(x<0?-4:4);const a=project(lx,z);c.strokeStyle='#555e62';c.lineWidth=Math.max(1,a.s*.11);c.beginPath();c.moveTo(a.x,a.y);c.lineTo(a.x,a.y-24*a.s);c.lineTo(a.x+(x<0?1:-1)*4*a.s,a.y-24*a.s);c.stroke();c.fillStyle='#eff6f0';c.fillRect(a.x+(x<0?1:-1)*4*a.s-2,a.y-24*a.s,4,3);}
   }
  }
- // Grandstand silhouettes with rows, fixed to the first 450 ft.
- for(let d=440;d>=0;d-=25){const z=d-distance;if(z<12||z>700)continue;for(let tier=0;tier<5;tier++){const a=project(-14-tier*2,z),b=project(-14-tier*2,z+24);const rise=(3+tier*1.5);poly([{x:a.x,y:a.y-rise*a.s},{x:b.x,y:b.y-rise*b.s},{x:b.x,y:b.y-(rise+1)*b.s},{x:a.x,y:a.y-(rise+1)*a.s}],tier%2?'#849095':'#a4acaf');}}
+ // Regional meets have small bleachers, tours medium grandstands and majors large facilities.
+ const standLength=regional?125:tour?300:440,tiers=regional?2:tour?3:5;
+ for(let d=standLength;d>=0;d-=25){const z=d-distance;if(z<12||z>700)continue;for(let tier=0;tier<tiers;tier++){const a=project(-14-tier*2,z),b=project(-14-tier*2,z+24);const rise=(3+tier*1.5);poly([{x:a.x,y:a.y-rise*a.s},{x:b.x,y:b.y-rise*b.s},{x:b.x,y:b.y-(rise+1)*b.s},{x:a.x,y:a.y-(rise+1)*a.s}],tier%2?'#849095':'#a4acaf');}}
+ if(p.event){
+  // Trailer silhouettes in the infield rather than large spectator facilities on smaller weekends.
+  for(let j=0;j<(regional?3:tour?5:8);j++){const z=35+j*48-distance;if(z<14)continue;const a=project(34,z),b=project(34,z+23);poly([{x:a.x,y:a.y},{x:b.x,y:b.y},{x:b.x,y:b.y-6*b.s},{x:a.x,y:a.y-6*a.s}],j%2?'#b4b5ac':'#e0ded5');}
+  const z=95-distance;if(z>10&&z<200){const a=project(-10.5,z),b=project(-10.5,z+22);const hh=4;poly([{x:a.x,y:a.y-3*a.s},{x:b.x,y:b.y-3*b.s},{x:b.x,y:b.y-(3+hh)*b.s},{x:a.x,y:a.y-(3+hh)*a.s}],regional?'#b69350':tour?'#437b87':'#be6e37');c.fillStyle='#fff5e8';c.font='bold '+clamp(a.s*1.1,5,16)+'px system-ui';c.textAlign='center';c.fillText(p.event,(a.x+b.x)/2,(a.y+b.y)/2-4.2*b.s,Math.max(10,Math.abs(a.x-b.x)+8));}
+ }
  // Every marker is at a real simulated distance.
  for(const [label,d] of [['START',0],['60',60],['330',330],['1/8',660],['1000',1000],['FINISH',1320]]){
   const z=d-distance;if(z<-1)continue;quad(-7,23,Math.max(0,z),Math.max(0,z)+1,d===1320?'#f4e4b9':'#b6b6a8');

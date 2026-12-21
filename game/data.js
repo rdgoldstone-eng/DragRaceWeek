@@ -1,4 +1,4 @@
-/* DRAGRACEWEEK 0.22 — prototype catalog. Names are references; costs and performance are game values. */
+/* DRAGRACEWEEK 0.31 — prototype catalog. Names are references; costs and performance are game values. */
 (function(root){
 const slots=[
  ['engine','Engine assembly'],['adder','Power adder'],['trans','Transmission'],['tires','Race tires'],['streetTires','Street tires'],['suspension','Suspension'],['fuel','Dual fuel system'],['ecu','Engine management'],['dash','Race dash'],['rear','Rear end'],['cooling','Cooling'],['brakes','Brakes'],['oil','Engine oil'],['headers','Headers']
@@ -159,6 +159,31 @@ const events=[
  ['Race Week 2.0',10,23,29,'SRCA → Thunder Valley → Tulsa → Mo-Kan → SRCA'],
  ['PRI / World Championship Awards',12,10,12,'Indianapolis']
 ].map(([name,month,start,end,route],i)=>({id:'event-'+i,name,month,start,end,route,race:i!==12,entryFee:i===12?0:end-start+1>=6?450:250}));
+// v0.31: game-specific event identities, not official event routes, schedules or payouts.
+// Distances describe competition street legs only; the existing event dates and tracks remain intact.
+const identities=[
+ ['major','Florida winter','palms','#f5a53c',450,32,[145,265,115,120],82,94,72,'08:00–17:00'],
+ ['regional','Carolina foothills','woods','#8dc48b',250,16,[65,80],73,86,67,'10:00–15:00'],
+ ['regional','Oklahoma spring','plains','#e5b45c',225,16,[125,135],72,86,74,'10:00–15:00'],
+ ['regional','Indiana backroads','woods','#8cb5db',250,17,[95,80,75],74,88,71,'09:00–15:00'],
+ ['tour','High Plains endurance','mountains','#dfa16a',350,25,[205,255,105,285],76,90,82,'09:00–16:00'],
+ ['major','Midwest summer','woods','#ef9f46',450,32,[130,125,180,130],83,95,84,'08:00–17:00'],
+ ['tour','Montana big sky','mountains','#7fbdcf',350,24,[145,170,110,165,210],75,90,79,'09:00–16:00'],
+ ['tour','Canadian prairie','plains','#c1a0db',350,24,[155,195,240,145,210],76,90,71,'09:00–16:00'],
+ ['tour','Great Lakes getaway','woods','#6bb9d9',350,25,[115,160,105,145],77,91,77,'09:00–16:00'],
+ ['major','National championship','woods','#e37759',500,32,[175,215,140,195],85,97,76,'08:00–17:00'],
+ ['tour','Route 66 endurance','desert','#d9a173',375,26,[235,210,100,210,235],75,89,79,'09:00–16:00'],
+ ['tour','Heartland endurance','plains','#93b9a2',350,25,[215,125,120,235],76,91,68,'09:00–16:00']
+];
+const eventTiers={
+ regional:{label:'Regional meet',classPrizes:[750,350,150],overallPrize:2000,dailyPoints:3,completionPoints:5,podiumPoints:[5,3,2]},
+ tour:{label:'Endurance tour',classPrizes:[1250,650,300],overallPrize:3500,dailyPoints:4,completionPoints:8,podiumPoints:[6,4,2]},
+ major:{label:'Premier event',classPrizes:[2000,1000,500],overallPrize:5000,dailyPoints:5,completionPoints:10,podiumPoints:[8,5,3]}
+};
+events.filter(e=>e.race).forEach((e,i)=>{
+ const [tier,region,scenery,accent,entryFee,fieldSize,legs,prepMin,prepMax,temp,session]=identities[i];
+ Object.assign(e,{entryFee,identity:{tier,region,scenery,accent,fieldSize,legs,prepMin,prepMax,temp,session,...eventTiers[tier]}});
+});
 // Real-racer reference cars; independent from dealership stock and career save state.
 const racers=[
  {id:'bryant-goldstone',name:'Bryant Goldstone',cars:[
@@ -247,6 +272,6 @@ const eventArrivals=[
 ];
 events.filter(e=>e.race).forEach((e,i)=>{const [track,location,elkhartMiles]=eventArrivals[i];Object.assign(e,{track,location,elkhartMiles})});
 const cargoSizes={engine:[16,480],adder:[4,70],trans:[9,160],tires:[6,85],streetTires:[6,85],suspension:[4,75],fuel:[3,35],ecu:[1,8],dash:[1,8],rear:[8,145],cooling:[3,30],brakes:[3,35],oil:[2,16],headers:[3,35]};
-root.DRWData={VERSION:'0.30',racers,SCHEMA:1,slots,parts,models,facilities,equipment,crew,events,rigs,trailers,supplies,trailerComponents,cargoSizes,stock,streetBuild,elite,classes:['Unlimited','Ultimate Iron','Small Tire','Naturally Aspirated','Stick Shift','Street']};
+root.DRWData={VERSION:'0.31',racers,SCHEMA:1,slots,parts,models,facilities,equipment,crew,events,rigs,trailers,supplies,trailerComponents,cargoSizes,stock,streetBuild,elite,classes:['Unlimited','Ultimate Iron','Small Tire','Naturally Aspirated','Stick Shift','Street']};
 if(typeof module!=='undefined')module.exports=root.DRWData;
 })(typeof globalThis!=='undefined'?globalThis:window);
