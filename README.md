@@ -1,3 +1,25 @@
+# DragRaceWeek — v0.30
+**Reliability, DNF & Competitor Results**
+
+## Install
+Export your career from **Save & Settings** first. Merge the five included game files into the existing **game/** folder, then replace root **index.html** and **README.md**. Keep **paint.js** and every existing artwork asset. Wait for GitHub Pages to deploy. The banner should read **v0.30**. Existing v0.29 results, payouts, and accepted slips are retained unchanged; no historical breakdowns are added retrospectively.
+
+## Mechanical endurance
+- Every recorded pass and street segment wears relevant components. Aggressive tuning, long burnouts, weak parts and lower reliability increase risk or wear; conservative tuning is easier on the car. Low, Normal and High failure settings influence probability. Loss of condition carries home with the car.
+- A mechanical breakdown can terminate a pass before the finish. A severe high-speed lane departure can wreck the car, invalidating the pass and ending the event. Lower-speed lane violations remain invalid passes. Street breakdowns occur at simulated segment stops. The condition panel identifies damaged components and blocks continued racing or driving until the car is ready.
+- Use **Condition & trackside service** to inspect parts, use packed compatible repair kits (oil/cooling fluids, fuel pump, electrical) or install compatible packed spare assemblies. Kits are consumed, installed spare parts leave the trailer, and removed valuable parts return to inventory. Co-driver mechanical skill decreases repair time. Repair time is logged; strict event deadlines, recovery physics, crash visuals and trackside vendor shopping are future refinements.
+- If you cannot repair the car, **Retire from event (DNF)**. A wreck automatically records retirement. Preserve already submitted ETs and earned tech/daily points; no class prizes or completion points for a DNF. Simulate the remaining AI days for final standings, then finalize, load the transport and return home for repair. Roadside recovery is abstracted to the last track. Eligible completed leg mileage remains credited.
+
+## Competitors
+- Actual roster model names and known nicknames are shown (older archive entries without a known car remain explicitly unidentified; fictional local class competitors have specified cars).
+- Rivals run stable, seed-based fictional performances within the event. Breakdowns, street breakdowns and wrecks can retire them permanently. As a prototype, AI attrition uses a per-day risk that increases over the week; it is not yet the individual AI parts/repair simulation. Incomplete and DNF drivers cannot rank among finishers.
+- Tap a driver in the daily, running-week or final standings to see their car, Day 1 through the last scheduled track, accepted ET, RT and simulated MPH. Retired racers and missing post-retirement times are red. Older ETs remain intact; older missing MPH is shown as unavailable. No invented real-world standings are implied.
+
+## Tested
+Verified wear, forced pass failure, packed transmission replacement, high-speed lane wreck, road retirement, partial points, return home with damage, persistent AI retirement, all five race days, clickable results, legacy archive migration and registration/preparation/transport regression tests. In a Normal five-day simulation, 13 of 32 AI drivers retired; this is a sample, not a fixed quota. Real iPhone/Safari playtesting is still necessary to balance rates and touch behavior.
+
+---
+
 # DragRaceWeek — v0.29
 **Event Completion & Return Home**
 
@@ -183,7 +205,7 @@ No build step, installation, test scripts, ZIP files or original PNGs are needed
 
 ## Testing & scope
 
-Use the existing GitHub Pages URL or a local HTTP server (some browsers restrict canvas image access from file URLs). Autosave is stored locally in the browser; export/import JSON for backups. The version banner reads v0.29. Model and simulated UI tests pass for the v0.22 packed-save migration, rig upgrades and fatigue, mileage and costs, payroll, correct registered-car and cargo preservation, late arrival, receipt validation, duplicate-trip prevention, home-action locks, persisted pit setup, registration, trailer packing, and save migration. Existing garage, market, layered paint and canvas-render regression tests pass. v0.28 regression tests pass for trackside tuning, save migration, burnout, staging, manual chute deployment and braking in the canvas harness, slip preservation, street progression and five-day event completion. Physical iPhone/Safari testing remains necessary.
+Use the existing GitHub Pages URL or a local HTTP server (some browsers restrict canvas image access from file URLs). Autosave is stored locally in the browser; export/import JSON for backups. The version banner reads v0.30. Model and simulated UI tests pass for the v0.22 packed-save migration, rig upgrades and fatigue, mileage and costs, payroll, correct registered-car and cargo preservation, late arrival, receipt validation, duplicate-trip prevention, home-action locks, persisted pit setup, registration, trailer packing, and save migration. Existing garage, market, layered paint and canvas-render regression tests pass. v0.28 regression tests pass for trackside tuning, save migration, burnout, staging, manual chute deployment and braking in the canvas harness, slip preservation, street progression and five-day event completion. Physical iPhone/Safari testing remains necessary.
 
 Cockpit racing, tree reaction, steering, initial tech, provisional AI rivals and checkpoint street legs are implemented. Final event results, player championship points, archives and return-home travel are implemented as of v0.29. Detailed road breakdowns, roadside cargo consumption, full rival seasons, skill progression, PRI awards and sponsorships are future modules. The reference cars, fictional budgets, prototype ratings, class estimates and brand representations are for private game development. Obtain any necessary asset/name permissions before public release.
 
