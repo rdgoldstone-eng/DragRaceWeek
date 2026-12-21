@@ -1,0 +1,176 @@
+/* DragRaceWeek v0.27 — original dependency-free quarter-mile simulation and canvas cockpit. */
+(function(root){
+'use strict';
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)), MPH=3600/5280, DIST=1320, K=2.45;
+const checkpoints=[['sixty',60],['threeThirty',330],['eighth',660],['thousand',1000],['et',1320]];
+function curve(et){const rate=K/et,vmax=DIST/(et-(1-Math.exp(-K))/rate);return {rate,vmax}}
+function referenceDistance(time,et){const {rate,vmax}=curve(et);const t=Math.max(0,time);return vmax*(t-(1-Math.exp(-rate*t))/rate);}
+function create(profile,rt=0){
+ const et=clamp(profile.et,5.0,30),{rate,vmax}=curve(et);
+ return {profile:{...profile,et},rt,rate,vmax,time:0,distance:0,speed:0,x:0,sideSpeed:0,spin:0,throttle:0,steer:0,peakSpeed:0,done:false,reason:null,splits:{sixty:null,threeThirty:null,eighth:null,eighthMph:null,thousand:null,et:null,mph:null}};
+}
+function step(r,dt,pedal,steering,assisted=false){
+ if(r.done)return r;
+ dt=clamp(Number(dt)||0,0,.12);const p=r.profile;
+ const throttle=clamp(Number(pedal)||0,0,1);
+ // Actual lateral position persists; steering corrects lateral movement rather than penalizing input.
+ const cmd=assisted?clamp(-r.x*.52-r.sideSpeed*.23,-1,1):clamp(Number(steering)||0,-1,1);
+ let remaining=dt;
+ while(remaining>1e-8&&!r.done){
+  const h=Math.min(.012,remaining);remaining-=h;
+  const oldT=r.time,oldD=r.distance,oldV=r.speed;
+  const risk=clamp((p.hp/Math.max(1000,p.weight)-.25)*.44+(100-p.traction)/200+(100-p.prep)/260+(p.tune==='Aggressive'?.10:p.tune==='Conservative'?-.04:0)-(p.tuner??0)*.045,.03,.65);
+  // Launch traction depends on the installed tire/suspension, tune and simulated track prep.
+  const spin=clamp((throttle-(1.12-risk))/.46,0,1)*clamp(1-r.speed/(r.vmax*.46),0,1);
+  r.spin+=(spin-r.spin)*Math.min(1,h*10);
+  const grip=1-r.spin*.43;
+  const accel=throttle*(r.vmax-r.speed)*r.rate*grip-(1-throttle)*(3.5+r.speed*.018);
+  r.speed=Math.max(0,r.speed+accel*h);r.peakSpeed=Math.max(r.peakSpeed,r.speed);
+  const speedRatio=clamp(r.speed/r.vmax,0,1);
+  const wander=(Math.sin(oldT*2.45+(p.driftPhase??0))*.55+Math.sin(oldT*.85+1.4)*.46+(p.driftBias??.16))*(.5+speedRatio*1.85+r.spin*2.8)*(1.15-(p.control??30)/220);
+  const desired=cmd*(3.2+speedRatio*8)+wander;
+  r.sideSpeed+=(desired-r.sideSpeed)*Math.min(1,h*(3.2+(p.suspension??75)*.013));
+  r.x+=r.sideSpeed*h*clamp(r.speed/25,0,1);r.time+=h;
+  r.distance+=(oldV+r.speed)*.5*h;
+  r.throttle=throttle;r.steer=cmd;
+  for(const [key,mark] of checkpoints){
+   if(r.splits[key]===null&&oldD<mark&&r.distance>=mark){
+    const f=(mark-oldD)/(r.distance-oldD),t=oldT+h*f,v=oldV+(r.speed-oldV)*f;
+    r.splits[key]=t;
+    if(key==='eighth')r.splits.eighthMph=v*MPH;
+    if(key==='et'){r.splits.mph=v*MPH;r.distance=DIST;r.time=t;r.speed=v;r.done=true;r.reason=r.rt<0?'Red light':'Complete';}
+   }
+  }
+  if(!r.done&&Math.abs(r.x)>5.65){r.done=true;r.reason='Lane violation';}
+  if(!r.done&&r.time>=45){r.done=true;r.reason='Time limit';}
+ }
+ return r;
+}
+function result(r){const round=(n,d=3)=>n===null?null:Number(n.toFixed(d));return {rt:round(r.rt),sixty:round(r.splits.sixty),threeThirty:round(r.splits.threeThirty),eighth:round(r.splits.eighth),eighthMph:round(r.splits.eighthMph,2),thousand:round(r.splits.thousand),et:round(r.splits.et),mph:round(r.splits.mph,2),valid:r.reason==='Complete'&&r.rt>=0,reason:r.reason||'Aborted',distance:r.splits.et===null?Math.min(1319.9,round(r.distance,1)):1320};}
+const API={create,step,result,referenceDistance,MPH};
+
+function open(opts){
+ const {profile,onResult,onCancel}=opts;
+ let phase='burnout',burnUntil=0,treeStart=0,greenAt=0,greenShown=false,launchAt=0,run=null,gas=false,left=false,right=false,keyGas=false,keys={left:false,right:false},tilt=0,mode='Touch',neutral=null,tiltSeen=false,done=false,raf=0,last=performance.now(),lastSize='',listeners=[],lastStatus='',lastLights='',oldOverflow=document.body.style.overflow;
+ const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const el=document.createElement('section');el.className='drw-race-overlay';el.setAttribute('aria-label','Drag race cockpit');
+ el.innerHTML='<header class="race-top"><div><strong>'+esc(profile.track)+'</strong><small>'+esc(profile.carName)+' · ¼ mile</small></div><button type="button" id="r27-exit" class="race-mini">Exit</button></header>'+
+ '<div class="race-scene"><canvas id="r27-canvas" aria-label="Animated first-person dragstrip"></canvas><div class="race-scene-top"><div class="race-lane-info"><small>OTHER LANE</small><b>'+esc(profile.opponent.name)+'</b><small>'+esc(profile.opponent.carName||'Race car')+'</small></div><div class="race-track-info"><small>TRACK PREP</small><b>'+profile.prep+'%</b></div></div>'+
+ '<div class="r27-tree" id="r27-tree" aria-label="Sportsman starting tree"><div class="r27-tree-cap">PRE-STAGE</div><div class="r27-light-row"><i data-light="pre"></i><i data-light="pre"></i></div><div class="r27-tree-cap">STAGE</div><div class="r27-light-row"><i data-light="stage"></i><i data-light="stage"></i></div><div class="r27-tree-bulbs"><i data-light="a1"></i><i data-light="a2"></i><i data-light="a3"></i><i data-light="green"></i><i data-light="red"></i></div></div>'+
+ '<div class="race-status" id="r27-status" aria-live="polite">Pull into the burnout box</div><div class="r27-center-guide" id="r27-guide"><span></span><i></i><span></span></div></div>'+
+ '<div class="race-digital"><div><small>SPEED</small><strong id="r27-speed">0</strong><small>MPH</small></div><div><small>ET</small><strong id="r27-et">0.000</strong><small>SEC</small></div><div><small>DISTANCE</small><strong id="r27-distance">0</strong><small>FT / 1320</small></div><div><small>RT</small><strong id="r27-rt">—</strong><small>SEC</small></div></div>'+
+ '<div class="r27-rpm"><i id="r27-rpm"></i></div><div class="r27-telemetry"><span id="r27-grip">Grip ready</span><span id="r27-lane">Lane center</span><span id="r27-gear">N</span></div>'+
+ '<div class="race-controls-new"><div class="race-setup-controls" id="r27-setup"><div class="race-mode-row"><button class="race-mini" id="r27-touch">Touch</button><button class="race-mini" id="r27-tilt">Enable tilt</button><button class="race-mini" id="r27-assist">Assist</button></div><small id="r27-mode-note">Touch: hold a steering arrow while accelerating.</small><button class="race-primary" id="r27-step">Burnout</button></div>'+
+ '<div id="r27-drive" hidden><div class="race-drive-buttons"><button type="button" class="race-steer-button" id="r27-left" aria-label="Steer left">◀</button><button type="button" class="race-gas-button" id="r27-gas">HOLD GAS<small>Release to lift</small></button><button type="button" class="race-steer-button" id="r27-right" aria-label="Steer right">▶</button></div><small class="race-control-hint" id="r27-drive-hint">Hold gas on green. Use the steering arrows to stay in your lane.</small></div></div>';
+ document.body.appendChild(el);document.body.style.overflow='hidden';
+ const get=id=>el.querySelector('#r27-'+id),canvas=get('canvas'),ctx=canvas.getContext('2d');
+ function listen(target,type,fn,options){target.addEventListener(type,fn,options);listeners.push(()=>target.removeEventListener(type,fn,options));}
+ function close(){if(done)return;done=true;cancelAnimationFrame(raf);listeners.forEach(f=>f());el.remove();document.body.style.overflow=oldOverflow;}
+ function abort(){if(phase==='run'||phase==='tree'){if(!window.confirm('Abandon this pass and return to the pits?'))return;}close();onCancel?.();}
+ get('exit').onclick=abort;
+ function selectMode(next){
+  mode=next;neutral=null;tilt=0;get('touch').classList.toggle('selected',mode==='Touch');get('tilt').classList.toggle('selected',mode==='Tilt');get('assist').classList.toggle('selected',mode==='Assisted');
+  get('mode-note').textContent=mode==='Tilt'?'Hold your phone level; tilt left or right. Touch arrows remain available.':mode==='Assisted'?'Automatic lane correction. You still launch and control throttle.':'Touch: hold a steering arrow while accelerating.';
+  get('drive-hint').textContent=mode==='Tilt'?'Hold gas, tilt to correct. Touch arrows also work.':mode==='Assisted'?'Hold gas on green. Assisted steering keeps the car centered.':'Hold gas on green. Use the steering arrows to stay in your lane.';
+ }
+ selectMode(profile.steering==='Assisted'?'Assisted':'Touch');
+ get('touch').onclick=()=>selectMode('Touch');get('assist').onclick=()=>selectMode('Assisted');
+ get('tilt').onclick=async()=>{try{if(!window.DeviceOrientationEvent)throw Error();if(typeof window.DeviceOrientationEvent.requestPermission==='function'&&await window.DeviceOrientationEvent.requestPermission()!=='granted')throw Error();selectMode('Tilt');tiltSeen=false;get('mode-note').textContent='Waiting for phone motion. Hold level; if no motion, use touch.';}catch(e){selectMode('Touch');get('mode-note').textContent='Tilt unavailable or permission denied. Use touch arrows.';}};
+ listen(window,'deviceorientation',e=>{if(mode!=='Tilt'||!Number.isFinite(e.gamma))return;const a=e.gamma;if(neutral===null)neutral=a;tilt=clamp((a-neutral)/25,-1,1);if(!tiltSeen){tiltSeen=true;get('mode-note').textContent='Tilt calibrated. Hold your phone at this angle to drive straight.';}});
+ let activeLights={};
+ function lights(set){const key=Object.keys(set).filter(k=>set[k]).join(',');if(key===lastLights)return;lastLights=key;activeLights=set;el.querySelectorAll('[data-light]').forEach(n=>n.classList.toggle('lit',!!set[n.dataset.light]));}
+ function status(t){if(lastStatus!==t){lastStatus=t;get('status').textContent=t;}}
+ let pedalPress=()=>{gas=true;if(phase==='tree'){launchAt=performance.now();const rt=greenShown?(launchAt-greenAt)/1000:-Math.max(.001,(greenAt-launchAt)/1000);run=create(profile,clamp(rt,-10,60));phase='run';}};
+ const hold=(id,on,off)=>{const b=get(id);listen(b,'pointerdown',e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch{}on();b.classList.add('held');});for(const type of ['pointerup','pointercancel','lostpointercapture'])listen(b,type,()=>{off();b.classList.remove('held');});};
+ hold('gas',pedalPress,()=>gas=false);hold('left',()=>left=true,()=>left=false);hold('right',()=>right=true,()=>right=false);
+ listen(window,'keydown',e=>{if(e.code==='Space'&&(phase==='tree'||phase==='run')){e.preventDefault();if(!e.repeat){keyGas=true;pedalPress();}}else if(e.code==='ArrowLeft'){e.preventDefault();keys.left=true;}else if(e.code==='ArrowRight'){e.preventDefault();keys.right=true;}});
+ listen(window,'keyup',e=>{if(e.code==='Space'){gas=keyGas=false;}if(e.code==='ArrowLeft')keys.left=false;if(e.code==='ArrowRight')keys.right=false;});
+ listen(window,'blur',()=>{gas=keyGas=left=right=false;keys.left=keys.right=false;});
+ listen(document,'visibilitychange',()=>{if(document.hidden&&(phase==='run'||phase==='tree')){close();onCancel?.('Pass canceled because the app was backgrounded.');}});
+ get('step').onclick=()=>{
+  if(phase==='burnout'){phase='burning';burnUntil=performance.now()+1150;get('step').disabled=true;status('Burnout in progress');}
+  else if(phase==='prestage'){phase='stage';lights({pre:true});status('Pre-staged · bump into stage');get('step').textContent='Stage';}
+  else if(phase==='stage'){phase='tree';treeStart=performance.now()+650+Math.random()*1000;greenAt=treeStart+1500;greenShown=false;lights({pre:true,stage:true});get('setup').hidden=true;get('drive').hidden=false;status('Fully staged · watch the tree');}
+ };
+ function renderScene(now){
+  const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight),dpr=Math.min(2,window.devicePixelRatio||1);
+  const size=w+'x'+h+'@'+dpr;if(size!==lastSize){lastSize=size;canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);}
+  ctx.setTransform(dpr,0,0,dpr,0,0);draw(ctx,w,h,run,phase,now,greenAt,profile);
+ }
+ function frame(now){
+  if(done)return;const dt=clamp((now-last)/1000,0,.12);last=now;
+  if(phase==='burning'&&now>=burnUntil){phase='prestage';get('step').disabled=false;get('step').textContent='Pre-stage';status('Burnout complete · approach the beams');}
+  if(phase==='tree'){
+   const t=now-treeStart;
+   if(t>=1500){if(!greenShown){greenShown=true;greenAt=now;}lights({pre:true,stage:true,green:true});status('GREEN · GO!');}
+   else lights({pre:true,stage:true,a1:t>=0&&t<500,a2:t>=500&&t<1000,a3:t>=1000});
+   if(greenShown&&now-greenAt>20000){close();onCancel?.('Staging timed out. Try another pass.');return;}
+  }
+  else if(phase==='run'){
+   lights({green:run.rt>=0,red:run.rt<0});const manual=(right||keys.right?1:0)-(left||keys.left?1:0);let steer=manual||((mode==='Tilt')?tilt:0);
+   step(run,dt,gas||keyGas?1:0,steer,mode==='Assisted'&&manual===0);
+   status(run.rt<0?'RED LIGHT · finish the pass':run.spin>.34?'WHEELSPIN':Math.abs(run.x)>3.9?'CORRECT YOUR LINE':gas||keyGas?'FULL THROTTLE':'THROTTLE LIFTED');
+   get('speed').textContent=Math.round(run.speed*MPH);get('et').textContent=run.time.toFixed(3);get('distance').textContent=Math.round(run.distance);get('rt').textContent=run.rt.toFixed(3);
+   const sr=clamp(run.speed/run.vmax,0,1);const gear=1+Math.floor(sr*3.7);get('gear').textContent='G'+Math.min(4,gear);get('rpm').style.width=(Math.min(100,25+(sr*3.7%1)*72+(gas?8:0)))+'%';
+   get('grip').textContent=run.spin>.45?'Tire shake / spin':run.spin>.12?'Wheelspin':'Hooked';get('lane').textContent=Math.abs(run.x)<.6?'Lane center':Math.abs(run.x).toFixed(1)+' ft '+(run.x<0?'left':'right');
+   get('guide').style.setProperty('--car-offset',clamp(run.x/5.65,-1,1)*45+'%');
+   if(run.distance>75)get('tree').style.opacity='0';
+   if(run.done){const slip=result(run);close();onResult(slip);return;}
+  }
+  renderScene(now);raf=requestAnimationFrame(frame);
+ }
+ if(ctx)raf=requestAnimationFrame(frame);else{close();onCancel?.('This browser does not support the race canvas.');}
+}
+function draw(c,w,h,run,phase,now,greenAt,p){
+ const distance=run?.distance||0,lat=run?.x||0,shake=run?.spin||0;
+ const horizon=h*.36+Math.sin(now*.037)*shake*2, cx=w*.49, focal=w*.85, eye=5.8, near=5.0;
+ const project=(x,z)=>({x:cx+(x-lat)*focal/(z+near),y:horizon+eye*focal/(z+near),s:focal/(z+near)});
+ const poly=(pts,color)=>{c.beginPath();pts.forEach((a,i)=>i?c.lineTo(a.x,a.y):c.moveTo(a.x,a.y));c.closePath();c.fillStyle=color;c.fill()};
+ const quad=(x1,x2,z1,z2,col)=>poly([project(x1,z1),project(x2,z1),project(x2,z2),project(x1,z2)],col);
+ let sky=c.createLinearGradient(0,0,0,horizon);sky.addColorStop(0,'#4a7798');sky.addColorStop(.65,'#b6d3df');sky.addColorStop(1,'#dce2de');c.fillStyle=sky;c.fillRect(0,0,w,h);
+ // Far trees and grassy infield.
+ c.fillStyle='#536b54';c.fillRect(0,horizon-12,w,20);for(let i=0;i<39;i++){let px=i*w/38,hh=7+8*Math.sin(i*2.31)**2;c.beginPath();c.ellipse(px,horizon-9,12,hh,0,0,Math.PI*2);c.fill();}
+ c.fillStyle='#55604d';c.fillRect(0,horizon,w,h-horizon);
+ const asphalt=c.createLinearGradient(0,horizon,0,h);asphalt.addColorStop(0,'#65696b');asphalt.addColorStop(.25,'#3c4041');asphalt.addColorStop(1,'#353739');quad(-8,24,0,1800,asphalt);
+ quad(-7.7,7.0,0,1800,'rgba(110,111,110,.07)');quad(7.6,22.8,0,1800,'rgba(0,0,0,.05)');
+ // Rubbered grooves and narrow lane boundary.
+ for(const x of [-2.7,2.7,13.3,18.7])quad(x-.9,x+.9,0,1800,'rgba(9,11,13,.43)');
+ for(const x of [-7.2,7.3,23])quad(x-.13,x+.13,0,1800,'#e3e4dd');
+ // Perspective scenery moves with the actual traveled distance.
+ const far=Math.floor((distance+1400)/55)*55;
+ for(let d=far;d>=distance;d-=55){const z=d-distance;
+  if(z<0)continue;
+  for(const x of [-10.4,26.2]){
+   const p0=project(x,z),p1=project(x,z+52);
+   poly([{x:p0.x,y:p0.y},{x:p1.x,y:p1.y},{x:p1.x,y:p1.y-2.6*p1.s},{x:p0.x,y:p0.y-2.6*p0.s}],(Math.floor(d/55)%2?'#d6d1c9':'#bdbcb7'));
+   c.strokeStyle='#60676b';c.lineWidth=Math.max(.4,p0.s*.07);c.beginPath();c.moveTo(p0.x,p0.y);c.lineTo(p0.x,p0.y-2.6*p0.s);c.stroke();
+   if(Math.round(d/55)%3===0){const lx=x+(x<0?-4:4);const a=project(lx,z);c.strokeStyle='#555e62';c.lineWidth=Math.max(1,a.s*.11);c.beginPath();c.moveTo(a.x,a.y);c.lineTo(a.x,a.y-24*a.s);c.lineTo(a.x+(x<0?1:-1)*4*a.s,a.y-24*a.s);c.stroke();c.fillStyle='#eff6f0';c.fillRect(a.x+(x<0?1:-1)*4*a.s-2,a.y-24*a.s,4,3);}
+  }
+ }
+ // Grandstand silhouettes with rows, fixed to the first 450 ft.
+ for(let d=440;d>=0;d-=25){const z=d-distance;if(z<12||z>700)continue;for(let tier=0;tier<5;tier++){const a=project(-14-tier*2,z),b=project(-14-tier*2,z+24);const rise=(3+tier*1.5);poly([{x:a.x,y:a.y-rise*a.s},{x:b.x,y:b.y-rise*b.s},{x:b.x,y:b.y-(rise+1)*b.s},{x:a.x,y:a.y-(rise+1)*a.s}],tier%2?'#849095':'#a4acaf');}}
+ // Every marker is at a real simulated distance.
+ for(const [label,d] of [['START',0],['60',60],['330',330],['1/8',660],['1000',1000],['FINISH',1320]]){
+  const z=d-distance;if(z<-1)continue;quad(-7,23,Math.max(0,z),Math.max(0,z)+1,d===1320?'#f4e4b9':'#b6b6a8');
+  if(z<420){const a=project(-8.5,z);const sz=clamp(a.s*1.45,5,25);c.font='bold '+sz+'px system-ui';c.textAlign='right';c.fillStyle='#f6e9d5';c.fillText(label,a.x-2,a.y-4);}
+ }
+ // Opponent uses the same distance curve; no forced head-to-head result.
+ const oppElapsed=greenAt?Math.max(0,(now-greenAt)/1000-p.opponent.rt):0;
+ const od=referenceDistance(oppElapsed,p.opponent.et);const z=od-distance+32;
+ if(z>1&&z<650){const a=project(15.5,z),s=a.s;const carW=6.8*s,carH=3.2*s;let y=a.y-carH;let left=a.x-carW*.5;
+  c.fillStyle='#121719';c.fillRect(left-carW*.05,a.y-carH*.47,carW*1.1,carH*.51);
+  c.fillStyle=p.opponent.color||'#bcbfc4';c.beginPath();c.moveTo(left,y+carH*.32);c.lineTo(left+carW*.18,y);c.lineTo(left+carW*.78,y);c.lineTo(left+carW,y+carH*.32);c.lineTo(left+carW,a.y-carH*.18);c.lineTo(left,a.y-carH*.18);c.closePath();c.fill();
+  c.fillStyle='#1c2830';c.fillRect(left+carW*.23,y+carH*.08,carW*.53,carH*.33);c.fillStyle='#d32c24';c.fillRect(left+carW*.07,y+carH*.61,carW*.22,carH*.13);c.fillRect(left+carW*.71,y+carH*.61,carW*.22,carH*.13);c.fillStyle='#171b1e';c.fillRect(left-carW*.06,y+carH*.45,carW*1.12,carH*.055);
+ }
+ if(phase==='burning'){for(let i=0;i<16;i++){const x=w*(.12+i*.055),y=h*.75+Math.sin(now*.006+i)*14;c.beginPath();c.ellipse(x,y,27+Math.sin(i+now*.001)*8,16,0,0,Math.PI*2);c.fillStyle='rgba(213,220,221,.17)';c.fill();}}
+ // Hood and windshield structure form the stable cockpit reference.
+ const hoodY=h*.79, hoodColor=p.color||'#6f3027',grad=c.createLinearGradient(0,hoodY,0,h);grad.addColorStop(0,hoodColor);grad.addColorStop(.25,hoodColor);grad.addColorStop(1,'#111519');
+ poly([{x:w*.13,y:h},{x:w*.28,y:hoodY+h*.025},{x:w*.40,y:hoodY},{x:w*.60,y:hoodY},{x:w*.72,y:hoodY+h*.025},{x:w*.87,y:h}],grad);
+ poly([{x:w*.37,y:h*.89},{x:w*.43,y:hoodY-h*.01},{x:w*.57,y:hoodY-h*.01},{x:w*.63,y:h*.89}],'#202429');
+ c.strokeStyle='rgba(255,255,255,.20)';c.lineWidth=2;c.beginPath();c.moveTo(w*.3,hoodY+h*.03);c.lineTo(w*.21,h);c.moveTo(w*.7,hoodY+h*.03);c.lineTo(w*.79,h);c.stroke();
+ poly([{x:0,y:0},{x:w*.035,y:0},{x:w*.14,y:h},{x:0,y:h}],'#202326');poly([{x:w,y:0},{x:w*.965,y:0},{x:w*.86,y:h},{x:w,y:h}],'#202326');
+ c.fillStyle='#121619';c.fillRect(0,h*.96,w,h*.04);
+}
+API.open=open;
+root.DRWRace=API;if(typeof module!=='undefined')module.exports=API;
+})(typeof globalThis!=='undefined'?globalThis:window);
