@@ -1,3 +1,23 @@
+# DragRaceWeek — v0.32
+**Trackside Parts & Racer Assistance**
+
+## Install
+Export your career from **Save & Settings** first. Replace the four included files in **game/** (app.js, data.js, model.js, style.css), then replace root **index.html** and **README.md**. Keep your existing **game/race.js**, **game/paint.js**, and all assets. This update contains six files and no images. Wait for GitHub Pages to deploy and verify **v0.32** in the game header.
+
+## Trackside parts and help
+- At the track after tech, open **Condition & trackside service**. Choose **Parts vendor** or **Ask other racers**. Select the component; the most damaged component is selected by default. Critical components also have a **Find a replacement** shortcut.
+- The simulated Summit Racing event parts counter sells the existing compatible parts and repair kits at an 8% event markup. Common supplies have more stock; expensive assemblies have limited and variable availability, with larger events generally offering better stock. Stock changes by day, not when you refresh or reopen a menu.
+- Buy and immediately install a replacement, use a repair kit, or pack a spare into your trailer for later. Confirm the price, condition, estimated service time and remaining balance before purchase. Packing respects trailer space and inventory capacity. Removed parts are kept in your inventory unless you expressly confirm discarding one when storage is full.
+- Other competing racers may have suitable used spares at a discount, or offer a free repair kit. Offers appear for worn or damaged components, and only one offer may be accepted from each racer per event. The assisting racer reduces the service labor time. Retired competitors do not offer assistance.
+- On street legs, call the parts vendor or ask a racer for assistance. Deliveries cost extra and add time to the trip; roadside offers are for immediate service only.
+- If you cannot repair the car, you can still DNF. A recorded DNF is final. Existing packed spares and repair kits continue to work unchanged. The parts catalog, racing controls and damage model are unchanged.
+
+## Save compatibility / testing
+The offers, prices, inventory and assistance are simulated game mechanics, not real vendor availability or real racers' spare inventories. Service and waiting time are recorded but not yet enforced as a session cutoff. The update does not add loans, reputation or a persistent racer relationship system.
+v0.31 active events can access the new assistance menus, and completed events (including DNFs) retain their original results. Tested new and used transmission replacement, high-power compatibility, stock limits, unaffordable purchases, packing, roadside service, service archives, reloads, DNF return home, v0.31 migrations, registration/preparation/travel regressions and UI actions in a DOM harness. Physical iPhone/Safari playtesting remains outstanding.
+
+---
+
 # DragRaceWeek — v0.31
 **Event Identity & Scale**
 
