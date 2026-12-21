@@ -1,3 +1,29 @@
+# DragRaceWeek — v0.33
+**Racing Physics & Driver Control**
+
+## Install
+Export your existing career from **Save & Settings** before updating. Replace the five files included under **game/** (app.js, data.js, model.js, race.js, style.css), and the root **index.html** and **README.md**. Keep **game/paint.js** and all existing assets. This is a seven-file update, no images. Verify **v0.33** in the header after GitHub Pages deploys.
+
+## How to make a pass
+1. **Enable tilt** while in the cockpit setup. For iPhone/iPad, the browser may ask for motion permission. The meter shows your actual steering input. Hold the phone in your natural driving position and tap **Recenter**. Low/Normal/High response adjusts how much tilt is needed; the saved default is in Save & Settings. If motion is unavailable, the car falls back to touch arrows. Assisted steering is still optional and controls steering only.
+2. **Burnout:** aim for the green heat range. Radials and slicks have distinct simulated heat ranges. Overheating or skipping the burnout makes it harder to hook the tire.
+3. **Stage:** hold the bump control until the position enters the green zone, then release. Start the tree once staged. Too much creep sends you back to pre-stage; try again.
+4. **Launch:** press the GAS pedal when green appears. Touch the upper part for more throttle, the lower part for less; slide your finger up/down without releasing to increase/decrease throttle. Release completely to lift. Watch the grip target and pass feedback. Full throttle may be ideal for slower cars but can produce spin or wheelies in powerful builds.
+5. **Steer:** tilt or tap arrows to correct the line. Lateral movement builds with speed, spin, and wheelies; overcorrection is possible. The lane indicator shows offset in feet. For manual gearboxes only, tap **SHIFT ↑** when the RPM bar/shift prompt indicates; automatic gearboxes shift automatically. Early shifts bog and late shifts hit a limiter.
+6. **Shutdown:** after the finish ET is locked, pull the chutes and hold brake to slow down. The saved timeslip includes the launch pedal percentage, steering mode, time spent spinning/wheeling/lifted, shifts and maximum lane offset.
+Desktop: Space = full throttle (or bump/brake as appropriate); S = partial throttle; left/right arrows = steering; Shift = change manual gear; C = chute. Touch remains available on supported devices.
+
+## Race balance
+- Garage and trackside ET estimates describe potential. The actual quarter-mile simulation responds to tire heat/type/size, traction, suspension, track preparation and temperature, per-pass simulated grip, tune, power-to-weight, co-driver tuning and driver control. Spin and wheelies now cause significant time loss; lifting or backing off the pedal helps the tires hook. Poor lane control produces drag and can result in a lane violation or wreck.
+- The fastest player builds can still run in the fives under excellent conditions with skilled throttle management. An ideal simulated 5.67-potential Pro Mod test produced 5.943 using carefully managed throttle and 7.019 with the pedal floored. This is a game balancing test, not measured real vehicle performance. The garage estimate changes slightly; the previous class-eligibility thresholds are retained so existing entries remain compatible.
+- Existing AI base ET estimates and racer roster are retained. Future AI results use a wider performance variation, occasional clean fast passes and more substantial prep effects; the opening-day test across the 12 events produced one sub-six among 271 valid AI slips. Historical event data will be used for a later racer database calibration.
+- Existing breakdowns, wear, DNF, event rules, trackside parts, trailer and road legs remain. Spin/wheelie time adds modest component wear. Saved completed results and previously submitted timeslips are not recalculated.
+
+## Verification and limitations
+Tested numerical physics (managed vs full throttle, cold/hot tires, prep, lift, manual transmission, red lights, lane and time limits), seeded AI fields, new timeslip data, old career migration (tech, mid-road, claimed DNF and home), registration/travel/parts regression and full interactive cockpit via a simulated DOM with a real canvas render, including mock tilt input and pedal drag, staging, burnout and shutdown. Actual iPhone motion response/browser layout still needs user playtesting; the local browser executable was unavailable. The physics, gearing, grip and heat values are intentionally simplified game balance, not engineering recommendations or measured real-world car data. New racers and parts are deferred to their own updates.
+
+---
+
 # DragRaceWeek — v0.32
 **Trackside Parts & Racer Assistance**
 
