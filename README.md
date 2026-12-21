@@ -1,15 +1,22 @@
-# DragRaceWeek — v0.27
-**Cockpit Racing & Street Legs**
+# DragRaceWeek — v0.28
+**Trackside Controls**
 
 ## Install this update
 1. Export a backup of your current career from **Save & Settings**.
-2. Extract this ZIP and upload the files in **game/** into the existing repository's **game/** folder. Replace matching files and add the new **race.js**. Keep **paint.js** and all existing **assets/** untouched.
-3. Replace **index.html** and **README.md** in the repository root last.
-4. Wait for GitHub Pages to deploy, then reopen your regular game URL. The banner should read **v0.27**. Your v0.26 career (including race slips, registration, tech approval and packed trailer) migrates automatically. No images are included in this update.
+2. Extract this ZIP. Replace the five included files in your repository's existing **game/** folder. Keep **paint.js** and all existing **assets/** untouched.
+3. Replace **index.html** and **README.md** at the repository root last.
+4. Wait for GitHub Pages to deploy and reopen your usual game URL. The banner should read **v0.28**. Existing v0.27 saves migrate without resetting the career, registration, packed trailer or past timeslips. No images are included.
+
+## New in v0.28
+- After tech approval, use **Trackside race tune** in the pits to switch between Conservative, Balanced and Aggressive. Each shows projected horsepower, ET and reliability; the selected tune carries into the next pass. Tune changes are free, preserve prior timeslips and still check existing class, parts and tech eligibility. Changes cannot be made on the road or after the last submitted slip.
+- In the cockpit, start the burnout, hold gas to spin the tires and watch simulated heat, smoke and elapsed burnout time. Release when the heat gauge is Ready, then roll into pre-stage (or skip the burnout). Excess heat or cold tires increase simulated traction risk; ready tires provide a small benefit. The heat gauge is an abstract game mechanic, not an actual temperature.
+- Stage and launch as before. Crossing the quarter-mile stripe locks ET and trap speed. Pull the chutes yourself and hold the brake to slow down. Chutes deploy in the rear-view inset, and both chutes and braking affect speed and stopping distance. The completed pass is saved when shutdown ends; exiting/backgrounding after the finish preserves the slip and marks shutdown interrupted.
+- On desktop, Space controls burnout gas, race throttle or braking in the relevant phase; C deploys chutes during shutdown. The original touch/tilt steering remains available.
+- Timeslips record the loaded tune, burnout and shutdown details for new passes. Older passes remain unchanged. Chutes are presently generic simulated equipment, not individually installed or damageable parts. The finished event is not reopened by this update; use a save from an open race day or a fresh event/career to test.
 
 ## Race day
 - Open **At the Track → Enter racing cockpit**. Select Touch, Enable tilt (phone motion permission is required on supported browsers), or Assist. Touch arrows are always available. Tilt is calibrated to the angle of the phone when it first sends motion data. If tilt isn't available, choose Touch. On a keyboard, Space is throttle and Left/Right are steering.
-- Burnout, pre-stage, and stage, then watch the paired stage bulbs and full 0.500-second sportsman tree. Press and hold the throttle on green. Launching early records an invalid red-light pass.
+- Complete or skip the interactive burnout, pre-stage, and stage, then watch the paired stage bulbs and full 0.500-second sportsman tree. Press and hold the throttle on green. Launching early records an invalid red-light pass.
 - The animated original 2D cockpit shows the lane, moving track markers and a simulated same-class opponent. The opponent's pace is based on the existing provisional AI baseline and is stable for the race day. The hood/cockpit is stylized; it is not a photorealistic view of each individual model.
 - Speed is integrated from acceleration, throttle and wheelspin; the run ends at 1,320 ft, not a preset timer. Installed power, weight, drivetrain, tires, suspension, tune, driver control, tuner and fictional track prep influence the simulation. Lift to reduce throttle, use steering arrows or tilt to correct drifting; crossing the lane boundary invalidates the pass. Assisted steering provides automated correction but does not automate launching or throttle.
 - The timing slip records RT independently of ET, 60 ft, 330 ft, eighth-mile ET/MPH, 1000 ft and quarter-mile ET/MPH. Submit one valid slip for the day. Legacy v0.26 slips remain readable (missing intermediate times show dashes). The standings continue to be simulated provisional game results.
@@ -154,8 +161,8 @@ No build step, installation, test scripts, ZIP files or original PNGs are needed
 
 ## Testing & scope
 
-Use the existing GitHub Pages URL or a local HTTP server (some browsers restrict canvas image access from file URLs). Autosave is stored locally in the browser; export/import JSON for backups. The version banner reads v0.23. Model and simulated UI tests pass for the v0.22 packed-save migration, rig upgrades and fatigue, mileage and costs, payroll, correct registered-car and cargo preservation, late arrival, receipt validation, duplicate-trip prevention, home-action locks, persisted pit setup, registration, trailer packing, and save migration. Existing garage, market, layered paint and canvas-render regression tests pass. Live browser testing was unavailable in the build environment; physical iPhone/Safari testing remains necessary.
+Use the existing GitHub Pages URL or a local HTTP server (some browsers restrict canvas image access from file URLs). Autosave is stored locally in the browser; export/import JSON for backups. The version banner reads v0.28. Model and simulated UI tests pass for the v0.22 packed-save migration, rig upgrades and fatigue, mileage and costs, payroll, correct registered-car and cargo preservation, late arrival, receipt validation, duplicate-trip prevention, home-action locks, persisted pit setup, registration, trailer packing, and save migration. Existing garage, market, layered paint and canvas-render regression tests pass. v0.28 regression tests pass for trackside tuning, save migration, burnout, staging, manual chute deployment and braking in the canvas harness, slip preservation, street progression and five-day event completion. Physical iPhone/Safari testing remains necessary.
 
-Real-time cockpit racing, starting-tree reaction and tilt steering, road events and checkpoints, competition-trailer road-leg towing, roadside cargo consumption, return-home travel, tech inspection, opponents, points, sponsorships and results are upcoming modules, not functional yet. The reference cars, fictional budgets, prototype ratings, class estimates and brand representations are for private game development. Obtain any necessary asset/name permissions before public release.
+Cockpit racing, tree reaction, steering, initial tech, provisional AI rivals and checkpoint street legs are implemented. Detailed road breakdowns, roadside cargo consumption, return-home travel, final event awards, points and sponsorships are future modules. The reference cars, fictional budgets, prototype ratings, class estimates and brand representations are for private game development. Obtain any necessary asset/name permissions before public release.
 
 Developer regression scripts remain outside the deployment folder. For the local sandbox, tap the version five times quickly, then use the previously supplied developer code to add funds.
