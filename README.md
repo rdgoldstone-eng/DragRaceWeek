@@ -1,17 +1,28 @@
-# DragRaceWeek — v0.21
-**Event Registration**
+# DragRaceWeek — v0.22
+**Trailer Packing & Event Preparation**
 
 A static, mobile-first drag-and-drive career prototype. All new custom drivers start at rookie skill levels. Existing careers and the Goldstone Racing reference career remain available.
 
-## v0.21 update (existing GitHub Pages repository, v0.19 or later)
+## v0.22 update (existing GitHub Pages repository, v0.19 or later)
 
 1. Export a backup of your career from **More → Save & Settings → Export career**.
 2. Extract this update ZIP. Upload and replace all five files in **game/**.
 3. Upload and replace **index.html** and **README.md** in the repository root last.
 4. Keep the existing **assets/** folder exactly as it is. No artwork needs to be re-uploaded if you already installed v0.19.
-5. Wait for GitHub Pages to deploy, reopen your usual game URL, and verify the banner says **v0.21**. Your existing career migrates automatically.
+5. Wait for GitHub Pages to deploy, reopen your usual game URL, and verify the banner says **v0.22**. Your existing career migrates automatically.
 
 This is an update-only package. Do not delete the repository, existing artwork, or browser data. No build step is needed.
+
+## New in v0.22
+
+- Open **Garage → Prepare for Sick Week** (or the registered event's preparation shortcut in the calendar or receipt). The preparation screen always uses the registered car, class and co-driver, not whichever car is selected in the garage.
+- Buy one single-axle competition trailer: open ($1,200, 12 cargo units), Discovery V-nose enclosed ($4,500, 24 units), or Discovery extended enclosed ($8,000, 36 units). Trade in, sell, service tires/bearings/axle/lights/hitch, and save color and team-lettering preferences. Styling settings are recorded but there is not yet a trailer illustration or visual customization preview.
+- Cargo has finite space and estimated weight. Pack tools, jack and stands, luggage, race fuel, fluids, service kits, rain gear, a trailer spare wheel and tuning equipment. Required kits are the toolbox, jack/stands and luggage; other supplies are optional recommendations.
+- Buy and pack supplies or pack already owned kits. Unpacking returns them to your supply stock. Compatible spare components are selected from your existing inventory or bought from the filtered parts shop. Packed components are reserved and cannot be sold or installed at home until unpacked.
+- The co-driver recommends supplies and spares for the registered car and event. The departure checklist covers the operational car, eligible class, active co-driver, complete workshop jobs, assigned/serviceable trailer, required gear, capacity and compatible spares. Confirm when ready; changing the relevant loadout or build requires checking readiness again.
+- One trailer can be packed for one event at a time. Switching assignments, trading in or selling the trailer, or withdrawing its registered entry unloads the cargo back into owned stock. All trailer, supply, packing and confirmation data persists in the autosave and exports.
+- Existing v0.21 careers migrate without losing funds, registrations, cars, designs or crew. Trailer purchases, capacities, cargo weights, prices and readiness thresholds are fictional game mechanics, not actual specifications or towing/tech guidance.
+- **Next milestone:** departure and travel to the first track, then tech inspection and track passes. Cargo consumption and roadside repair will come with road gameplay. The calendar continues to pause at the registered event; confirming preparation does not start travel yet.
 
 ## New in v0.21
 
@@ -22,7 +33,7 @@ This is an update-only package. Do not delete the repository, existing artwork, 
 - Existing six preliminary class rules determine eligibility. The car must currently be operational. A pending workshop job is flagged but can be completed before the later tech inspection. Registration does not certify real-world event rules or tech compliance.
 - Registration closes when the first event day has passed. A confirmed entry pauses the calendar at the event start (or at the current hour if you register during the first day); you cannot advance beyond it, including by running shop diagnostics. Unregistered dates can still be skipped. If you register for several events, the earliest entry comes first.
 - Your entry and payment persist in the current autosave and exported career JSON. Existing v0.20.3 and earlier careers migrate to v0.21 without losing funds, cars, builds, designs, jobs or crew. The paint renderer is unchanged.
-- **Next milestone:** event preparation and trailer packing, followed by travel and tech inspection. Track passes, road legs, results and points are still unavailable.
+- Registration is the prerequisite for event preparation and trailer packing (added in v0.22). Track passes, road legs, results and points remain unavailable.
 
 ## New in v0.20.3
 
@@ -93,8 +104,8 @@ No build step, installation, test scripts, ZIP files or original PNGs are needed
 
 ## Testing & scope
 
-Use the existing GitHub Pages URL or a local HTTP server (some browsers restrict canvas image access from file URLs). Autosave is stored locally in the browser; export/import JSON for backups. The version banner reads v0.21. Model and simulated UI tests pass for registration, save migration, class/car changes, crew, payment, refunds and the event-day clock lock. The existing canvas-render regression tests pass. Live browser testing was unavailable in the build environment; physical iPhone/Safari testing remains necessary.
+Use the existing GitHub Pages URL or a local HTTP server (some browsers restrict canvas image access from file URLs). Autosave is stored locally in the browser; export/import JSON for backups. The version banner reads v0.22. Model and simulated UI tests pass for registration, save migration, trailer purchase/trade-in, cargo accounting, supply reuse, spare reservation and compatibility, readiness invalidation, repair, reassignment, withdrawal, and the event-day clock lock. Existing garage, market, layered paint and canvas-render regression tests pass. Live browser testing was unavailable in the build environment; physical iPhone/Safari testing remains necessary.
 
-Real-time cockpit racing, starting-tree reaction and tilt steering, road events and checkpoints, trailer packing, opponents, points, sponsorships and results are upcoming modules, not functional yet. The reference cars, fictional budgets, prototype ratings, class estimates and brand representations are for private game development. Obtain any necessary asset/name permissions before public release.
+Real-time cockpit racing, starting-tree reaction and tilt steering, road events and checkpoints, trailer towing and roadside cargo consumption, opponents, points, sponsorships and results are upcoming modules, not functional yet. The reference cars, fictional budgets, prototype ratings, class estimates and brand representations are for private game development. Obtain any necessary asset/name permissions before public release.
 
 Developer regression scripts remain outside the deployment folder. For the local sandbox, tap the version five times quickly, then use the previously supplied developer code to add funds.
