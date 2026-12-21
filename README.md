@@ -1,3 +1,40 @@
+# DragRaceWeek — v0.31
+**Event Identity & Scale**
+
+## Install
+Export your career from **Save & Settings** first. Replace the five included files in **game/**, then replace the root **index.html** and **README.md**. Keep **game/paint.js** and all existing assets. Wait for GitHub Pages to deploy and verify the header reads **v0.31**.
+
+## Events feel different
+- All 12 simulated racing events have their own event tier, color treatment, region, scheduled race-day route, simulated street-leg mileage, daily weather, temperature, track preparation, session hours and entry fees. The existing calendar dates and track names are retained. These are game rules, not actual organizers' schedules, registration fees, distances or awards.
+- Three tiers: regional meets, endurance tours and premier events. Field sizes and reward values depend on tier/event. Headline drivers (including Bryant, Bailey and Larson) remain invited; additional real reference drivers rotate by event and season. Simulated local class competitors fill otherwise empty classes. The roster is locked on arrival, including cars and base ET estimates; DNFs persist as in v0.30. Player class and available rivals can affect field size.
+- Event registration and the pits now show the event identity, entry list, race-day count and route. Race-day conditions are visible before entering the cockpit. The original transport receipt collapses after tech, reducing repetitive information. Street legs show the event and leg count.
+- Regional tracks have smaller bleachers, fewer lights and fewer infield trailers. Premier tracks have larger grandstands; the cockpit background uses regional scenery (woods, plains, palms, mountain ranges or desert) and weather. Scenery is illustrative canvas art, not exact track photographs.
+- Weather is seeded simulated dry-track conditions. A morning rain delay is represented by lower prep and a dry-out label, not a live rain timer. Race session windows are informational only; no new time cutoffs, wet racing or spectator/attendance simulation.
+- Core burnout, staging, driving, braking, chutes, wear, breakdowns, wrecks, repairs, timeslips, two checkpoints per street leg and return-home mechanics are retained. Track prep now uses the event's daily conditions for newly started events; AI ETs also respond slightly to prep.
+
+## The Circuit vs Sick Week
+
+| | The Circuit | Sick Week |
+|---|---:|---:|
+| Tier | Regional | Premier |
+| Race days | 3 | 5 |
+| Typical total field | 16 | 32 |
+| Competition street miles | 260 | 645 |
+| New entry fee | $225 | $450 |
+| Class win | $750 | $2,000 |
+| Overall win bonus | $2,000 | $5,000 |
+| Daily points | 3 | 5 |
+| Completion points | 5 | 10 |
+
+The Circuit: Tulsa Raceway Park → Thunder Valley → Tulsa. Two street legs: 125 and 135 simulated miles. The full schedule and weather are shown before you race.
+
+Tour events have intermediate payouts and points: $1,250/$650/$300 class podium, $3,500 overall winner, four points per accepted day and eight for completion. Regional class podium awards are $750/$350/$150; premier podium awards are $2,000/$1,000/$500. Podium points scale 5/3/2, 6/4/2 and 8/5/3 respectively. Existing pace, record and mileage bonuses remain. Best eight event points count for the season. Tier is a category rather than an independent reputation stat.
+
+## Save compatibility / testing
+Completed v0.30 archives and any existing active trip retain original rules, road distances, rewards, slips, paid entries and service history. Already paid registrations are not recharged. New trips use the new format. Tested v0.30 in-progress, claimed and returned-home saves; registration, preparation and travel regressions; simulated full Circuit and Sick Week events with stable entry lists, DNF and home recovery; mobile-oriented UI actions in a DOM harness and real canvas renders of both cockpit scenes. The local browser executable was unavailable, so physical iPhone/Safari layout and input playtesting are outstanding.
+
+---
+
 # DragRaceWeek — v0.30
 **Reliability, DNF & Competitor Results**
 
