@@ -1,10 +1,38 @@
-/* DragRaceWeek v0.27 — original dependency-free quarter-mile simulation and canvas cockpit. */
+/* DragRaceWeek v0.28 — original dependency-free quarter-mile simulation and canvas cockpit. */
 (function(root){
 'use strict';
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)), MPH=3600/5280, DIST=1320, K=2.45;
 const checkpoints=[['sixty',60],['threeThirty',330],['eighth',660],['thousand',1000],['et',1320]];
 function curve(et){const rate=K/et,vmax=DIST/(et-(1-Math.exp(-K))/rate);return {rate,vmax}}
 function referenceDistance(time,et){const {rate,vmax}=curve(et);const t=Math.max(0,time);return vmax*(t-(1-Math.exp(-rate*t))/rate);}
+// These heat and braking values are stylized game controls, not real equipment data.
+function createBurnout(){return {seconds:0,heat:18,smoke:0}}
+function stepBurnout(b,dt,pedal){
+ dt=clamp(Number(dt)||0,0,.12);
+ if(pedal){b.seconds=Math.min(60,b.seconds+dt);b.heat=clamp(b.heat+dt*(26-9*b.heat/100),0,100);b.smoke=Math.min(1,b.smoke+dt*.8);}
+ else{b.heat=Math.max(18,b.heat-dt*1.25);b.smoke=Math.max(0,b.smoke-dt*.65);}
+ return b;
+}
+function burnoutResult(b){return {seconds:Number(b.seconds.toFixed(2)),heat:Number(b.heat.toFixed(1))}}
+function heatLabel(heat){return heat<52?'Cold':heat<=78?'Ready':'Too hot'}
+function createShutdown(speed,quality=65){return {speed:Math.max(0,speed),quality,seconds:0,distance:0,chuteAt:null,braked:false,done:false,status:null}}
+function pullChute(q){if(q.done||q.chuteAt!==null)return false;q.chuteAt=q.seconds;return true}
+function stepShutdown(q,dt,braking){
+ if(q.done)return q;
+ let remaining=clamp(Number(dt)||0,0,.12);
+ while(remaining>1e-8&&!q.done){const h=Math.min(.012,remaining);remaining-=h;
+  const old=q.speed,drag=3.2+old*.021;
+  const opening=q.chuteAt===null?0:clamp((q.seconds-q.chuteAt)/.65,0,1);
+  const chute=opening*(12+old*.078);
+  const brakes=braking?(22+q.quality*.12):0;
+  if(braking)q.braked=true;
+  q.speed=Math.max(0,old-(drag+chute+brakes)*h);q.seconds+=h;q.distance+=(old+q.speed)*.5*h;
+  if(q.speed*MPH<=12){q.done=true;q.status='Complete';}
+  else if(q.seconds>=35){q.done=true;q.status='Time limit';}
+ }
+ return q;
+}
+function shutdownResult(q,status=q.status||'Interrupted'){return {seconds:Number(q.seconds.toFixed(3)),distance:Number(q.distance.toFixed(1)),endMph:Number((q.speed*MPH).toFixed(2)),chuteAt:q.chuteAt===null?null:Number(q.chuteAt.toFixed(3)),braked:q.braked,status}}
 function create(profile,rt=0){
  const et=clamp(profile.et,5.0,30),{rate,vmax}=curve(et);
  return {profile:{...profile,et},rt,rate,vmax,time:0,distance:0,speed:0,x:0,sideSpeed:0,spin:0,throttle:0,steer:0,peakSpeed:0,done:false,reason:null,splits:{sixty:null,threeThirty:null,eighth:null,eighthMph:null,thousand:null,et:null,mph:null}};
@@ -19,7 +47,8 @@ function step(r,dt,pedal,steering,assisted=false){
  while(remaining>1e-8&&!r.done){
   const h=Math.min(.012,remaining);remaining-=h;
   const oldT=r.time,oldD=r.distance,oldV=r.speed;
-  const risk=clamp((p.hp/Math.max(1000,p.weight)-.25)*.44+(100-p.traction)/200+(100-p.prep)/260+(p.tune==='Aggressive'?.10:p.tune==='Conservative'?-.04:0)-(p.tuner??0)*.045,.03,.65);
+  const warmth=p.burnout?.heat;const heatRisk=Number.isFinite(warmth)?warmth<52?(52-warmth)/500:warmth>78?(warmth-78)/340:-.025:0;
+  const risk=clamp(heatRisk+(p.hp/Math.max(1000,p.weight)-.25)*.44+(100-p.traction)/200+(100-p.prep)/260+(p.tune==='Aggressive'?.10:p.tune==='Conservative'?-.04:0)-(p.tuner??0)*.045,.03,.65);
   // Launch traction depends on the installed tire/suspension, tune and simulated track prep.
   const spin=clamp((throttle-(1.12-risk))/.46,0,1)*clamp(1-r.speed/(r.vmax*.46),0,1);
   r.spin+=(spin-r.spin)*Math.min(1,h*10);
@@ -47,26 +76,29 @@ function step(r,dt,pedal,steering,assisted=false){
  return r;
 }
 function result(r){const round=(n,d=3)=>n===null?null:Number(n.toFixed(d));return {rt:round(r.rt),sixty:round(r.splits.sixty),threeThirty:round(r.splits.threeThirty),eighth:round(r.splits.eighth),eighthMph:round(r.splits.eighthMph,2),thousand:round(r.splits.thousand),et:round(r.splits.et),mph:round(r.splits.mph,2),valid:r.reason==='Complete'&&r.rt>=0,reason:r.reason||'Aborted',distance:r.splits.et===null?Math.min(1319.9,round(r.distance,1)):1320};}
-const API={create,step,result,referenceDistance,MPH};
+const API={create,step,result,referenceDistance,MPH,createBurnout,stepBurnout,burnoutResult,heatLabel,createShutdown,pullChute,stepShutdown,shutdownResult};
 
 function open(opts){
  const {profile,onResult,onCancel}=opts;
- let phase='burnout',burnUntil=0,treeStart=0,greenAt=0,greenShown=false,launchAt=0,run=null,gas=false,left=false,right=false,keyGas=false,keys={left:false,right:false},tilt=0,mode='Touch',neutral=null,tiltSeen=false,done=false,raf=0,last=performance.now(),lastSize='',listeners=[],lastStatus='',lastLights='',oldOverflow=document.body.style.overflow;
+ let phase='burnout',burnout=createBurnout(),burnGas=false,brake=false,shutdown=null,timedSlip=null,treeStart=0,greenAt=0,greenShown=false,launchAt=0,run=null,gas=false,left=false,right=false,keyGas=false,keys={left:false,right:false},tilt=0,mode='Touch',neutral=null,tiltSeen=false,done=false,raf=0,last=performance.now(),lastSize='',listeners=[],lastStatus='',lastLights='',oldOverflow=document.body.style.overflow;
  const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const el=document.createElement('section');el.className='drw-race-overlay';el.setAttribute('aria-label','Drag race cockpit');
- el.innerHTML='<header class="race-top"><div><strong>'+esc(profile.track)+'</strong><small>'+esc(profile.carName)+' · ¼ mile</small></div><button type="button" id="r27-exit" class="race-mini">Exit</button></header>'+
+ el.innerHTML='<header class="race-top"><div><strong>'+esc(profile.track)+'</strong><small>'+esc(profile.carName)+' · '+esc(profile.tune)+' · ¼ mile</small></div><button type="button" id="r27-exit" class="race-mini">Exit</button></header>'+
  '<div class="race-scene"><canvas id="r27-canvas" aria-label="Animated first-person dragstrip"></canvas><div class="race-scene-top"><div class="race-lane-info"><small>OTHER LANE</small><b>'+esc(profile.opponent.name)+'</b><small>'+esc(profile.opponent.carName||'Race car')+'</small></div><div class="race-track-info"><small>TRACK PREP</small><b>'+profile.prep+'%</b></div></div>'+
  '<div class="r27-tree" id="r27-tree" aria-label="Sportsman starting tree"><div class="r27-tree-cap">PRE-STAGE</div><div class="r27-light-row"><i data-light="pre"></i><i data-light="pre"></i></div><div class="r27-tree-cap">STAGE</div><div class="r27-light-row"><i data-light="stage"></i><i data-light="stage"></i></div><div class="r27-tree-bulbs"><i data-light="a1"></i><i data-light="a2"></i><i data-light="a3"></i><i data-light="green"></i><i data-light="red"></i></div></div>'+
  '<div class="race-status" id="r27-status" aria-live="polite">Pull into the burnout box</div><div class="r27-center-guide" id="r27-guide"><span></span><i></i><span></span></div></div>'+
  '<div class="race-digital"><div><small>SPEED</small><strong id="r27-speed">0</strong><small>MPH</small></div><div><small>ET</small><strong id="r27-et">0.000</strong><small>SEC</small></div><div><small>DISTANCE</small><strong id="r27-distance">0</strong><small>FT / 1320</small></div><div><small>RT</small><strong id="r27-rt">—</strong><small>SEC</small></div></div>'+
  '<div class="r27-rpm"><i id="r27-rpm"></i></div><div class="r27-telemetry"><span id="r27-grip">Grip ready</span><span id="r27-lane">Lane center</span><span id="r27-gear">N</span></div>'+
- '<div class="race-controls-new"><div class="race-setup-controls" id="r27-setup"><div class="race-mode-row"><button class="race-mini" id="r27-touch">Touch</button><button class="race-mini" id="r27-tilt">Enable tilt</button><button class="race-mini" id="r27-assist">Assist</button></div><small id="r27-mode-note">Touch: hold a steering arrow while accelerating.</small><button class="race-primary" id="r27-step">Burnout</button></div>'+
- '<div id="r27-drive" hidden><div class="race-drive-buttons"><button type="button" class="race-steer-button" id="r27-left" aria-label="Steer left">◀</button><button type="button" class="race-gas-button" id="r27-gas">HOLD GAS<small>Release to lift</small></button><button type="button" class="race-steer-button" id="r27-right" aria-label="Steer right">▶</button></div><small class="race-control-hint" id="r27-drive-hint">Hold gas on green. Use the steering arrows to stay in your lane.</small></div></div>';
+ '<div class="race-controls-new"><div class="race-setup-controls" id="r27-setup"><div class="race-mode-row"><button class="race-mini" id="r27-touch">Touch</button><button class="race-mini" id="r27-tilt">Enable tilt</button><button class="race-mini" id="r27-assist">Assist</button></div><small id="r27-mode-note">Touch: hold a steering arrow while accelerating.</small><button class="race-primary" id="r27-step">Enter burnout box</button></div>'+
+ '<div id="r27-burnout" class="r28-burnout-controls" hidden><div class="r28-heat-line"><div><small>TIRE HEAT</small><b id="r27-heat-value">18%</b></div><div><small>BURNOUT</small><b id="r27-burn-time">0.0 s</b></div><span id="r27-heat-state">Cold</span></div><div class="r28-heat-track"><i id="r27-heat-bar"></i><span></span></div><button type="button" class="race-gas-button r28-burn-gas" id="r27-burn-gas">HOLD GAS<small>Spin the tires · release to stop</small></button><button type="button" class="race-primary r28-stage-btn" id="r27-burn-finish">Skip burnout &amp; pre-stage</button></div>'+
+ '<div id="r27-drive" hidden><div class="race-drive-buttons"><button type="button" class="race-steer-button" id="r27-left" aria-label="Steer left">◀</button><button type="button" class="race-gas-button" id="r27-gas">HOLD GAS<small>Release to lift</small></button><button type="button" class="race-steer-button" id="r27-right" aria-label="Steer right">▶</button></div><small class="race-control-hint" id="r27-drive-hint">Hold gas on green. Use the steering arrows to stay in your lane.</small><span class="r28-chute-hint">Chutes become available after the finish stripe.</span></div>'+
+ '<div id="r27-shutdown" class="r28-shutdown-controls" hidden><div class="r28-finish-strip"><div><small>¼ MILE ET</small><strong id="r27-finish-et">—</strong></div><div><small>TRAP SPEED</small><strong id="r27-trap">—</strong></div><div><small>SHUTDOWN</small><strong id="r27-shutdown-time">0.0 s</strong></div></div><div class="r28-shutdown-buttons"><button type="button" id="r27-chute" class="r28-chute-button">PULL CHUTES<small>Deploy parachutes</small></button><button type="button" id="r27-brake" class="r28-brake-button">HOLD BRAKE<small>Slow the car down</small></button></div><p class="race-control-hint">ET is locked. Pull the chutes and slow down to return to the pits.</p></div></div>';
  document.body.appendChild(el);document.body.style.overflow='hidden';
  const get=id=>el.querySelector('#r27-'+id),canvas=get('canvas'),ctx=canvas.getContext('2d');
  function listen(target,type,fn,options){target.addEventListener(type,fn,options);listeners.push(()=>target.removeEventListener(type,fn,options));}
  function close(){if(done)return;done=true;cancelAnimationFrame(raf);listeners.forEach(f=>f());el.remove();document.body.style.overflow=oldOverflow;}
- function abort(){if(phase==='run'||phase==='tree'){if(!window.confirm('Abandon this pass and return to the pits?'))return;}close();onCancel?.();}
+ function finishPass(status){if(done)return;const slip=timedSlip||result(run);if(shutdown)slip.shutdown=shutdownResult(shutdown,status||shutdown.status||'Interrupted');close();onResult(slip);}
+ function abort(){if(phase==='shutdown'){if(window.confirm('Return to the pits? The timed slip will be saved with an interrupted shutdown.'))finishPass('Interrupted');return;}if(phase==='run'||phase==='tree'){if(!window.confirm('Abandon this pass and return to the pits?'))return;}close();onCancel?.();}
  get('exit').onclick=abort;
  function selectMode(next){
   mode=next;neutral=null;tilt=0;get('touch').classList.toggle('selected',mode==='Touch');get('tilt').classList.toggle('selected',mode==='Tilt');get('assist').classList.toggle('selected',mode==='Assisted');
@@ -80,26 +112,32 @@ function open(opts){
  let activeLights={};
  function lights(set){const key=Object.keys(set).filter(k=>set[k]).join(',');if(key===lastLights)return;lastLights=key;activeLights=set;el.querySelectorAll('[data-light]').forEach(n=>n.classList.toggle('lit',!!set[n.dataset.light]));}
  function status(t){if(lastStatus!==t){lastStatus=t;get('status').textContent=t;}}
- let pedalPress=()=>{gas=true;if(phase==='tree'){launchAt=performance.now();const rt=greenShown?(launchAt-greenAt)/1000:-Math.max(.001,(greenAt-launchAt)/1000);run=create(profile,clamp(rt,-10,60));phase='run';}};
+ let pedalPress=()=>{gas=true;if(phase==='tree'){launchAt=performance.now();const rt=greenShown?(launchAt-greenAt)/1000:-Math.max(.001,(greenAt-launchAt)/1000);run=create({...profile,burnout:burnoutResult(burnout)},clamp(rt,-10,60));phase='run';}};
  const hold=(id,on,off)=>{const b=get(id);listen(b,'pointerdown',e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch{}on();b.classList.add('held');});for(const type of ['pointerup','pointercancel','lostpointercapture'])listen(b,type,()=>{off();b.classList.remove('held');});};
- hold('gas',pedalPress,()=>gas=false);hold('left',()=>left=true,()=>left=false);hold('right',()=>right=true,()=>right=false);
- listen(window,'keydown',e=>{if(e.code==='Space'&&(phase==='tree'||phase==='run')){e.preventDefault();if(!e.repeat){keyGas=true;pedalPress();}}else if(e.code==='ArrowLeft'){e.preventDefault();keys.left=true;}else if(e.code==='ArrowRight'){e.preventDefault();keys.right=true;}});
- listen(window,'keyup',e=>{if(e.code==='Space'){gas=keyGas=false;}if(e.code==='ArrowLeft')keys.left=false;if(e.code==='ArrowRight')keys.right=false;});
- listen(window,'blur',()=>{gas=keyGas=left=right=false;keys.left=keys.right=false;});
- listen(document,'visibilitychange',()=>{if(document.hidden&&(phase==='run'||phase==='tree')){close();onCancel?.('Pass canceled because the app was backgrounded.');}});
+ hold('gas',pedalPress,()=>gas=false);hold('burn-gas',()=>{burnGas=true;get('burn-finish').disabled=true;},()=>{burnGas=false;get('burn-finish').disabled=false;});hold('brake',()=>brake=true,()=>brake=false);
+ get('chute').onclick=()=>{if(phase==='shutdown'&&pullChute(shutdown)){get('chute').disabled=true;get('chute').innerHTML='CHUTES OUT<small>Deployed</small>';get('chute').classList.add('deployed');status('CHUTES DEPLOYED');}};hold('left',()=>left=true,()=>left=false);hold('right',()=>right=true,()=>right=false);
+ listen(window,'keydown',e=>{if(e.code==='Space'){e.preventDefault();if(!e.repeat){if(phase==='burnout-active'){burnGas=true;get('burn-finish').disabled=true;}else if(phase==='tree'||phase==='run'){keyGas=true;pedalPress();}else if(phase==='shutdown')brake=true;}}else if(e.code==='KeyC'&&phase==='shutdown'){get('chute').onclick();}else if(e.code==='ArrowLeft'){e.preventDefault();keys.left=true;}else if(e.code==='ArrowRight'){e.preventDefault();keys.right=true;}});
+ listen(window,'keyup',e=>{if(e.code==='Space'){gas=keyGas=burnGas=brake=false;get('burn-finish').disabled=false;}if(e.code==='ArrowLeft')keys.left=false;if(e.code==='ArrowRight')keys.right=false;});
+ listen(window,'blur',()=>{gas=keyGas=left=right=burnGas=brake=false;get('burn-finish').disabled=false;keys.left=keys.right=false;});
+ listen(document,'visibilitychange',()=>{if(document.hidden){if(phase==='shutdown')finishPass('Interrupted');else if(phase==='run'||phase==='tree'){close();onCancel?.('Pass canceled because the app was backgrounded.');}}});
  get('step').onclick=()=>{
-  if(phase==='burnout'){phase='burning';burnUntil=performance.now()+1150;get('step').disabled=true;status('Burnout in progress');}
-  else if(phase==='prestage'){phase='stage';lights({pre:true});status('Pre-staged · bump into stage');get('step').textContent='Stage';}
+  if(phase==='burnout'){phase='burnout-active';get('setup').hidden=true;get('burnout').hidden=false;status('Burnout box · hold gas to spin tires');}
   else if(phase==='stage'){phase='tree';treeStart=performance.now()+650+Math.random()*1000;greenAt=treeStart+1500;greenShown=false;lights({pre:true,stage:true});get('setup').hidden=true;get('drive').hidden=false;status('Fully staged · watch the tree');}
  };
+ get('burn-finish').onclick=()=>{if(phase!=='burnout-active'||burnGas)return;phase='stage';get('burnout').hidden=true;get('setup').hidden=false;get('step').textContent='Stage';lights({pre:true});get('rpm').style.width='0%';get('grip').textContent='Tires '+heatLabel(burnout.heat).toLowerCase();status('Pre-staged · bump into stage');};
  function renderScene(now){
   const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight),dpr=Math.min(2,window.devicePixelRatio||1);
   const size=w+'x'+h+'@'+dpr;if(size!==lastSize){lastSize=size;canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);}
-  ctx.setTransform(dpr,0,0,dpr,0,0);draw(ctx,w,h,run,phase,now,greenAt,profile);
+  ctx.setTransform(dpr,0,0,dpr,0,0);const visualRun=shutdown&&run?{...run,distance:1320+shutdown.distance,speed:shutdown.speed,spin:0}:run;draw(ctx,w,h,visualRun,phase,now,greenAt,profile,burnout,shutdown);
  }
  function frame(now){
   if(done)return;const dt=clamp((now-last)/1000,0,.12);last=now;
-  if(phase==='burning'&&now>=burnUntil){phase='prestage';get('step').disabled=false;get('step').textContent='Pre-stage';status('Burnout complete · approach the beams');}
+  if(phase==='burnout-active'){
+   stepBurnout(burnout,dt,burnGas);const label=heatLabel(burnout.heat);
+   get('heat-value').textContent=Math.round(burnout.heat)+'%';get('burn-time').textContent=burnout.seconds.toFixed(1)+' s';get('heat-state').textContent=label;get('heat-state').className=label==='Ready'?'green':label==='Too hot'?'red':'orange';get('heat-bar').style.width=burnout.heat+'%';get('rpm').style.width=burnGas?'82%':'12%';get('gear').textContent='G1';
+   get('grip').textContent='Tires '+label.toLowerCase();get('burn-finish').textContent=burnout.seconds>.05?'Roll to pre-stage':'Skip burnout & pre-stage';get('burn-finish').disabled=burnGas;
+   status(burnGas?'REAR TIRES SPINNING':burnout.seconds>.05?'RELEASED · roll to pre-stage':'Burnout box · hold gas to spin tires');
+  }
   if(phase==='tree'){
    const t=now-treeStart;
    if(t>=1500){if(!greenShown){greenShown=true;greenAt=now;}lights({pre:true,stage:true,green:true});status('GREEN · GO!');}
@@ -115,13 +153,21 @@ function open(opts){
    get('grip').textContent=run.spin>.45?'Tire shake / spin':run.spin>.12?'Wheelspin':'Hooked';get('lane').textContent=Math.abs(run.x)<.6?'Lane center':Math.abs(run.x).toFixed(1)+' ft '+(run.x<0?'left':'right');
    get('guide').style.setProperty('--car-offset',clamp(run.x/5.65,-1,1)*45+'%');
    if(run.distance>75)get('tree').style.opacity='0';
-   if(run.done){const slip=result(run);close();onResult(slip);return;}
+   if(run.done){timedSlip=result(run);timedSlip.burnout=run.profile.burnout;
+    if(timedSlip.et===null){finishPass();return;}
+    phase='shutdown';gas=keyGas=left=right=false;brake=false;keys.left=keys.right=false;shutdown=createShutdown(run.speed,profile.brakeQuality);
+    get('drive').hidden=true;get('shutdown').hidden=false;get('tree').style.opacity='0';get('finish-et').textContent=timedSlip.et.toFixed(3)+' s';get('trap').textContent=timedSlip.mph.toFixed(1)+' mph';get('rpm').style.width='0%';get('gear').textContent='N';status('FINISH · pull chutes!');}
+  }
+  else if(phase==='shutdown'){
+   stepShutdown(shutdown,dt,brake);get('speed').textContent=Math.round(shutdown.speed*MPH);get('shutdown-time').textContent=shutdown.seconds.toFixed(1)+' s';get('grip').textContent=shutdown.chuteAt===null?'Chutes armed':'Chutes deployed';get('lane').textContent=brake?'Braking':'Coasting';
+   status(shutdown.chuteAt!==null?'CHUTES OUT · '+(brake?'BRAKING':'SLOWING DOWN'):brake?'BRAKING · chutes available':'FINISH · pull chutes!');
+   if(shutdown.done){finishPass(shutdown.status);return;}
   }
   renderScene(now);raf=requestAnimationFrame(frame);
  }
  if(ctx)raf=requestAnimationFrame(frame);else{close();onCancel?.('This browser does not support the race canvas.');}
 }
-function draw(c,w,h,run,phase,now,greenAt,p){
+function draw(c,w,h,run,phase,now,greenAt,p,burnout,shutdown){
  const distance=run?.distance||0,lat=run?.x||0,shake=run?.spin||0;
  const horizon=h*.36+Math.sin(now*.037)*shake*2, cx=w*.49, focal=w*.85, eye=5.8, near=5.0;
  const project=(x,z)=>({x:cx+(x-lat)*focal/(z+near),y:horizon+eye*focal/(z+near),s:focal/(z+near)});
@@ -162,13 +208,23 @@ function draw(c,w,h,run,phase,now,greenAt,p){
   c.fillStyle=p.opponent.color||'#bcbfc4';c.beginPath();c.moveTo(left,y+carH*.32);c.lineTo(left+carW*.18,y);c.lineTo(left+carW*.78,y);c.lineTo(left+carW,y+carH*.32);c.lineTo(left+carW,a.y-carH*.18);c.lineTo(left,a.y-carH*.18);c.closePath();c.fill();
   c.fillStyle='#1c2830';c.fillRect(left+carW*.23,y+carH*.08,carW*.53,carH*.33);c.fillStyle='#d32c24';c.fillRect(left+carW*.07,y+carH*.61,carW*.22,carH*.13);c.fillRect(left+carW*.71,y+carH*.61,carW*.22,carH*.13);c.fillStyle='#171b1e';c.fillRect(left-carW*.06,y+carH*.45,carW*1.12,carH*.055);
  }
- if(phase==='burning'){for(let i=0;i<16;i++){const x=w*(.12+i*.055),y=h*.75+Math.sin(now*.006+i)*14;c.beginPath();c.ellipse(x,y,27+Math.sin(i+now*.001)*8,16,0,0,Math.PI*2);c.fillStyle='rgba(213,220,221,.17)';c.fill();}}
+ if(phase==='burnout-active'&&burnout?.smoke>0){for(let i=0;i<24;i++){const x=w*(.03+i*.041),y=h*.64+Math.sin(now*.006+i)*22;c.beginPath();c.ellipse(x,y,30+Math.sin(i+now*.001)*10,23,0,0,Math.PI*2);c.fillStyle='rgba(230,232,232,'+(.15*burnout.smoke)+')';c.fill();}}
  // Hood and windshield structure form the stable cockpit reference.
  const hoodY=h*.79, hoodColor=p.color||'#6f3027',grad=c.createLinearGradient(0,hoodY,0,h);grad.addColorStop(0,hoodColor);grad.addColorStop(.25,hoodColor);grad.addColorStop(1,'#111519');
  poly([{x:w*.13,y:h},{x:w*.28,y:hoodY+h*.025},{x:w*.40,y:hoodY},{x:w*.60,y:hoodY},{x:w*.72,y:hoodY+h*.025},{x:w*.87,y:h}],grad);
  poly([{x:w*.37,y:h*.89},{x:w*.43,y:hoodY-h*.01},{x:w*.57,y:hoodY-h*.01},{x:w*.63,y:h*.89}],'#202429');
  c.strokeStyle='rgba(255,255,255,.20)';c.lineWidth=2;c.beginPath();c.moveTo(w*.3,hoodY+h*.03);c.lineTo(w*.21,h);c.moveTo(w*.7,hoodY+h*.03);c.lineTo(w*.79,h);c.stroke();
  poly([{x:0,y:0},{x:w*.035,y:0},{x:w*.14,y:h},{x:0,y:h}],'#202326');poly([{x:w,y:0},{x:w*.965,y:0},{x:w*.86,y:h},{x:w,y:h}],'#202326');
+ // Rear-view inset makes the deployed parachutes visible from the cockpit.
+ if(shutdown&&shutdown.chuteAt!==null){
+  const u=clamp((shutdown.seconds-shutdown.chuteAt)/.65,0,1),mw=Math.min(w*.35,145),mh=mw*.37,mx=(w-mw)/2,my=h*.12;
+  c.fillStyle='#0d1013';c.fillRect(mx-3,my-3,mw+6,mh+6);c.fillStyle='#566d7a';c.fillRect(mx,my,mw,mh);
+  c.save();c.beginPath();c.rect(mx,my,mw,mh);c.clip();
+  for(let i=0;i<2;i++){const xx=mx+mw*(.24+i*.52),yy=my+mh*.21,rr=mw*.2*u;
+   c.strokeStyle='#dedbcf';c.lineWidth=1;for(let t=-1;t<=1;t++){c.beginPath();c.moveTo(xx+t*rr*.8,yy+rr*.2);c.lineTo(mx+mw*.5,my+mh*.88);c.stroke();}
+   c.beginPath();c.ellipse(xx,yy,Math.max(1,rr),Math.max(1,rr*.48),0,Math.PI,2*Math.PI);c.lineTo(xx+rr,yy+rr*.2);c.quadraticCurveTo(xx,yy-rr*.13,xx-rr,yy+rr*.2);c.closePath();c.fillStyle='#dfc6a0';c.fill();c.strokeStyle='#826d56';c.stroke();
+  }c.restore();
+ }
  c.fillStyle='#121619';c.fillRect(0,h*.96,w,h*.04);
 }
 API.open=open;
