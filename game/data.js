@@ -1,4 +1,4 @@
-/* DRAGRACEWEEK 0.20.3 — prototype catalog. Names are references; costs and performance are game values. */
+/* DRAGRACEWEEK 0.21 — prototype catalog. Names are references; costs and performance are game values. */
 (function(root){
 const slots=[
  ['engine','Engine assembly'],['adder','Power adder'],['trans','Transmission'],['tires','Race tires'],['streetTires','Street tires'],['suspension','Suspension'],['fuel','Dual fuel system'],['ecu','Engine management'],['dash','Race dash'],['rear','Rear end'],['cooling','Cooling'],['brakes','Brakes'],['oil','Engine oil'],['headers','Headers']
@@ -158,7 +158,7 @@ const events=[
  ['Sick 66',10,3,9,'Mo-Kan → Bonne Terre → Midstate → Midstate → Bonne Terre → Mo-Kan'],
  ['Race Week 2.0',10,23,29,'SRCA → Thunder Valley → Tulsa → Mo-Kan → SRCA'],
  ['PRI / World Championship Awards',12,10,12,'Indianapolis']
-].map(([name,month,start,end,route],i)=>({id:'event-'+i,name,month,start,end,route,race:i!==12}));
+].map(([name,month,start,end,route],i)=>({id:'event-'+i,name,month,start,end,route,race:i!==12,entryFee:i===12?0:end-start+1>=6?450:250}));
 // Real-racer reference cars; independent from dealership stock and career save state.
 const racers=[
  {id:'bryant-goldstone',name:'Bryant Goldstone',cars:[
@@ -193,6 +193,6 @@ const racers=[
  {id:'les-smith',name:'Les Smith',cars:[{id:'drw-027-les-smith',name:'2011 Chevrolet Camaro',art:'racers-08',panel:1}]},
  {id:'will-fair',name:'Will Fair',cars:[{id:'drw-032-will-fair',name:'1956 Chevrolet Bel Air',art:'racers-08',panel:2}]}
 ];
-root.DRWData={VERSION:'0.20.3',racers,SCHEMA:1,slots,parts,models,facilities,equipment,crew,events,stock,streetBuild,elite,classes:['Unlimited','Ultimate Iron','Small Tire','Naturally Aspirated','Stick Shift','Street']};
+root.DRWData={VERSION:'0.21',racers,SCHEMA:1,slots,parts,models,facilities,equipment,crew,events,stock,streetBuild,elite,classes:['Unlimited','Ultimate Iron','Small Tire','Naturally Aspirated','Stick Shift','Street']};
 if(typeof module!=='undefined')module.exports=root.DRWData;
 })(typeof globalThis!=='undefined'?globalThis:window);
