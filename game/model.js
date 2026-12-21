@@ -408,6 +408,24 @@ function setupPits(s){
  s.notices.unshift('Race car unloaded. Competition trailer and transport rig are parked. Awaiting tech inspection.');
  return s.trip;
 }
+// Fictional inspection based on the existing build model, not real sanctioning rules.
+function techStatus(s){
+ const t=s.trip;need(t&&t.status==='pits','Set up your pits before tech.');
+ const r=entryById(s,t.entryId),v=car(s,t.car),m=metrics(v);
+ const checks=[
+ {label:'Entry and co-driver',ok:s.crew.some(c=>c.id===r.coDriver&&c.active),detail:r.driverName+' · '+r.coDriverName},
+ {label:'Required components and fit',ok:m.ready,detail:m.issues.join('; ')||'All required components installed and compatible.'},
+ {label:'Class eligibility',ok:m.eligible.includes(r.className),detail:r.className},
+ {label:'Brakes and tires',ok:['brakes','tires','streetTires'].every(k=>v.parts[k]?.condition>=35),detail:'Minimum simulated condition: 35%.'},
+ {label:'Workshop completion',ok:!activeJobs(s).some(j=>j.car===v.id),detail:'No outstanding installation or repair jobs.'}
+ ];return {checks,ready:checks.every(c=>c.ok),approved:t.tech?.status==='approved'};
+}
+function inspectTech(s){
+ const result=techStatus(s);need(!result.approved,'Tech already approved.');
+ s.trip.tech={status:result.ready?'approved':'failed',hour:s.hour};
+ if(result.ready){record(s,car(s,s.trip.car),'Passed event tech inspection.');s.notices.unshift('Tech approved. Ready for race day.');}
+ return s.trip.tech;
+}
 function upgradeGarage(s){homeOnly(s);need(s.garageLevel<D.facilities.length-1,'Already at maximum garage level.');const f=D.facilities[s.garageLevel+1];post(s,-f.cost,'Upgrade to '+f.name,'Garage');s.garageLevel++}
 function buyEquipment(s,eid){homeOnly(s);const e=E[eid];need(e,'Unknown upgrade.');need(!hasEquip(s,eid),'Already equipped or included in your garage.');post(s,-e.cost,'Installed '+e.name,'Garage');s.equipment.push(eid)}
 function hire(s,cid){homeOnly(s);const c=C[cid];need(c,'Unknown crew member.');let person=s.crew.find(x=>x.id===cid);need(!person?.active,'Already on crew.');post(s,-c.cost,'First week — '+c.name,'Crew');if(person)person.active=true;else s.crew.push({id:cid,active:true});if(!s.coDriver)s.coDriver=cid}
@@ -464,6 +482,7 @@ function upgradeSave(s){
  if(s.version==='0.21'){s.trailer??=null;s.supplies??={};s.version='0.22';s.notices.unshift('v0.22: Competition trailers and event preparation are available. Your entries and builds are preserved.');}
  if(s.version==='0.22'){s.rigLevel??=1;s.trip??=null;s.version='0.23';s.notices.unshift('v0.23: Event travel and transport upgrades are available. Existing trailer loadout and entries preserved.');}
  if(s.version==='0.23'){s.version='0.24';s.notices.unshift('v0.24: Six new drivers added to the reference roster.');}
+ if(s.version==='0.24'){s.version='0.25';s.notices.unshift('v0.25: Tech inspection is available at the track.');}
  return validate(s);
 }
 function validPhoto(value){return typeof value==='string'&&value.length<=220000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(value)}
@@ -524,11 +543,12 @@ function validate(s){
      need(Number.isInteger(t.departAt)&&t.departAt>=r.updatedAt&&t.departAt>=s.trailer.prepared?.hour&&t.arriveAt===t.departAt+t.travelHours&&t.arriveAt===s.hour&&t.arriveAt<deadline&&t.late===(t.arriveAt>start)&&Number.isInteger(t.wages)&&t.wages>=0,'Invalid trip dates.');
      need(s.crew.some(c=>c.id===r.coDriver&&c.active)&&prepStatus(s,r.id).prepared,'Registered loadout changed after travel.');
      need(['arrived','pits'].includes(t.status)&&(t.status==='arrived'?t.pitAt===null:t.pitAt===s.hour),'Invalid arrival status.');
+     if(t.tech!==undefined){need(t.status==='pits'&&t.tech&&['approved','failed'].includes(t.tech.status)&&t.tech.hour===s.hour,'Invalid tech receipt.');if(t.tech.status==='approved')need(techStatus(s).ready,'Approved car no longer meets tech requirements.');}
    }
  }
  need(new Set(ids).size===ids.length,'Duplicate identity in save.');need(s.cars.length<=caps(s).cars&&inventoryUsed(s)<=caps(s).storage&&activeJobs(s).length<=caps(s).bays,'Capacity exceeded.');need(s.ledger.length===0||s.ledger[0].balance===s.cash,'Ledger balance mismatch.');
  return s;
 }
-root.DRW={D,P,M,C,E,T,S,ROOKIE_SKILLS,DRIVER_AVATARS,rookieProfile,money,date,eventHour,nextEvent,eventById,registration,registrationIssues,registerEvent,withdrawEvent,registeredEventStart,entryById,trailerValue,buyTrailer,sellTrailer,assignTrailer,unloadTrailer,customizeTrailer,serviceTrailer,cargoSize,isPacked,trailerLoad,spareReason,packPart,unpackPart,buyPackedPart,supplyOwned,supplyPacked,packSupply,unpackSupply,prepStatus,confirmPreparation,rig,upgradeRig,defaultTravelMiles,travelQuote,travelToEvent,setupPits,name,copy,create,facility,hasEquip,caps,activeJobs,inventoryUsed,car,selected,buyCar,sellCar,valueCar,buyPart,sellPart,fit,installable,workTime,schedule,tune,metrics,upgradeGarage,buyEquipment,hire,fire,setCo,advance,testRun,cheat,validate,upgradeSave,setPhoto,validPhoto,DEFAULT_LOOK,GRAPHICS,HOOD_DECALS,appearance,paintQuote,applyAppearance};
+root.DRW={D,P,M,C,E,T,S,ROOKIE_SKILLS,DRIVER_AVATARS,rookieProfile,money,date,eventHour,nextEvent,eventById,registration,registrationIssues,registerEvent,withdrawEvent,registeredEventStart,entryById,trailerValue,buyTrailer,sellTrailer,assignTrailer,unloadTrailer,customizeTrailer,serviceTrailer,cargoSize,isPacked,trailerLoad,spareReason,packPart,unpackPart,buyPackedPart,supplyOwned,supplyPacked,packSupply,unpackSupply,prepStatus,confirmPreparation,rig,upgradeRig,defaultTravelMiles,travelQuote,travelToEvent,setupPits,techStatus,inspectTech,name,copy,create,facility,hasEquip,caps,activeJobs,inventoryUsed,car,selected,buyCar,sellCar,valueCar,buyPart,sellPart,fit,installable,workTime,schedule,tune,metrics,upgradeGarage,buyEquipment,hire,fire,setCo,advance,testRun,cheat,validate,upgradeSave,setPhoto,validPhoto,DEFAULT_LOOK,GRAPHICS,HOOD_DECALS,appearance,paintQuote,applyAppearance};
 if(typeof module!=='undefined')module.exports=root.DRW;
 })(typeof globalThis!=='undefined'?globalThis:window);

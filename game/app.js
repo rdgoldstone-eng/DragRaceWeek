@@ -525,18 +525,22 @@ function rigShop(){
  (!owned&&!lower?prepButton('Upgrade · '+money(cost),'rig-review',{level:spec.level},state.cash<cost,'')+(state.cash<cost?'<p class="small orange">Insufficient funds</p>':''):'')+'</article>';
  }).join(''));
 }
+function techPanel(){
+ const t=state.trip,q=G.techStatus(state),done=q.approved,failed=t.tech?.status==='failed';
+ return section('Tech inspection', '<p class="small">'+(done?'Inspection approved. Your entry is cleared for race day.':failed?'Inspection failed. Review the items below.':'Present your registered car for the simulated inspection.')+'</p>'+q.checks.map(c=>row(c.label,c.detail,pill(c.ok?'Pass':'Fail',c.ok?'good':'bad'))).join('')+(done?'<div class="entry-ready"><span class="green">✓</span><div><b>TECH APPROVED</b><p class="small">Staging and timed passes arrive in v0.26. Your approval is saved.</p></div></div>':action(failed?'Recheck inspection':'Go to Tech Inspection','tech-inspect',{},'','block'))+'<p class="small">Game checks only. Dedicated safety equipment and trackside repairs are not yet modeled.</p>');
+}
 function arrivalPage(){
  const t=state.trip,r=G.entryById(state,t.entryId),e=G.eventById(r.eventId),v=G.car(state,t.car),pits=t.status==='pits',spec=G.rig(state),load=G.trailerLoad(state);
  return heading(e.name,pits?'Pit area · '+t.location:'Arrived at the track · '+t.location)+
- '<section class="panel arrival-card"><div class="row top"><div class="grow"><span class="caps green">'+(pits?'Pit setup complete':'Arrival confirmed')+'</span><h2>'+esc(t.destination)+'</h2><p class="small">'+dayLabel(t.arriveAt)+'</p></div>'+pill(pits?'Awaiting tech':'Arrived','good')+'</div>'+
- '<div class="arrival-steps"><div class="done"><span>✓</span>Transport</div><div class="'+(pits?'done':'active')+'"><span>'+(pits?'✓':'2')+'</span>Pit setup</div><div><span>3</span>Tech</div></div>'+
+ '<section class="panel arrival-card"><div class="row top"><div class="grow"><span class="caps green">'+(pits?'Pit setup complete':'Arrival confirmed')+'</span><h2>'+esc(t.destination)+'</h2><p class="small">'+dayLabel(t.arriveAt)+'</p></div>'+pill(t.tech?.status==='approved'?'Tech approved':pits?'Awaiting tech':'Arrived','good')+'</div>'+
+ '<div class="arrival-steps"><div class="done"><span>✓</span>Transport</div><div class="'+(pits?'done':'active')+'"><span>'+(pits?'✓':'2')+'</span>Pit setup</div><div class="'+(t.tech?.status==='approved'?'done':pits?'active':'')+'"><span>'+(t.tech?.status==='approved'?'✓':'3')+'</span>Tech</div></div>'+
  vehicleArt(v)+'<h3>'+esc(r.carName)+'</h3><p class="small">'+esc(r.className)+' · '+esc(r.coDriverName)+' ('+esc(G.C[r.coDriver].role)+')</p>'+
  (t.late?'<p class="notice">Arrival recorded after the scheduled opening day began. No racing penalty is applied in this prototype.</p>':'')+
  '<div class="metric-grid arrival-metrics">'+metric('Travel',t.miles.toLocaleString()+' mi')+metric('Fatigue',t.fatigue+' / 100')+metric('Trip cost',money(t.total))+'</div>'+
  '<div class="travel-costs">'+row('Transport rig',spec.name,'')+row('Competition trailer',load.space+' / '+load.capacity+' units packed','')+row('Race car',pits?'Unloaded in your pit':'Loaded on the transport rig','')+row('Co-driver','Arrived with the team',pill('Present','good'))+'</div>'+
- (pits?'<div class="entry-ready"><span class="green">✓</span><div><b>Ready for tech inspection</b><p class="small">Your rig is parked. Your competition trailer and supplies are ready for the event. Tech inspection comes in the next update.</p></div></div>':action('Unload car & set up pits','travel-setup',{},'','block'))+
- '</section>'+section('Travel receipt','<div class="travel-costs">'+row('Fuel','',money(t.fuel))+row('Food','',money(t.food))+row('Lodging',t.nights+' night'+(t.nights===1?'':'s'),money(t.lodging))+row('Trip total','', '<b class="orange">'+money(t.total)+'</b>')+(t.wages?row('Crew wages paid','Regular weekly payroll',money(t.wages)):'')+'</div>'+action('View finances','nav',{view:'finance'},'secondary','block'))+
- '<p class="small travel-note">This update ends at pit setup. Home garage work and further time advancement pause while you are at the event. Your career is saved for the upcoming tech and racing modules.</p>';
+ (pits?'':action('Unload car & set up pits','travel-setup',{},'','block'))+
+ '</section>'+(pits?techPanel():'')+section('Travel receipt','<div class="travel-costs">'+row('Fuel','',money(t.fuel))+row('Food','',money(t.food))+row('Lodging',t.nights+' night'+(t.nights===1?'':'s'),money(t.lodging))+row('Trip total','', '<b class="orange">'+money(t.total)+'</b>')+(t.wages?row('Crew wages paid','Regular weekly payroll',money(t.wages)):'')+'</div>'+action('View finances','nav',{view:'finance'},'secondary','block'))+
+ '<p class="small travel-note">This update ends at tech approval. Home garage work and time advancement remain paused until the racing module.</p>';
 }
 function travelPage(){
  if(state.trip)return arrivalPage();
@@ -622,6 +626,7 @@ document.addEventListener('click',e=>{
   case 'rig-buy':mutate(s=>G.upgradeRig(s,Number(d.level)),'Transport upgraded.');break;
   case 'travel-review':{const q=G.travelQuote(state,d.id,Number(travelMilesDraft));if(!q.ready)throw Error(q.reasons[0]);confirmAction('Depart for '+G.eventById(q.eventId).name,'<p>'+esc(q.origin)+' to '+esc(q.destination)+'</p><p>Depart '+dayLabel(q.departAt)+'<br>Arrive '+dayLabel(q.arriveAt)+'</p><div class="entry-cost"><div><span class="small">Travel expenses</span><strong>'+money(q.total)+'</strong></div><div><span class="small">Including crew payroll</span><strong>'+money(q.required)+'</strong></div></div><p class="small">This simulates the wait and trip, carries your registered car and packed trailer, and pauses your career at the track. Home garage work and return travel resume in a future update.</p>'+ (q.late?'<p class="notice">You will arrive after the scheduled start.</p>':''),'Depart & simulate trip','travel-depart',{id:d.id,miles:q.miles});break}
   case 'travel-depart':if(mutate(s=>G.travelToEvent(s,d.id,Number(d.miles)),'Arrived at the first track.'))go('travel');break;
+  case 'tech-inspect':mutate(s=>G.inspectTech(s),r=>r.status==='approved'?'Tech approved.':'Inspection failed. Review the checklist.');break;
   case 'travel-setup':if(mutate(s=>G.setupPits(s),'Pit setup complete. Ready for tech.'))go('travel');break;
   case 'prep-tab':if(prepTabs.some(([k])=>k===d.tab)){prepTab=d.tab;render();window.scrollTo(0,0)}break;
   case 'prep-shop-slot':prepSpareSlot=d.slot;prepTab='spares';render();window.scrollTo(0,0);break;
