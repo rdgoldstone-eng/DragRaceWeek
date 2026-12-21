@@ -1,3 +1,25 @@
+# DragRaceWeek — v0.29
+**Event Completion & Return Home**
+
+## Install this update
+1. Export your current career from **Save & Settings** first.
+2. Extract the ZIP. Replace the four included files in **game/**, then replace the root **index.html** and **README.md**. Leave **race.js**, **paint.js** and all existing **assets/** in place.
+3. Wait for GitHub Pages to deploy and open your usual game URL. The banner should read **v0.29**.
+4. If your existing v0.27/v0.28 save already submitted the last day's slip, open **Event / At the Track**. The completion screen is available immediately. No replay or reset is required.
+
+## Finish your event
+- Final class and overall standings use the average of all submitted quarter-mile ETs. Every official and practice pass is retained in the daily archive. Incomplete rival records are unranked; ties use final-day ET, then name. Rival times and class assignments are simulated.
+- Review results, then **Confirm results & collect awards**. Prizes are credited only once. Weekend class podium: $750 / $350 / $150, overall win $2,000. Major (six or more scheduled calendar days) class podium: $2,000 / $1,000 / $500, overall win $5,000. Overall and class payouts stack; all amounts are fictional. Quickest submitted pass and personal best speed are shown; AI trap speeds are not modeled yet.
+- Championship points follow the project design: 1 tech, 5 per accepted daily pass, 10 completion, 8/5/3 class podium, 8/4/3/2/1 for 5/6/7/8/9-second average, 1 for beating an existing simulated class average record, and 1/2 for more than 900/1,150 competition street miles. First event establishes a record baseline, not a bonus. Transport mileage does not count. Best eight events count each season.
+- **Load race car & trailer**, review estimated return distance, expenses and payroll, and **Depart & return home**. The return trip uses the existing rig and simulates the time from the scheduled event end through home arrival. Default mileage is the outbound estimate and can be corrected for a different finish track. Unused parts and supplies stay owned, unload into the home inventory, and the trailer is unassigned. Funds need to cover return expenses and scheduled payroll; the garage remains locked until arrival. If another previously registered event has already opened by the time you arrive, it is marked missed (no entry refund).
+- **Career Results** in My Driver, More, the desktop navigation or the garage shortcuts shows lifetime finishes, wins, podiums, personal best valid ET/MPH, prize money, street miles, season points and archived event results. Completed events show on the calendar. This update tracks the player's season scores; it does not yet simulate a full AI season, PRI championship ceremony, DNF outcomes or skill progression.
+- Existing v0.27 / v0.28 saves migrate with their entries, trackside tunes, original passes, checkpoint legs, finances and all owned equipment preserved.
+
+## Verification
+Tested a legacy completed five-day Sick Week save through final results, prize payout (including a winning fixture), pack-up, save/reload, travel confirmation, clock and payroll progression, home garage and next event registration. Also checked duplicate awards, archive integrity, best-eight scoring, old registration/preparation/travel and racing regressions. Physical iPhone/Safari testing remains necessary.
+
+---
+
 # DragRaceWeek — v0.28
 **Trackside Controls**
 
@@ -161,8 +183,8 @@ No build step, installation, test scripts, ZIP files or original PNGs are needed
 
 ## Testing & scope
 
-Use the existing GitHub Pages URL or a local HTTP server (some browsers restrict canvas image access from file URLs). Autosave is stored locally in the browser; export/import JSON for backups. The version banner reads v0.28. Model and simulated UI tests pass for the v0.22 packed-save migration, rig upgrades and fatigue, mileage and costs, payroll, correct registered-car and cargo preservation, late arrival, receipt validation, duplicate-trip prevention, home-action locks, persisted pit setup, registration, trailer packing, and save migration. Existing garage, market, layered paint and canvas-render regression tests pass. v0.28 regression tests pass for trackside tuning, save migration, burnout, staging, manual chute deployment and braking in the canvas harness, slip preservation, street progression and five-day event completion. Physical iPhone/Safari testing remains necessary.
+Use the existing GitHub Pages URL or a local HTTP server (some browsers restrict canvas image access from file URLs). Autosave is stored locally in the browser; export/import JSON for backups. The version banner reads v0.29. Model and simulated UI tests pass for the v0.22 packed-save migration, rig upgrades and fatigue, mileage and costs, payroll, correct registered-car and cargo preservation, late arrival, receipt validation, duplicate-trip prevention, home-action locks, persisted pit setup, registration, trailer packing, and save migration. Existing garage, market, layered paint and canvas-render regression tests pass. v0.28 regression tests pass for trackside tuning, save migration, burnout, staging, manual chute deployment and braking in the canvas harness, slip preservation, street progression and five-day event completion. Physical iPhone/Safari testing remains necessary.
 
-Cockpit racing, tree reaction, steering, initial tech, provisional AI rivals and checkpoint street legs are implemented. Detailed road breakdowns, roadside cargo consumption, return-home travel, final event awards, points and sponsorships are future modules. The reference cars, fictional budgets, prototype ratings, class estimates and brand representations are for private game development. Obtain any necessary asset/name permissions before public release.
+Cockpit racing, tree reaction, steering, initial tech, provisional AI rivals and checkpoint street legs are implemented. Final event results, player championship points, archives and return-home travel are implemented as of v0.29. Detailed road breakdowns, roadside cargo consumption, full rival seasons, skill progression, PRI awards and sponsorships are future modules. The reference cars, fictional budgets, prototype ratings, class estimates and brand representations are for private game development. Obtain any necessary asset/name permissions before public release.
 
 Developer regression scripts remain outside the deployment folder. For the local sandbox, tap the version five times quickly, then use the previously supplied developer code to add funds.
