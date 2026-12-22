@@ -1,3 +1,22 @@
+# DragRaceWeek — v0.38
+**Home Test & Tune outings**
+
+## Install
+Export your career from **Save & Settings** first. This is a six-file patch to v0.37.1: replace **index.html**, **README.md**, **game/data.js**, **game/model.js**, **game/app.js**, and **game/race.js**. Keep every other file and existing asset. Verify v0.38 after GitHub Pages deploys.
+
+## Changes
+- Home Test & Tune is now a separate outing. Elkhart careers default to US 131 Motorsports Park, with an editable simulated distance of 75 miles (three hours of towing each way). Other homes start with a configurable local drag strip.
+- Travel, waiting for the track to open, attempts, overnight stays and the return tow all advance the actual career calendar. Work orders, weekly crew pay, market refreshes and yearly income still process.
+- Sessions run 09:00–17:00, with a maximum of six attempts per calendar day and one hour per attempt. Aborts and interrupted attempts still consume a slot; reloading or leaving and returning cannot reset that day's count.
+- Bring one car; use the same cockpit and adjust race tune and surface. Stay for another day or return home to unlock the garage. Prior practice history and outing records are retained.
+- The next competition's date and estimated departure window are visible. Registered events reserve towing time (when available) and six hours for setup; testing cannot run beyond that window. Unregistered event dates can pass.
+- Practice still has no entry fee, mechanical wear, official DNF, or championship points; only calendar time is charged. All distances and session rules are simulation defaults, not actual track policies.
+
+## Verification
+Model and UI tests cover towing, elapsed time, pass limits, cancellation, reload recovery, staying overnight, same-day re-entry, return to garage, registration cutoff and save migration. The existing native-canvas timing block and cockpit tests also passed. Real iPhone playtesting remains.
+
+---
+
 # DragRaceWeek — v0.37.1
 **Orange timing blocks and centerline**
 
