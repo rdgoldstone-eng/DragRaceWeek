@@ -1,3 +1,22 @@
+# DragRaceWeek — v0.39
+**Model-specific opponent cars**
+
+## Install
+Export your career from **Save & Settings** first. This is a five-file patch to v0.38.1: replace **index.html**, **README.md**, **game/data.js**, **game/model.js**, and **game/race.js**. Keep every other file and asset. Verify v0.39 after GitHub Pages deploys. No new image files are needed.
+
+## Changes
+- All 32 named active racers have rendering profiles based on their existing roster models and reference artwork, with model-specific body proportions, cab and rooflines, paint, side graphics, wheels, bumper styles and drag wings.
+- Rendered in the cockpit as lightweight perspective meshes instead of a single generic rear-facing car. The camera projects the visible side and rear surfaces into the other lane as the cars move. Tires and other body details stay attached to the car.
+- Low deck wings on Pro Mods are extensions of the body; the raised wing treatment is reserved for reference cars that use separate raised wings. Local fictional racers use the family of their listed car.
+- The other car is stationary at staging and follows its own simulated reaction time and ET. Track-relative position uses simulation time while the player is racing, including after a red light; dropped frames cannot independently move the AI car. Opponent cars slow after the finish.
+- Existing opponent selection, official AI times, AI failures, player's physics, staging controls, track scenery, timeslips and career calendar are unchanged. Home practice is still solo.
+- These are stylized 3D interpretations, not exact photogrammetric vehicle models. Paint, rear trim, aero and hardware are approximations where the roster images don't show them. In particular, models without complete reference images will need later art refinements.
+
+## Verification
+Rendered every roster model and local car-family fallbacks, verified genuine event profiles and unchanged AI field/official ET data, tested staging, reaction times, distance, finish behavior, dropped-frame immunity and active-outing migration. Full native-canvas cockpit, practice, staging visuals, timeslip physics and Test & Tune UI regressions passed. Real-device visual and performance playtesting remains.
+
+---
+
 # DragRaceWeek — v0.38.1
 **Starting-line visual fix**
 
