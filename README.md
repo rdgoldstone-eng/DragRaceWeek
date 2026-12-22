@@ -1,3 +1,20 @@
+# DragRaceWeek — v0.36.1
+**Smoother track motion**
+
+## Install
+Export your career from **Save & Settings** first. This is a five-file patch to v0.36: replace **index.html**, **README.md**, **game/data.js**, **game/model.js**, and **game/race.js** (five files total). Keep all other game files and existing assets, including assets/racing/. Verify v0.36.1 after GitHub Pages deploys.
+
+## Visual changes
+- The high-frequency scrolling asphalt texture is replaced by calmer, low-contrast grain, broad tire grooves and sparse pavement details.
+- Pavement patches, seams, lane edges, walls, poles and timing markers preserve world-space perspective and distance. Fine grain stays stable instead of flickering or stretching at high speed.
+- Camera shake and wall-joint contrast are reduced.
+- No changes to actual velocity, launch, steering physics, ET, tree timing, practice mode, wear or event progression. All existing practice and event slips remain intact.
+
+## Verification
+Compared real canvas frames at 220 mph. A central-road frame difference measurement fell from 11.83 to 0.82 mean intensity levels (about 93% lower), while landmarks continued moving. Identical simulated vehicle physics produced identical slips in the previous and updated versions. Save migration preserves practice history. Physical iPhone frame rate and motion perception still require playtesting.
+
+---
+
 # DragRaceWeek — v0.36
 **Home Test Track**
 
