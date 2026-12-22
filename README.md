@@ -1,3 +1,20 @@
+# DragRaceWeek — v0.37.1
+**Orange timing blocks and centerline**
+
+## Install
+Export your career from **Save & Settings** first. This is a five-file patch to v0.37: replace **index.html**, **README.md**, **game/data.js**, **game/model.js**, and **game/race.js**. Keep all other files and assets. Verify v0.37.1 after GitHub Pages deploys.
+
+## Changes
+- Low red-orange timing sensor blocks appear in the center lane divider, with a bright top, shaded sides, dark sensor window and ground shadow.
+- The projected roadway has two white center stripes. Blocks sit between them and stay anchored to simulated distances at the start, 60, 330, eighth-mile speed trap, 660, 1000, quarter-mile speed trap and finish.
+- The blocks become larger as the car approaches and pass out of the view naturally. The actual speed, heading and lateral position control the projection; there is no looping or artificially sped-up visual animation.
+- Both home practice and event racing use the same marker rendering. The generalized positions and block sizes are visual approximations, not an exact reproduction of every track. Existing scenery, physics, controller behavior, timing calculations and saves are unchanged.
+
+## Verification
+Native canvas previews checked at ten distances. Fixed marker geometry, perspective growth, steering parallax, passed-marker removal, unchanged physics, and save migration tested. Full cockpit and race-day UI regression tests also run. Mobile playtesting remains to confirm perceived speed and visibility.
+
+---
+
 # DragRaceWeek — v0.37
 **Car-specific cockpit appearance**
 
