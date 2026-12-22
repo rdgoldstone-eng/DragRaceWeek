@@ -1,3 +1,37 @@
+# DragRaceWeek — v0.39.4.1
+**Bryant Goldstone — corrected Corvette racing artwork**
+
+## Install
+Export your career from Save & Settings first. Install over v0.39.4 (or v0.39.3 if the first Corvette patch was skipped). Replace index.html, README.md, game/data.js, game/model.js and game/race.js. Overwrite assets/racing/bryant-goldstone-corvette.webp (add it if skipped). Keep Bailey's and Ned's existing artwork and all other files. Verify v0.39.4.1 after GitHub Pages deploys.
+
+## Changes
+- Replaces all four Corvette racing views with the approved photo-based artwork: lower roof, sharper rear, proper integrated wing, wider parachute placement, dark side exhaust and long wheelie bars.
+- Adjusts the Corvette-specific image anchors so the tires, not the wheelie bar wheels, define the car's ground contact and its body scale.
+- No changes to garage artwork, opponent selection, race physics, performance, controls or career progress. Bailey and Ned retain their existing sprites.
+- Artwork is an artistic rendering, not a measured 3D model; angle changes and tire placement are approximate. Real-device playtesting remains.
+
+## Verification
+Checked all four frame crops, cockpit renders and Corvette-specific event-roster binding. Bailey, Ned, general opponent and save-migration regressions passed. Simulation results unchanged.
+
+---
+
+# DragRaceWeek — v0.39.4
+**Bryant Goldstone — 1953 Corvette racing artwork**
+
+## Install
+Export your career from Save & Settings first. Install over v0.39.3. Replace index.html, README.md, game/data.js, game/model.js and game/race.js. Add assets/racing/bryant-goldstone-corvette.webp. Keep Ned's and Bailey's assets and all other existing files. Verify v0.39.4 after GitHub Pages deploys.
+
+## Changes
+- Bryant's 1953 Corvette receives dedicated four-angle transparent race-view artwork based on the existing garage illustration, including red-and-black flames, slicks, side exhaust, a low integrated drag wing and dual parachute packs.
+- The artwork is bound to the exact Corvette event car, not Bryant's Javelin or Chevelle. Ned and Bailey retain their dedicated artwork.
+- Race times, opponent selection, physics, controls and saved progress are unchanged.
+- Rear details are an artistic interpretation rather than a verified rear photograph. The four discrete sprite angles approximate rotation.
+
+## Verification
+Checked all four angle selections, exact live event-roster binding, fallback rendering, Corvette cockpit previews, Bailey and Ned regression tests, save migration and unchanged race simulation. Mobile playtesting remains.
+
+---
+
 # DragRaceWeek — v0.39.3
 **Tom Bailey — Sick Seconds 2.0 racing artwork**
 
