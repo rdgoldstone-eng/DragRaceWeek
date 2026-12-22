@@ -1,3 +1,26 @@
+# DragRaceWeek — v0.35
+**Live portrait cockpit**
+
+## Install
+Export your career from **Save & Settings** first. Extract this patch into the existing repository. Replace the five changed files in **game/** (app.js, data.js, model.js, race.js, style.css), and root **index.html** and **README.md**. Add the two new WebP files in **assets/racing/**, keeping their folder names. Do not replace/delete your other assets or game/paint.js. This is a nine-file patch, not a standalone copy of the game. Wait for GitHub Pages to deploy; verify v0.35 in the header.
+
+## Controls
+- **Gas (green):** Hold to burn out or accelerate; release to lift. Sliding a held finger downward reduces the pedal.
+- **Yellow button:** Tap PRE-STAGE after releasing gas, then hold BUMP. Once the beams are staged, the tree automatically begins. For a transbrake-equipped car, keep holding the yellow button and gas; the yellow button changes to TRANSBRAKE. Release it on green. No intervening dialog, setup panel or launch button.
+- **Conventional:** After bumping into stage, release yellow and press gas on green. With manual transmissions, yellow becomes SHIFT during the run.
+- **Steer:** Slide up on the left vertical control to turn right and down to turn left. Release to center. Tilt and steering assist remain optional; the touch slider overrides either while pressed. Recenter tilt through the gear button before staging.
+- **Brake (red):** Hold to slow down. **Chutes (small red button):** Enabled after the finish stripe. Deploy, then brake to finish the shutdown and save the slip.
+- **Pit setup:** Choose steering, launch method, RPM and boost before entering the cockpit. Incompatible cars use conventional launch. Launch preferences are saved with your career; defaults follow the selected tune.
+- Desktop testing controls: Space gas, S partial gas, B yellow control, arrows steering, D brake, C chutes, Shift manual gear change.
+
+## Graphics and scope
+The cockpit uses two new generated photo-style WebP layers (under 500 KB combined) and live gauges, tree lamps, moving track marks, perspective motion, wheelie pitch, lane offset, and approximate opponent motion. Only those two new images are included. One representative mountain strip and orange cockpit are shared for now; neither the backdrop nor the opponent silhouette is a vehicle-specific 3D model. Venue-specific artwork and improved movement are future work. Racing physics, mechanical wear, timed runs, session clock, daily submission and road/event progression retain v0.34 behavior. The gas, chute and brake controls preserve the existing burnout and shutdown mechanics. A canceled transbrake touch during staging returns safely to pre-stage instead of launching.
+
+## Verification
+Automated tests passed for old-save migration, transbrake and conventional launch, immediate tree, cancellation/re-bump, red light, steering slider direction and return, burnout heat, shutdown and saved timeslip, session charging, previous physics, session UI, race-day cutoff and road progression. Real canvas frames were rendered with the supplied WebP assets. A local browser executable was unavailable, so the complete CSS layout, mobile Safari multi-touch, tilt feel and graphical performance require device playtesting. The values and control behaviors are game mechanics, not real-world driving or equipment recommendations.
+
+---
+
 # DragRaceWeek — v0.34
 **Race-Day Timing, Performance & Cockpit**
 
