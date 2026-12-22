@@ -130,12 +130,9 @@ function open(opts){
  const {profile,onResult,onCancel}=opts, canTransbrake=!!profile.transbrake&&!profile.manual;
  const method=canTransbrake&&profile.launchPreference!=='Conventional'?'Transbrake':'Conventional';
  const launch=createLaunch(profile,profile.launchRPM??(profile.tune==='Conservative'?3000:4000),profile.launchBoost??(profile.tune==='Aggressive'?80:profile.tune==='Conservative'?40:60));
- let phase='burnout',burnout=createBurnout(profile),shutdown=null,timedSlip=null,run=null,treeTime=0,greenAt=0,greenShown=false,stagePos=0,held=false,gasPointer=null,transPointer=null,brakePointer=null,steerPointer=null,gas=0,keyGas=false,keyPartial=false,keyBrake=false,left=false,right=false,slider=0,brake=false,startY=0,mode=profile.steering==='Assisted'?'Assisted':'Touch',tilt=0,neutral=null,rawAngle=null,tiltSeen=false,tiltWhen=0,done=false,raf=0,last=performance.now(),lastSize='',lastStatus='',lastLights='',listeners=[],oldOverflow=document.body.style.overflow;
+ let phase='burnout',burnout=createBurnout(profile),shutdown=null,timedSlip=null,run=null,treeTime=0,greenAt=0,greenShown=false,stagePos=0,approach=0,treeLights={},held=false,gasPointer=null,transPointer=null,brakePointer=null,steerPointer=null,gas=0,keyGas=false,keyPartial=false,keyBrake=false,left=false,right=false,slider=0,brake=false,startY=0,mode=profile.steering==='Assisted'?'Assisted':'Touch',tilt=0,neutral=null,rawAngle=null,tiltSeen=false,tiltWhen=0,done=false,raf=0,last=performance.now(),lastSize='',lastStatus='',lastLights='',listeners=[],oldOverflow=document.body.style.overflow;
  const el=document.createElement('section');el.className='drw-race-overlay r35-overlay';el.setAttribute('aria-label','DragRaceWeek racing cockpit');
- const row=k=>'<div class="r35-tree-row"><i data-light="'+k+'"></i><i data-light="'+k+'"></i></div>';
- const staging=k=>'<div class="r35-tree-row r35-tree-small"><i data-light="'+k+'"></i><i data-light="'+k+'"></i><i data-light="'+k+'"></i><i data-light="'+k+'"></i></div>';
- el.innerHTML='<div class="r35-cockpit"><canvas id="r27-canvas" aria-label="Live first-person racing view"></canvas>'+
- '<div class="r35-tree" id="r27-tree" aria-label="Drag racing Christmas tree" hidden><div class="r35-tree-head">'+staging('pre')+staging('stage')+['a1','a2','a3','green','red'].map(row).join('')+'</div><div class="r35-tree-pole"></div><div class="r35-tree-foot"></div></div>'+
+ el.innerHTML='<div class="r35-cockpit"><canvas id="r27-canvas" aria-label="Live first-person racing view" data-lights=""></canvas>'+
  '<button class="r35-settings" id="r27-exit" type="button" aria-label="Cockpit settings or return to pits">⚙</button><button class="r35-chutes" id="r27-chute" disabled type="button">CHUTES</button>'+
  '<div class="r35-steer" id="r27-steering" role="slider" aria-label="Steer right by sliding up, left by sliding down" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0" tabindex="0"><span>↑<small>R</small></span><div class="r35-steer-rail"><i id="r27-knob"></i></div><span><small>L</small>↓</span></div>'+
  '<div class="r35-status" id="r27-status" aria-live="polite">BURNOUT</div>'+
@@ -150,7 +147,7 @@ function open(opts){
  function finishPass(s){if(done)return;const slip=timedSlip||result(run);if(shutdown)slip.shutdown=shutdownResult(shutdown,s||shutdown.status||'Interrupted');close();onResult(slip);}
  function abort(){if(phase==='shutdown'){if(window.confirm('Return to pits? Save this slip with an interrupted shutdown?'))finishPass('Interrupted');return;}if(!window.confirm(profile.practice?'Return to the test track? This attempt uses a pass slot and an hour.':'Return to pits? This attempt uses race-day time.'))return;close();onCancel?.();}
  function status(t){if(t!==lastStatus){lastStatus=t;get('status').textContent=t;}}
- function lights(set){const key=Object.keys(set).filter(k=>set[k]).join(',');if(key!==lastLights){lastLights=key;el.querySelectorAll('[data-light]').forEach(n=>n.classList.toggle('lit',!!set[n.dataset.light]));}}
+ function lights(set){treeLights=set;const key=Object.keys(set).filter(k=>set[k]).join(',');if(key!==lastLights){lastLights=key;canvas.setAttribute('data-lights',key);canvas.setAttribute('aria-label','Live first-person racing view · '+(key||'tree unlit'));}}
  function currentPedal(){return keyGas?1:keyPartial?.62:gas;}
  function setMode(m){mode=m;tilt=0;neutral=rawAngle=null;tiltSeen=false;tiltWhen=performance.now();['touch','tilt','assist'].forEach((v,i)=>get(v).classList.toggle('selected',m===['Touch','Tilt','Assisted'][i]));get('mode-note').textContent=m==='Tilt'?'Hold your phone in your normal position.':m==='Assisted'?'Automatic corrections; slider overrides assist.':'Slide up for right, down for left. Release to center.';}
  setMode(mode);
@@ -164,7 +161,7 @@ function open(opts){
  function startTree(){phase='tree';treeTime=0;greenAt=0;greenShown=false;lights({pre:true,stage:true});status('STAGED · WATCH TREE');}
  function beginRun(){if(phase!=='tree')return;const now=performance.now(),rt=greenShown?clamp((now-greenAt)/1000,-10,60):-Math.max(.001,TREE_TOTAL-treeTime);if(!greenShown)greenAt=now+Math.max(1,(TREE_TOTAL-treeTime)*1000);const info=method==='Transbrake'?{method,rpm:launch.rpm,boost:launch.boost,charge:Math.round(launch.charge*100)}:{method,rpm:null,boost:null,charge:0};run=create({...profile,burnout:burnoutResult(burnout),launch:info},rt);run.mode=mode;phase='run';tb.textContent=profile.manual?'SHIFT':'TRANSBRAKE';tb.disabled=!profile.manual;status(rt<0?'RED LIGHT':'LAUNCH');}
  function pressTrans(){if(!options.hidden)return false;
-  if(phase==='burnout'){if(currentPedal()>0)return false;resetStage();get('tree').hidden=false;return false;}
+  if(phase==='burnout'){if(currentPedal()>0)return false;resetStage();return false;}
   if(phase==='prestage'||(phase==='staged'&&method==='Transbrake')){held=true;tb.classList.add('held');return true;}
   if(phase==='run'&&profile.manual)shift(run);
   return false;
@@ -191,7 +188,7 @@ function open(opts){
  listen(window,'blur',resetInputs);
  listen(document,'visibilitychange',()=>{if(document.hidden){if(phase==='shutdown')finishPass('Interrupted');else if(phase==='run'||phase==='tree'){close();onCancel?.('Attempt canceled when app was backgrounded.');}}});
  function renderScene(now){const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight),dpr=Math.min(1.6,window.devicePixelRatio||1),size=w+'x'+h+'@'+dpr;if(lastSize!==size){lastSize=size;canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);}ctx.setTransform(dpr,0,0,dpr,0,0);const v=shutdown&&run?{...run,distance:1320+shutdown.distance,speed:shutdown.speed,spin:0,wheelie:0,steerFiltered:(run.steerFiltered||0)*Math.exp(-shutdown.seconds*2),sideSpeed:(run.sideSpeed||0)*Math.exp(-shutdown.seconds*2)}:run;
-  if(assets.track?.complete&&assets.track.naturalWidth&&assets.cockpit?.complete&&assets.cockpit.naturalWidth)drawPhoto(ctx,w,h,v,phase,now,greenAt,profile,burnout,stagePos,assets,shutdown);else draw(ctx,w,h,v,phase==='burnout'?'burnout-active':phase,now,greenAt,profile,burnout,shutdown);
+  if(assets.track?.complete&&assets.track.naturalWidth&&assets.cockpit?.complete&&assets.cockpit.naturalWidth)drawPhoto(ctx,w,h,v,phase,now,greenAt,profile,burnout,stagePos,assets,shutdown,treeLights,approach);else draw(ctx,w,h,v,phase==='burnout'?'burnout-active':phase,now,greenAt,profile,burnout,shutdown,stagePos,treeLights,approach);
  }
  function frame(now){if(done)return;const dt=clamp((now-last)/1000,0,.12);last=now;let speed=0,rpm=1000;
   if(!options.hidden){renderScene(now);raf=requestAnimationFrame(frame);return;}
@@ -199,7 +196,7 @@ function open(opts){
   const keyboard=(right?1:0)-(left?1:0),manual=steerPointer!==null||keyboard!==0,steer=keyboard||(steerPointer!==null?slider:mode==='Tilt'?tilt:0);
   get('knob').style.top=(50-steer*45)+'%';sb.setAttribute('aria-valuenow',String(Math.round(steer*100)));
   if(phase==='burnout'){stepBurnout(burnout,dt,currentPedal()>.05);rpm=1000+Math.round(currentPedal()*4900);status('BURNOUT · '+Math.round(burnout.heat)+'% · '+heatLabel(burnout.heat,profile).toUpperCase());tb.disabled=currentPedal()>0;}
-  if(phase==='prestage'){tb.disabled=false;if(!held)status('PRE-STAGED · HOLD BUMP');if(held){stagePos=Math.min(65,stagePos+dt*87);if(method==='Transbrake')stepLaunch(launch,dt,true,currentPedal());rpm=Math.round(1000+(launch.rpm-1000)*launch.charge);status('BUMPING');if(stagePos>=65)staged();}}
+  if(phase==='prestage'){approach=Math.min(1,approach+dt*3);tb.disabled=false;if(!held)status('PRE-STAGED · HOLD BUMP');if(held){stagePos=Math.min(65,stagePos+dt*87);if(method==='Transbrake')stepLaunch(launch,dt,true,currentPedal());rpm=Math.round(1000+(launch.rpm-1000)*launch.charge);status('BUMPING');if(stagePos>=65)staged();}}
   if(phase==='staged'){
    if(method==='Transbrake'){stepLaunch(launch,dt,held, currentPedal());rpm=Math.round(1000+(launch.rpm-1000)*launch.charge);status(held?'STAGED · HOLD GAS':currentPedal()>0?'STAGED · HOLD TRANSBRAKE':'STAGED · HOLD BOTH');if(held&&currentPedal()>.25)startTree();}
    else startTree();
@@ -222,7 +219,7 @@ function open(opts){
   }
   if(phase==='shutdown'){stepShutdown(shutdown,dt,brake||keyBrake);speed=shutdown.speed*MPH;status(timedSlip.et.toFixed(3)+' s · '+(shutdown.chuteAt===null?'PULL CHUTES':'CHUTES OUT'));if(shutdown.done){finishPass(shutdown.status);return;}}
   get('speed').textContent=String(Math.round(speed));get('rpm-value').textContent=String(rpm);get('rpm').style.width=clamp(rpm/7200*100,0,100)+'%';
-  const tree=get('tree');tree.hidden=phase==='burnout'||phase==='shutdown'||!!(run&&run.distance>48);if(!tree.hidden){const d=run?.distance||stagePos*.025;tree.style.transform='translate('+((run?.x||0)*-5-cameraMotion(run).yaw*220+d*2.9)+'%,'+(d*1.2)+'%) scale('+(1+d*.047)+')';}
+
   renderScene(now);raf=requestAnimationFrame(frame);
  }
  if(ctx){raf=requestAnimationFrame(frame);if(profile.steering==='Tilt')enableTilt();}else{close();onCancel?.('This browser does not support the race canvas.');}
@@ -271,19 +268,12 @@ function movingStrip(c,w,h,track,d,speed,vanX,vanY,project,quad,blend){
  // low contrast. Scrolling high-frequency scanlines at hundreds of feet/sec
  // caused aliasing (bright streaks and flicker) on mobile displays.
  // Only identifiable pavement details and roadside objects move in world space.
- const nearY=Math.min(h*.56,vanY+h*.339),farY=vanY+h*.013,row=3;
- const texY=ih*.58,texH=ih*.38,span=nearY-farY;
+ const nearY=Math.min(h*.56,vanY+h*.339),farY=vanY+h*.013,span=nearY-farY;
  if(span>0){
-  c.save();c.clip();c.globalAlpha=blend*.26;
-  const edges=[-16.5,26,68.5].map(x=>[project(x,0),project(x,1800)]);
-  const atY=(pair,y)=>{const [a,b]=pair;return b.x+(a.x-b.x)*clamp((y-b.y)/(a.y-b.y||1),0,1);};
-  for(let y=farY;y<nearY;y+=row){
-   const t=clamp((y-farY)/span,0,1);
-   const sy=texY+texH*t,sh=Math.min(ih-sy,texH*row/span+1);
-   const [ax,mx,bx]=edges.map(pair=>atY(pair,y+row*.5));
-   if(mx>0&&ax<w&&mx-ax>.25)c.drawImage(track,iw*.12,sy,iw*.76,sh,ax,y,mx-ax,row+.25);
-   if(bx>0&&mx<w&&bx-mx>.25)c.drawImage(track,iw*.12,sy,iw*.76,sh,mx,y,bx-mx,row+.25);
-  }
+  // One stable asphalt sample rather than many overlapping fractional scanlines.
+  // Clip only to the road polygon, so no pavement texture touches the sky or grass.
+  c.save();c.clip();c.globalAlpha=blend*.20;
+  c.drawImage(track,iw*.22,ih*.68,iw*.50,ih*.24,-w*.25,farY,w*1.50,span);
   c.restore();
  }
  // Broad, matte rubbered-in grooves remain continuous from the horizon.
@@ -488,20 +478,68 @@ function drawTimingBlocks(c,w,h,project,distance,center,unitWidth,unitDepth,heig
   }
  }
 }
-function drawPhoto(c,w,h,run,phase,now,greenAt,p,burnout,stagePos,assets,shutdown){
- const d=run?.distance||stagePos*.025,speed=run?.speed||0;
- const travel=clamp((d-1)/48,0,1),blend=travel*travel*(3-2*travel);
+// Single stationary starter tree, on the lane divider ahead of the start.
+// The camera's longitudinal position is continuous across staging and launch.
+const TREE_STATION=42;
+function sceneDistance(run,phase,stagePos=0,approach=1){
+ if(run)return run.distance;
+ if(phase==='burnout'||phase==='burnout-active')return -6;
+ return 0-(65-clamp(stagePos,0,65))*.025-(1-clamp(approach,0,1))*4.375;
+}
+function treeGeometry(project,distance,center=26,scale=1){
+ const remaining=TREE_STATION-distance;
+ if(remaining<0)return null;
+ const at=project(center,remaining);
+ return {...at,s:at.s*scale,remaining};
+}
+function drawStarterTree(c,w,h,project,distance,lights={},center=26,scale=1){
+ const q=treeGeometry(project,distance,center,scale);
+ if(!q)return;
+ const {x,y,s}=q,tw=w*.35*s,th=h*.77*s;
+ if(x+tw*.75<0||x-tw*.75>w||y-th>h)return;
+ // Draw the post, concrete footing and lamp assembly in local dimensions.
+ // They're part of the perspective scene and move with the lane divider.
+ c.save();c.translate(x,y);c.scale(tw,th);
+ c.fillStyle='rgba(10,13,16,.30)';c.beginPath();c.ellipse(.04,0,.60,.032,0,0,Math.PI*2);c.fill();
+ c.fillStyle='#938c7a';c.beginPath();c.moveTo(-.40,0);c.lineTo(.38,0);c.lineTo(.29,-.14);c.lineTo(-.30,-.14);c.closePath();c.fill();
+ c.fillStyle='#c1baa8';c.beginPath();c.moveTo(-.40,0);c.lineTo(-.30,-.14);c.lineTo(-.12,-.14);c.lineTo(-.14,0);c.closePath();c.fill();
+ const metal=c.createLinearGradient(-.12,0,.12,0);metal.addColorStop(0,'#15191c');metal.addColorStop(.40,'#64696b');metal.addColorStop(.65,'#313638');metal.addColorStop(1,'#111518');
+ c.fillStyle=metal;c.fillRect(-.105,-.95,.21,.92);
+ c.fillStyle='#272b2d';c.fillRect(-.48,-1,.96,.72);c.fillStyle='#4e5355';c.fillRect(-.48,-1,.065,.72);c.fillStyle='#171b1d';c.fillRect(-.43,-.996,.86,.045);
+ const radius=(small)=>small?.083:.175;
+ function lamp(lx,ly,k,small=false){
+  const r=radius(small),ry=r*tw/th,lit=!!lights[k],green=k==='green',red=k==='red';
+  c.fillStyle='#101416';c.beginPath();c.ellipse(lx,ly,r*1.17,ry*1.18,0,0,Math.PI*2);c.fill();
+  c.fillStyle=lit?(green?'#60ff8b':red?'#ff5147':'#ffdf68'):(green?'#234337':red?'#502629':'#624721');c.beginPath();c.ellipse(lx,ly,r,ry,0,0,Math.PI*2);c.fill();
+  if(lit){
+   c.fillStyle=green?'rgba(116,255,155,.23)':red?'rgba(255,68,50,.24)':'rgba(255,203,63,.24)';c.beginPath();c.ellipse(lx,ly,r*1.52,ry*1.52,0,0,Math.PI*2);c.fill();
+   c.fillStyle=green?'#daffe3':red?'#ffc6b7':'#fff5bd';c.beginPath();c.ellipse(lx-r*.12,ly-ry*.12,r*.57,ry*.57,0,0,Math.PI*2);c.fill();
+  }else{
+   c.fillStyle='rgba(255,255,255,.15)';c.beginPath();c.ellipse(lx-r*.25,ly-ry*.30,r*.38,ry*.24,0,0,Math.PI*2);c.fill();
+  }
+ }
+ for(const [i,k] of ['pre','stage'].entries()){
+  const ly=-.944+i*.075;c.fillStyle='#111517';c.fillRect(-.52,ly-.028,1.04,.056);
+  for(const lx of [-.34,-.14,.14,.34])lamp(lx,ly,k,true);
+ }
+ for(const [i,k] of ['a1','a2','a3','green','red'].entries())for(const lx of [-.245,.245])lamp(lx,-.775+i*.111,k);
+ c.restore();
+}
+function drawPhoto(c,w,h,run,phase,now,greenAt,p,burnout,stagePos,assets,shutdown,treeLights={},approach=1){
+ const d=sceneDistance(run,phase,stagePos,approach),speed=run?.speed||0;
+ // The road photo must remain intact throughout burnout, bump and staged waiting.
+ const travel=run?clamp((d-3)/48,0,1):0,blend=travel*travel*(3-2*travel);
  const {project,vanX,vanY,yaw,bank,lat}=perspectiveCamera(w,h,run,now);
  // The view rotates around the driver's eye. The cockpit remains attached to
  // the car; near lane edges move much more than the distant horizon.
  c.save();c.translate(w*.39,vanY);c.rotate(bank);c.translate(-w*.39,-vanY);
  const dx=-Math.tan(yaw)*w*.83-lat*w*.028,dy=vanY-h*.265;
- const zoom=Math.max(1.02+Math.min(.15,d/1200),1+Math.abs(dx/w)*3);
+ const zoom=Math.max(1.02+Math.min(.15,Math.max(0,d)/1200),1+Math.abs(dx/w)*3);
  c.fillStyle='#375a8a';c.fillRect(-w*.09,-h*.09,w*1.18,h*1.18);
  c.drawImage(assets.track,dx+(1-zoom)*w*.39,dy-h*.080+(1-zoom)*h*.345,w*zoom,h*zoom);
  const quad=(a,b,z,z2,color)=>{const pts=[project(a,z),project(b,z),project(b,z2),project(a,z2)];c.beginPath();pts.forEach((v,i)=>i?c.lineTo(v.x,v.y):c.moveTo(v.x,v.y));c.closePath();c.fillStyle=color;c.fill();};
- movingStrip(c,w,h,assets.track,d,speed,vanX,vanY,project,quad,blend);
- if(phase!=='burnout'){
+ if(blend>0)movingStrip(c,w,h,assets.track,d,speed,vanX,vanY,project,quad,blend);
+ {
   // The actual timing stripe and markers pass through the view at real distances.
   const marks=[10,60,330,660,1000,1320];
   for(const mark of marks){const z=mark-d;if(z<0||z>750)continue;
@@ -527,13 +565,14 @@ function drawPhoto(c,w,h,run,phase,now,greenAt,p,burnout,stagePos,assets,shutdow
   c.fillStyle='#202629';c.fillRect(x+cw*.05,y+ch*.48,cw*.9,ch*.26);c.fillStyle='#e04632';c.fillRect(x+cw*.08,y+ch*.52,cw*.25,ch*.12);c.fillRect(x+cw*.67,y+ch*.52,cw*.25,ch*.12);
   c.fillStyle='#161a1b';if(rival.et<7)c.fillRect(x+cw*.40,y+ch*.56,cw*.2,ch*.23);c.fillStyle='#aeb8bc';c.fillRect(x+cw*.08,y+ch*.82,cw*.84,ch*.04);
  }}
+ drawStarterTree(c,w,h,project,d,treeLights);
  if(phase==='burnout'&&burnout.smoke>.01){for(let i=0;i<12;i++){const px=w*(.18+i*.063),py=h*(.43+Math.sin(i+now*.004)*.021),r=w*(.11+.04*Math.sin(i*3)**2);const smoke=c.createRadialGradient(px,py,0,px,py,r);smoke.addColorStop(0,'rgba(230,235,238,'+burnout.smoke*.30+')');smoke.addColorStop(1,'rgba(230,235,238,0)');c.fillStyle=smoke;c.fillRect(px-r,py-r,r*2,r*2);}}
  c.restore();
  drawCockpit(c,w,h,p,assets.cockpit);
  drawWheelRim(c,w,h,assets.cockpit,run?.steerFiltered||0);
 }
-function draw(c,w,h,run,phase,now,greenAt,p,burnout,shutdown){
- const distance=run?.distance||0,lat=run?.x||0,shake=run?.spin||0;
+function draw(c,w,h,run,phase,now,greenAt,p,burnout,shutdown,stagePos=0,treeLights={},approach=1){
+ const distance=sceneDistance(run,phase,stagePos,approach),lat=run?.x||0,shake=run?.spin||0;
  const wheelie=run?.wheelie||0,horizon=h*.36+wheelie*h*.085+Math.sin(now*.037)*shake*3, cx=w*.49, focal=w*.85, eye=5.8, near=5.0;
  const {yaw,bank}=cameraMotion(run),cos=Math.cos(yaw),sin=Math.sin(yaw);
  const project=(x,z)=>{const X=x-lat,Z=Math.max(0,z)+near,depth=Math.max(1,Z*cos+X*sin),s=focal/depth;return {x:cx+(X*cos-Z*sin)*s,y:horizon+eye*s,s};};
@@ -614,6 +653,7 @@ function draw(c,w,h,run,phase,now,greenAt,p,burnout,shutdown){
   c.fillStyle='#859297';c.fillRect(left+carW*.09,a.y-carH*.18,carW*.82,carH*.035);
   if(p.opponent.et<7){c.fillStyle='#1c252b';c.fillRect(a.x-carW*.11,y+carH*.63,carW*.22,carH*.21);c.strokeStyle='#878785';c.lineWidth=Math.max(.5,s*.04);c.strokeRect(a.x-carW*.10,y+carH*.65,carW*.20,carH*.17);}
  }
+ drawStarterTree(c,w,h,project,distance,treeLights,7.3,12/focal);
  if(phase==='burnout-active'&&burnout?.smoke>0){for(let i=0;i<24;i++){const x=w*(.03+i*.041),y=h*.64+Math.sin(now*.006+i)*22;c.beginPath();c.ellipse(x,y,30+Math.sin(i+now*.001)*10,23,0,0,Math.PI*2);c.fillStyle='rgba(230,232,232,'+(.15*burnout.smoke)+')';c.fill();}}
  c.restore();
  // Hood and windshield structure form the stable cockpit reference.
