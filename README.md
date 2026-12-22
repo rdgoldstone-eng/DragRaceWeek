@@ -1,3 +1,21 @@
+# DragRaceWeek — v0.37
+**Car-specific cockpit appearance**
+
+## Install
+Export your career from **Save & Settings** first. This is a five-file patch to v0.36.2: replace **index.html**, **README.md**, **game/data.js**, **game/model.js**, and **game/race.js**. Keep all other game files and assets, including assets/racing/. No new artwork is needed. Verify v0.37 after GitHub Pages deploys.
+
+## Changes
+- The car you actually enter in an event or select for home practice now supplies its own visible hood, body paint, and fitted hood graphic layers.
+- Rounded Corvette fenders, Javelin/Pro Mod cowls, Cutlass twin contours, squared G-body and truck noses, modern/low-profile hoods and other model-family silhouettes replace the single orange hood.
+- Goldstone reference liveries follow the existing garage illustrations; marketplace cars start with their catalog paint and recognizable original hood treatments.
+- Saved custom paint, flames and independent twin/center/pinstripe hood decals appear in the live race. Side/door-only graphics stay outside the driver's view.
+- Hood geometry and graphics are lightweight approximations; the photographic roll cage, dashboard, windshield and wheel remain shared. No change to physics, staging, steering, timeslips, reliability, or event rules.
+
+## Verification
+Rendered ten real-canvas previews, checked catalog profile coverage, custom paint and hood decal propagation, original reference liveries, selected vs. registered car, save migration, unchanged physics, depth parallax and the full practice/event cockpit. Existing home-test and race-day UI tests passed. iPhone visual quality and performance still need player testing.
+
+---
+
 # DragRaceWeek — v0.36.2
 **Cockpit steering perspective**
 
