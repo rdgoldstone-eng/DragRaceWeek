@@ -1,4 +1,4 @@
-/* DragRaceWeek v0.36.1 — original dependency-free quarter-mile simulation and canvas cockpit. */
+/* DragRaceWeek v0.36.2 — original dependency-free quarter-mile simulation and canvas cockpit. */
 (function(root){
 'use strict';
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)), MPH=3600/5280, DIST=1320, K=2.45;
@@ -190,7 +190,7 @@ function open(opts){
  listen(window,'keyup',e=>{const k=e.code;if(k==='Space')keyGas=false;if(k==='KeyS')keyPartial=false;if(k==='KeyB')releaseTrans(false);if(k==='KeyD')keyBrake=false;if(k==='ArrowLeft'||k==='ArrowDown')left=false;if(k==='ArrowRight'||k==='ArrowUp')right=false;});
  listen(window,'blur',resetInputs);
  listen(document,'visibilitychange',()=>{if(document.hidden){if(phase==='shutdown')finishPass('Interrupted');else if(phase==='run'||phase==='tree'){close();onCancel?.('Attempt canceled when app was backgrounded.');}}});
- function renderScene(now){const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight),dpr=Math.min(1.6,window.devicePixelRatio||1),size=w+'x'+h+'@'+dpr;if(lastSize!==size){lastSize=size;canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);}ctx.setTransform(dpr,0,0,dpr,0,0);const v=shutdown&&run?{...run,distance:1320+shutdown.distance,speed:shutdown.speed,spin:0,wheelie:0}:run;
+ function renderScene(now){const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight),dpr=Math.min(1.6,window.devicePixelRatio||1),size=w+'x'+h+'@'+dpr;if(lastSize!==size){lastSize=size;canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);}ctx.setTransform(dpr,0,0,dpr,0,0);const v=shutdown&&run?{...run,distance:1320+shutdown.distance,speed:shutdown.speed,spin:0,wheelie:0,steerFiltered:(run.steerFiltered||0)*Math.exp(-shutdown.seconds*2),sideSpeed:(run.sideSpeed||0)*Math.exp(-shutdown.seconds*2)}:run;
   if(assets.track?.complete&&assets.track.naturalWidth&&assets.cockpit?.complete&&assets.cockpit.naturalWidth)drawPhoto(ctx,w,h,v,phase,now,greenAt,profile,burnout,stagePos,assets,shutdown);else draw(ctx,w,h,v,phase==='burnout'?'burnout-active':phase,now,greenAt,profile,burnout,shutdown);
  }
  function frame(now){if(done)return;const dt=clamp((now-last)/1000,0,.12);last=now;let speed=0,rpm=1000;
@@ -222,10 +222,33 @@ function open(opts){
   }
   if(phase==='shutdown'){stepShutdown(shutdown,dt,brake||keyBrake);speed=shutdown.speed*MPH;status(timedSlip.et.toFixed(3)+' s · '+(shutdown.chuteAt===null?'PULL CHUTES':'CHUTES OUT'));if(shutdown.done){finishPass(shutdown.status);return;}}
   get('speed').textContent=String(Math.round(speed));get('rpm-value').textContent=String(rpm);get('rpm').style.width=clamp(rpm/7200*100,0,100)+'%';
-  const tree=get('tree');tree.hidden=phase==='burnout'||phase==='shutdown'||!!(run&&run.distance>48);if(!tree.hidden){const d=run?.distance||stagePos*.025;tree.style.transform='translate('+((run?.x||0)*-5+d*2.9)+'%,'+(d*1.2)+'%) scale('+(1+d*.047)+')';}
+  const tree=get('tree');tree.hidden=phase==='burnout'||phase==='shutdown'||!!(run&&run.distance>48);if(!tree.hidden){const d=run?.distance||stagePos*.025;tree.style.transform='translate('+((run?.x||0)*-5-cameraMotion(run).yaw*220+d*2.9)+'%,'+(d*1.2)+'%) scale('+(1+d*.047)+')';}
   renderScene(now);raf=requestAnimationFrame(frame);
  }
  if(ctx){raf=requestAnimationFrame(frame);if(profile.steering==='Tilt')enableTilt();}else{close();onCancel?.('This browser does not support the race canvas.');}
+}
+// Rendering-only camera pose. Lateral position produces parallax with depth;
+// filtered steering and velocity produce a separate heading and a small chassis
+// roll. Physics and pass results never depend on these visual values.
+function cameraMotion(run){
+ const speed=Math.max(0,run?.speed||0),steer=clamp(run?.steerFiltered||0,-1,1),side=run?.sideSpeed||0;
+ const moving=clamp(speed/25,0,1);
+ const yaw=clamp((Math.atan2(side,speed+35)*1.55+steer*.050)*moving,-.14,.14);
+ const bank=clamp((steer*.010+side/(speed+60)*.095)*moving,-.022,.022);
+ return {lat:run?.x||0,yaw,bank};
+}
+function perspectiveCamera(w,h,run,now){
+ const speed=run?.speed||0,spin=run?.spin||0,wheelie=run?.wheelie||0;
+ const motion=clamp(speed/(220/MPH),0,1),{lat,yaw,bank}=cameraMotion(run);
+ const jitter=motion*(Math.sin(now*.022)*.00065+Math.sin(now*.038)*.00025)+spin*Math.sin(now*.041)*.003;
+ const center=w*(.39+jitter),vanY=h*.265+wheelie*h*.088+Math.sin(now*.027)*motion*h*.0008-(run?.shiftTime||0)*h*.035;
+ const cos=Math.cos(yaw),sin=Math.sin(yaw),cameraX=lat*2.65;
+ const project=(x,z)=>{
+  const X=x-cameraX,Z=Math.max(0,z)+16,depth=Math.max(4,Z*cos+X*sin),s=16/depth;
+  return {x:center+(X*cos-Z*sin)*w*.052*s,y:vanY+h*.34*s,s};
+ };
+ const vanX=center-16*w*.052*Math.tan(yaw);
+ return {project,center,vanX,vanY,bank,yaw,lat};
 }
 // Photo-based scenery with independent foreground/canvas, projected moving track texture,
 // lane offset, wheelie pitch, stage indicators and opponent. Not a static screen mockup.
@@ -237,8 +260,10 @@ function movingStrip(c,w,h,track,d,speed,vanX,vanY,project,quad,blend){
  c.save();c.globalAlpha=blend;
  // A different crop omits the stationary starting grandstand, leaving a distant
  // mountain/infield panorama. Near surfaces below it are rebuilt each frame.
- const iw=track.naturalWidth,ih=track.naturalHeight,cropX=iw*.30,cropW=iw*.70;
- c.drawImage(track,cropX,0,cropW,ih*.347,0,vanY-h*.345,w,h*.345);
+ const iw=track.naturalWidth,ih=track.naturalHeight,cropW=iw*.70;
+ const skylineShift=vanX-w*.39;
+ const cropX=clamp(iw*.30-skylineShift/w*cropW,iw*.17,iw*.30);
+ c.drawImage(track,cropX,0,cropW,ih*.347,-w*.08+skylineShift*.48,vanY-h*.375,w*1.16,h*.375);
  const grass=c.createLinearGradient(0,vanY,0,h*.55);grass.addColorStop(0,'#879776');grass.addColorStop(.30,'#677b50');grass.addColorStop(1,'#3f5338');c.fillStyle=grass;c.fillRect(0,vanY,w,h-vanY);
  const road=c.createLinearGradient(0,vanY,0,h*.55);road.addColorStop(0,'#6e747b');road.addColorStop(.16,'#454b55');road.addColorStop(1,'#252a32');
  quad(-16.8,68.8,0,1800,road);
@@ -249,13 +274,15 @@ function movingStrip(c,w,h,track,d,speed,vanX,vanY,project,quad,blend){
  const nearY=Math.min(h*.56,vanY+h*.339),farY=vanY+h*.013,row=3;
  const texY=ih*.58,texH=ih*.38,span=nearY-farY;
  if(span>0){
-  c.save();c.globalAlpha=blend*.26;
+  c.save();c.clip();c.globalAlpha=blend*.26;
+  const edges=[-16.5,26,68.5].map(x=>[project(x,0),project(x,1800)]);
+  const atY=(pair,y)=>{const [a,b]=pair;return b.x+(a.x-b.x)*clamp((y-b.y)/(a.y-b.y||1),0,1);};
   for(let y=farY;y<nearY;y+=row){
-   const t=clamp((y-farY)/span,0,1),s=clamp((y+row*.5-vanY)/(h*.34),.012,1),z=16/s-16;
+   const t=clamp((y-farY)/span,0,1);
    const sy=texY+texH*t,sh=Math.min(ih-sy,texH*row/span+1);
-   const a=project(-16.5,z),m=project(26,z),b=project(68.5,z);
-   if(m.x>0&&a.x<w&&m.x-a.x>.25)c.drawImage(track,iw*.12,sy,iw*.76,sh,a.x,y,m.x-a.x,row+.25);
-   if(b.x>0&&m.x<w&&b.x-m.x>.25)c.drawImage(track,iw*.12,sy,iw*.76,sh,m.x,y,b.x-m.x,row+.25);
+   const [ax,mx,bx]=edges.map(pair=>atY(pair,y+row*.5));
+   if(mx>0&&ax<w&&mx-ax>.25)c.drawImage(track,iw*.12,sy,iw*.76,sh,ax,y,mx-ax,row+.25);
+   if(bx>0&&mx<w&&bx-mx>.25)c.drawImage(track,iw*.12,sy,iw*.76,sh,mx,y,bx-mx,row+.25);
   }
   c.restore();
  }
@@ -304,16 +331,28 @@ function movingStrip(c,w,h,track,d,speed,vanX,vanY,project,quad,blend){
  }}
  c.restore();
 }
+// The supplied cockpit artwork includes a partial wheel. Reproject only its
+// upper rim (where the orange center mark is visible), so that the mark turns
+// with steering without rotating the dashboard, roll cage or windshield.
+function drawWheelRim(c,w,h,art,steer){
+ const angle=clamp(steer,-1,1)*.16;if(Math.abs(angle)<.002)return;
+ const cx=w*.501,cy=h*1.028,rx=w*.577,ry=h*.288;
+ c.save();c.translate(cx,cy);c.scale(rx,ry);
+ c.beginPath();c.arc(0,0,1,-2.22,-.922);c.arc(0,0,.793,-.922,-2.22,true);c.closePath();c.clip();
+ c.rotate(angle);c.scale(1/rx,1/ry);c.translate(-cx,-cy);
+ c.drawImage(art,0,0,w,h);c.restore();
+}
 function drawPhoto(c,w,h,run,phase,now,greenAt,p,burnout,stagePos,assets,shutdown){
- const d=run?.distance||stagePos*.025,speed=run?.speed||0,lat=run?.x||0,spin=run?.spin||0,wheelie=run?.wheelie||0;
- const motion=clamp(speed/(220/MPH),0,1),travel=clamp((d-1)/65,0,1),blend=travel*travel*(3-2*travel);
- // Small pitch/jolt and lateral parallax are visible against the stationary roll cage.
- const jitter=motion*(Math.sin(now*.022)*.00065+Math.sin(now*.038)*.00025)+spin*Math.sin(now*.041)*.003;
- const dx=-lat*w*.048-(run?.steerFiltered||0)*w*.018+jitter*w,dy=wheelie*h*.088+Math.sin(now*.027)*motion*h*.0008-(run?.shiftTime||0)*h*.035;
- const zoom=1.02+Math.min(.15,d/1200),vanX=w*.39+dx,vanY=h*.265+dy;
- c.fillStyle='#375a8a';c.fillRect(0,0,w,h);
+ const d=run?.distance||stagePos*.025,speed=run?.speed||0;
+ const travel=clamp((d-1)/48,0,1),blend=travel*travel*(3-2*travel);
+ const {project,vanX,vanY,yaw,bank,lat}=perspectiveCamera(w,h,run,now);
+ // The view rotates around the driver's eye. The cockpit remains attached to
+ // the car; near lane edges move much more than the distant horizon.
+ c.save();c.translate(w*.39,vanY);c.rotate(bank);c.translate(-w*.39,-vanY);
+ const dx=-Math.tan(yaw)*w*.83-lat*w*.028,dy=vanY-h*.265;
+ const zoom=Math.max(1.02+Math.min(.15,d/1200),1+Math.abs(dx/w)*3);
+ c.fillStyle='#375a8a';c.fillRect(-w*.09,-h*.09,w*1.18,h*1.18);
  c.drawImage(assets.track,dx+(1-zoom)*w*.39,dy-h*.080+(1-zoom)*h*.345,w*zoom,h*zoom);
- const project=(x,z)=>{const s=16/(Math.max(0,z)+16);return {x:vanX+x*w*.052*s,y:vanY+h*.34*s,s}};
  const quad=(a,b,z,z2,color)=>{const pts=[project(a,z),project(b,z),project(b,z2),project(a,z2)];c.beginPath();pts.forEach((v,i)=>i?c.lineTo(v.x,v.y):c.moveTo(v.x,v.y));c.closePath();c.fillStyle=color;c.fill();};
  movingStrip(c,w,h,assets.track,d,speed,vanX,vanY,project,quad,blend);
  if(phase!=='burnout'){
@@ -342,12 +381,16 @@ function drawPhoto(c,w,h,run,phase,now,greenAt,p,burnout,stagePos,assets,shutdow
   c.fillStyle='#161a1b';if(rival.et<7)c.fillRect(x+cw*.40,y+ch*.56,cw*.2,ch*.23);c.fillStyle='#aeb8bc';c.fillRect(x+cw*.08,y+ch*.82,cw*.84,ch*.04);
  }}
  if(phase==='burnout'&&burnout.smoke>.01){for(let i=0;i<12;i++){const px=w*(.18+i*.063),py=h*(.43+Math.sin(i+now*.004)*.021),r=w*(.11+.04*Math.sin(i*3)**2);const smoke=c.createRadialGradient(px,py,0,px,py,r);smoke.addColorStop(0,'rgba(230,235,238,'+burnout.smoke*.30+')');smoke.addColorStop(1,'rgba(230,235,238,0)');c.fillStyle=smoke;c.fillRect(px-r,py-r,r*2,r*2);}}
+ c.restore();
  c.drawImage(assets.cockpit,0,0,w,h);
+ drawWheelRim(c,w,h,assets.cockpit,run?.steerFiltered||0);
 }
 function draw(c,w,h,run,phase,now,greenAt,p,burnout,shutdown){
  const distance=run?.distance||0,lat=run?.x||0,shake=run?.spin||0;
  const wheelie=run?.wheelie||0,horizon=h*.36+wheelie*h*.085+Math.sin(now*.037)*shake*3, cx=w*.49, focal=w*.85, eye=5.8, near=5.0;
- const project=(x,z)=>({x:cx+(x-lat)*focal/(z+near),y:horizon+eye*focal/(z+near),s:focal/(z+near)});
+ const {yaw,bank}=cameraMotion(run),cos=Math.cos(yaw),sin=Math.sin(yaw);
+ const project=(x,z)=>{const X=x-lat,Z=Math.max(0,z)+near,depth=Math.max(1,Z*cos+X*sin),s=focal/depth;return {x:cx+(X*cos-Z*sin)*s,y:horizon+eye*s,s};};
+ c.save();c.translate(cx,horizon);c.rotate(bank);c.translate(-cx,-horizon);
  const poly=(pts,color)=>{c.beginPath();pts.forEach((a,i)=>i?c.lineTo(a.x,a.y):c.moveTo(a.x,a.y));c.closePath();c.fillStyle=color;c.fill()};
  const quad=(x1,x2,z1,z2,col)=>poly([project(x1,z1),project(x2,z1),project(x2,z2),project(x1,z2)],col);
  const scene=p.scenery||'woods',regional=p.theme==='regional',tour=p.theme==='tour',cloudy=p.weather==='Overcast'||p.weather==='Dry after morning rain';
@@ -424,6 +467,7 @@ function draw(c,w,h,run,phase,now,greenAt,p,burnout,shutdown){
   if(p.opponent.et<7){c.fillStyle='#1c252b';c.fillRect(a.x-carW*.11,y+carH*.63,carW*.22,carH*.21);c.strokeStyle='#878785';c.lineWidth=Math.max(.5,s*.04);c.strokeRect(a.x-carW*.10,y+carH*.65,carW*.20,carH*.17);}
  }
  if(phase==='burnout-active'&&burnout?.smoke>0){for(let i=0;i<24;i++){const x=w*(.03+i*.041),y=h*.64+Math.sin(now*.006+i)*22;c.beginPath();c.ellipse(x,y,30+Math.sin(i+now*.001)*10,23,0,0,Math.PI*2);c.fillStyle='rgba(230,232,232,'+(.15*burnout.smoke)+')';c.fill();}}
+ c.restore();
  // Hood and windshield structure form the stable cockpit reference.
  const hoodY=h*(.80-wheelie*.075),hoodColor=p.color||'#6f3027',grad=c.createLinearGradient(0,hoodY,0,h);grad.addColorStop(0,hoodColor);grad.addColorStop(.42,hoodColor);grad.addColorStop(1,'#171e23');
  poly([{x:w*.08,y:h},{x:w*.23,y:hoodY+h*.047},{x:w*.39,y:hoodY},{x:w*.61,y:hoodY},{x:w*.77,y:hoodY+h*.047},{x:w*.92,y:h}],grad);
