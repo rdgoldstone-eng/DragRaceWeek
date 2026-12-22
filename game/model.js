@@ -722,10 +722,35 @@ function startRaceAttempt(s){
 function cancelRaceAttempt(s){if(s.trip?.race?.clock)s.trip.race.clock.pending=false;}
 function finishRaceSession(s){const t=s.trip;need(t?.tech?.status==='approved'&&!t.progress?.road&&!t.race?.submitted,'No open race day.');need(!t.race?.passes.some(p=>p.valid),'You have a valid slip. Submit it instead.');need(!raceQuote(s).ready,'There is still time for another attempt.');return retireEvent(s,'No valid timeslip before session cutoff');}
 
+// Use the registered/selected vehicle, not a global cockpit color. Original
+// reference liveries follow the existing garage illustrations.
+const COCKPIT_COLORS={red:'#a62b26',orange:'#bf581d',blue:'#1955a1',gold:'#a88b3f',black:'#24292d',gray:'#656c72',green:'#357445',white:'#dedfdc',silver:'#b0b6bb',burgundy:'#6e2436',teal:'#176b71',turquoise:'#278d8d',cherry:'#8f213a',purple:'#583c77',maroon:'#641e2a',yellow:'#d3bc63',graphite:'#40464b'};
+function cockpitAppearance(v){
+ const model=v.model.replace(/Roller$/,''),look=appearance(v);
+ const family=({corvette:'corvette',javelin:'javelin',javelinPro:'javelin',cutlass70:'cutlass',cutlass87:'gbody',cutlassPro:'gbody',fox:'fox',cobra:'fox',mustang:'mustang',mustang03:'mustang',mustang03Pro:'mustang',iroc87:'wedge',z2899:'modern',supra:'modern',viper13Pro:'viper',nova:'square',nova67Pro:'square',roller:'square',fairmont78:'square',falcon65:'square',s10:'truck',s10Pro:'truck',c1069:'truck',dakota89:'truck',chevy55:'tri5',gn87:'gbody',monte85:'gbody',malibu80:'gbody',caprice94:'gbody',camaro:'camaro',camaro69:'camaro',camaro69Pro:'camaro',firebird67:'camaro',transam79:'transam',charger68:'mopar',barracuda70:'mopar',dart71:'mopar',duster72:'mopar',chevelle:'chevelle',chevelle70Pro:'chevelle'})[model]||'square';
+ const pro=model.includes('Pro')||model==='corvette';
+ let paint=COCKPIT_COLORS[v.color]||'#34383d',panel=null,hood=null,flames=null;
+ if(v.reference){
+  if(model==='corvette'){paint='#e3261d';panel='#171d24';flames='#e3261d';}
+  if(model==='javelin'){paint='#23272c';flames='#e42c24';}
+  if(model==='chevelle'){paint='#b6bdc2';hood={style:'double',color:'#222629'};}
+ }else{
+  // The production garage art includes several factory hood treatments.
+  if(model==='corvette'){paint='#e5e9ed';hood={style:'single',color:'#193c70'};}
+  if(model==='javelinPro')panel='#161c24';
+  if(model==='camaro')hood={style:'double',color:'#e8e6df'};
+  if(model==='camaro69'||model==='chevelle')hood={style:'double',color:model==='camaro69'?'#272b31':'#dfe1e0'};
+  if(model==='transam79')panel='#25282c';
+  if(look.paint!=='original'){paint=look.paint;panel=null;hood=null;}
+  if(look.graphic==='flames')flames=look.accent;
+  if(look.hood)hood=look.hood;
+ }
+ return {model,family,pro,paint,panel,hood,flames};
+}
 function buildRaceProfile(s,v,m,crew,passKey,context){
- const colors={red:'#a62b26',orange:'#ae5625',blue:'#1b5896',gold:'#aa843e',black:'#24292d',gray:'#656c72',green:'#357445',white:'#bdc1c1',silver:'#8b959d',burgundy:'#6e2436',teal:'#176b71',turquoise:'#278d8d',cherry:'#8f213a',purple:'#583c77'};
- const trans=P[v.parts.trans?.sku],tire=P[v.parts.tires?.sku];
- return {et:m.et,hp:m.hp,weight:v.weight,traction:m.traction,tune:v.tune,tuner:(crew?.tuning||0)/100,tireType:tire?.type||'Race',tireSize:tire?.size||'Small',tireCondition:v.parts.tires?.condition??80,transCondition:v.parts.trans?.condition??80,manual:!!trans?.manual,transbrake:!!trans?.transbrake,boosted:['pt76','pt94','sd98','pro','buickTurbo'].includes(v.parts.adder?.sku),drivingDifficulty:s.settings.drivingDifficulty||'Balanced',launchPreference:s.settings.launchMethod||'Auto',launchRPM:s.settings.launchRPM??null,launchBoost:s.settings.launchBoost??null,gears:trans?.manual?(trans.id==='tremec'?5:trans.id==='r154'?5:4):trans?.id==='4r70w'?4:trans?.id==='6r80'?6:3,brakeQuality:P[v.parts.brakes?.sku]?.quality||65,suspension:P[v.parts.suspension?.sku]?.quality||70,control:s.driver.profile?.skills?.control??75,driftPhase:roll(passKey+'drift')*6.28,driftBias:(roll(passKey+'bias')<.5?-1:1)*(.28+roll(passKey+'bias-size')*.5),surface:roll(passKey+'surface'),carName:name(v),color:/^#[0-9a-f]{6}$/i.test(v.appearance?.paint||'')?v.appearance.paint:(colors[v.color]||'#34383d'),steering:s.settings.steering,tiltSensitivity:s.settings.tiltSensitivity||'Normal',...context};
+
+ const cockpit=cockpitAppearance(v),trans=P[v.parts.trans?.sku],tire=P[v.parts.tires?.sku];
+ return {et:m.et,hp:m.hp,weight:v.weight,traction:m.traction,tune:v.tune,tuner:(crew?.tuning||0)/100,tireType:tire?.type||'Race',tireSize:tire?.size||'Small',tireCondition:v.parts.tires?.condition??80,transCondition:v.parts.trans?.condition??80,manual:!!trans?.manual,transbrake:!!trans?.transbrake,boosted:['pt76','pt94','sd98','pro','buickTurbo'].includes(v.parts.adder?.sku),drivingDifficulty:s.settings.drivingDifficulty||'Balanced',launchPreference:s.settings.launchMethod||'Auto',launchRPM:s.settings.launchRPM??null,launchBoost:s.settings.launchBoost??null,gears:trans?.manual?(trans.id==='tremec'?5:trans.id==='r154'?5:4):trans?.id==='4r70w'?4:trans?.id==='6r80'?6:3,brakeQuality:P[v.parts.brakes?.sku]?.quality||65,suspension:P[v.parts.suspension?.sku]?.quality||70,control:s.driver.profile?.skills?.control??75,driftPhase:roll(passKey+'drift')*6.28,driftBias:(roll(passKey+'bias')<.5?-1:1)*(.28+roll(passKey+'bias-size')*.5),surface:roll(passKey+'surface'),carName:name(v),color:cockpit.paint,cockpit,steering:s.settings.steering,tiltSensitivity:s.settings.tiltSensitivity||'Normal',...context};
 }
 function raceProfile(s){
  const t=s.trip;need(t?.tech?.status==='approved'&&!t.race?.submitted&&!t.progress?.road,'No open race day.');
@@ -1009,6 +1034,7 @@ function upgradeSave(s){
  if(s.version==='0.35.1'){s.practice??={nextPass:1,passes:[]};s.version='0.36';s.notices.unshift('v0.36: Home Test Track is open. Practice at no cost or career risk.');}
  if(s.version==='0.36'){s.version='0.36.1';s.notices.unshift('v0.36.1: Smoother asphalt rendering with distance-based scenery and less camera shake.');}
  if(s.version==='0.36.1'){s.version='0.36.2';s.notices.unshift('v0.36.2: Cockpit heading and near/far perspective now respond to steering.');}
+ if(s.version==='0.36.2'){s.version='0.37';s.notices.unshift('v0.37: Your cockpit now reflects the selected car, paint and hood graphics.');}
  return validate(s);
 }
 function validPhoto(value){return typeof value==='string'&&value.length<=220000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(value)}
@@ -1043,7 +1069,7 @@ function validate(s){
  }
  need(Number.isFinite(s.cash)&&s.cash>=0&&Number.isInteger(s.hour)&&s.hour>=0&&Number.isInteger(s.nextId)&&s.nextId>0&&Number.isInteger(s.garageLevel)&&s.garageLevel>=0&&s.garageLevel<D.facilities.length,'Invalid career values.');
  need(['cars','market','inventory','jobs','crew','ledger','equipment','notices','tests'].every(k=>Array.isArray(s[k])),'Incomplete career save.');
- if(['0.36','0.36.1','0.36.2'].includes(s.version)||s.practice!==undefined){
+ if(['0.36','0.36.1','0.36.2','0.37'].includes(s.version)||s.practice!==undefined){
    const q=s.practice;need(q&&Number.isSafeInteger(q.nextPass)&&q.nextPass>=1&&Array.isArray(q.passes)&&q.passes.length<=100,'Invalid practice history.');
    for(let i=0;i<q.passes.length;i++){const p=q.passes[i],surface=PRACTICE_SURFACES.find(x=>x.id===p.surface);
     need(validNewSlip(p)&&p.reason!=='Mechanical breakdown'&&p.number===q.nextPass-1-i&&p.number>=1&&typeof p.car==='string'&&typeof p.carName==='string'&&Number.isInteger(p.hour)&&p.hour>=0&&p.hour<=s.hour&&surface&&p.prep===surface.prep&&typeof p.tireType==='string'&&EVENT_TUNES.includes(p.tune)&&Number.isFinite(p.potential),'Invalid practice timeslip.');}
@@ -1112,7 +1138,7 @@ function validate(s){
 
    }
  }
- if(['0.29','0.30','0.31','0.32','0.33','0.33.1','0.34','0.35','0.35.1','0.36','0.36.1','0.36.2'].includes(s.version)||s.eventResults!==undefined){
+ if(['0.29','0.30','0.31','0.32','0.33','0.33.1','0.34','0.35','0.35.1','0.36','0.36.1','0.36.2','0.37'].includes(s.version)||s.eventResults!==undefined){
   need(Array.isArray(s.eventResults),'Invalid event archive.');
   const entries=new Set(),eventKeys=new Set();
   s.eventResults.forEach((r,i)=>{

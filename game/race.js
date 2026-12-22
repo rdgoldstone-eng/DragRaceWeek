@@ -342,6 +342,115 @@ function drawWheelRim(c,w,h,art,steer){
  c.rotate(angle);c.scale(1/rx,1/ry);c.translate(-cx,-cy);
  c.drawImage(art,0,0,w,h);c.restore();
 }
+// Visible bodywork is a separate, lightweight cockpit layer. Geometry lives in
+// normalized windshield coordinates; the car does not move independently of
+// the cockpit. Body profiles are approximated from the garage artwork.
+const HOOD_FORMS={
+ corvette:{front:.499,fender:.475,edge:.530,round:.28,detail:'round'},
+ javelin:{front:.479,fender:.492,edge:.529,round:.14,detail:'cowl'},
+ cutlass:{front:.493,fender:.486,edge:.518,round:.10,detail:'twin'},
+ chevelle:{front:.493,fender:.494,edge:.520,round:.10,detail:'cowl'},
+ gbody:{front:.509,fender:.509,edge:.524,round:.035,detail:'cowl'},
+ square:{front:.510,fender:.508,edge:.530,round:.040,detail:'ridge'},
+ fox:{front:.515,fender:.509,edge:.531,round:.055,detail:'ridge'},
+ mustang:{front:.497,fender:.500,edge:.530,round:.14,detail:'cowl'},
+ camaro:{front:.495,fender:.488,edge:.528,round:.14,detail:'cowl'},
+ wedge:{front:.521,fender:.516,edge:.541,round:.06,detail:'ridge'},
+ modern:{front:.522,fender:.513,edge:.539,round:.19,detail:'smooth'},
+ viper:{front:.479,fender:.471,edge:.529,round:.23,detail:'viper'},
+ truck:{front:.487,fender:.488,edge:.507,round:.04,detail:'ridge'},
+ tri5:{front:.485,fender:.481,edge:.514,round:.20,detail:'round'},
+ mopar:{front:.490,fender:.483,edge:.521,round:.08,detail:'twin'},
+ transam:{front:.502,fender:.492,edge:.529,round:.10,detail:'cowl'}
+};
+function paintShade(hex,light,sky=0){
+ const match=/^#[0-9a-f]{6}$/i.test(hex||'')?hex:'#4b5055',v=parseInt(match.slice(1),16);
+ return 'rgb('+[v>>16,(v>>8)&255,v&255].map((n,i)=>Math.round(clamp(n*light+(i===2?205:i===1?181:155)*sky,0,255))).join(',')+')';
+}
+function drawHood(c,w,h,p,art){
+ const a=p.cockpit||{paint:p.color||'#4b5055',family:'square',pro:false},f=HOOD_FORMS[a.family]||HOOD_FORMS.square;
+ const {front,fender,edge,round}=f,paint=a.paint||p.color;
+ // Tall cowl hoods for tube-chassis cars, flatter production-car noses.
+ const pro=a.pro,top=front-(pro&&f.detail==='cowl'?.024:0);
+ c.save();c.scale(w,h);
+ const outline=()=>{c.beginPath();c.moveTo(-.02,.60);c.lineTo(-.02,edge);
+  c.bezierCurveTo(.06,edge-.009,.13+round*.22,fender,.25,fender);
+  c.bezierCurveTo(.32,fender,.34,top,.50,top);c.bezierCurveTo(.66,top,.68,fender,.75,fender);
+  c.bezierCurveTo(.87-round*.22,fender,.94,edge-.009,1.02,edge);c.lineTo(1.02,.60);c.closePath();};
+ outline();c.clip();
+ function fillPath(fill,build){c.beginPath();build();c.closePath();c.fillStyle=fill;c.fill();}
+ function gradient(from,to,color,stops){const g=c.createLinearGradient(0,from,0,to);for(const [x,l,s] of stops)g.addColorStop(x,paintShade(color,l,s));return g;}
+ const finish=[[0,.44,.10],[.15,.76,.23],[.35,.99,.18],[.55,.72,.10],[.77,1.08,.10],[.91,.74,.02],[1,.26,0]];
+ c.fillStyle=gradient(Math.min(fender,top),.569,paint,finish);c.fillRect(-.05,.41,1.1,.20);
+ // The raised front fenders catch different highlights from the central hood.
+ for(const flip of [false,true]){
+  c.save();if(flip){c.translate(1,0);c.scale(-1,1);}
+  const g=c.createLinearGradient(.03,edge,.29,.522);g.addColorStop(0,paintShade(paint,.65,.08));g.addColorStop(.38,paintShade(paint,.95,.30));g.addColorStop(.67,paintShade(paint,.77,.19));g.addColorStop(1,paintShade(paint,.47,.025));
+  fillPath(g,()=>{c.moveTo(-.03,edge);c.bezierCurveTo(.08,edge-.012,.14,fender,.25,fender);c.bezierCurveTo(.275,fender+.007,.24,.535,.22,.565);c.lineTo(-.03,.59);});
+  c.strokeStyle='rgba(230,243,255,.25)';c.lineWidth=.0016;c.beginPath();c.moveTo(.015,edge+.005);c.bezierCurveTo(.11,edge-.005,.18,fender+.004,.24,fender+.004);c.stroke();
+  c.restore();
+ }
+ // A streamlined power bulge, a low production cowl, twin induction humps,
+ // or the rounded Corvette/Viper fenders are physically distinct silhouettes.
+ let raised=pro&&['cowl','ridge','viper'].includes(f.detail)? .026 : f.detail==='cowl'?.012:.004;
+ if(f.detail==='round')raised=pro?.010:0;
+ const centerColor=a.panel||paint,topY=top-raised;
+ function central(){
+  c.moveTo(.22,.561);c.bezierCurveTo(.27,.530,.30,topY+.010,.37,topY);
+  c.quadraticCurveTo(.5,topY-.003,.63,topY);c.bezierCurveTo(.70,topY+.010,.73,.530,.78,.561);
+ }
+ if(f.detail==='cowl'||pro||a.panel){
+  // Cowl blends into the same hood, not a floating air scoop.
+  fillPath(gradient(topY,.565,centerColor,[[0,.30,.04],[.13,.68,.22],[.45,1.02,.18],[.72,.74,.06],[1,.37,.01]]),central);
+  c.strokeStyle='rgba(10,15,20,.42)';c.lineWidth=.0017;c.beginPath();c.moveTo(.225,.56);c.bezierCurveTo(.28,.527,.30,topY+.010,.37,topY);c.stroke();
+  c.beginPath();c.moveTo(.775,.56);c.bezierCurveTo(.72,.527,.70,topY+.010,.63,topY);c.stroke();
+ }
+ if(f.detail==='twin'){
+  for(const x of [.36,.64]){
+   fillPath(gradient(top,.56,paint,[[0,.38,.06],[.18,.92,.24],[.55,.74,.10],[1,1.02,.06]]),()=>{c.moveTo(x-.105,.557);c.bezierCurveTo(x-.075,.532,x-.069,top+.005,x-.038,top+.003);c.quadraticCurveTo(x,top-.003,x+.038,top+.003);c.bezierCurveTo(x+.069,top+.005,x+.075,.532,x+.105,.557);});
+   c.strokeStyle='rgba(0,0,0,.27)';c.lineWidth=.0015;c.beginPath();c.moveTo(x-.10,.554);c.quadraticCurveTo(x-.05,.522,x-.038,top+.006);c.stroke();
+  }
+ }else if(f.detail==='ridge'||f.detail==='round'){
+  c.strokeStyle='rgba(0,0,0,.24)';c.lineWidth=.0015;c.beginPath();c.moveTo(.50,top+.001);c.lineTo(.50,.557);c.stroke();
+  c.strokeStyle='rgba(228,242,255,.20)';c.beginPath();c.moveTo(.503,top+.004);c.lineTo(.503,.557);c.stroke();
+ }
+ // Flames originate at the nose, with tapered tongues trailing toward the
+ // windshield. The hood layer is independent of door/side-only graphics.
+ if(a.flames){
+  for(let j=0;j<6;j++){const x=.045+j*.182,tip=.541+(j%3)*.007,half=.085;const g=gradient(top,.56,a.flames,[[0,.85,.17],[.45,1.02,.13],[.85,.82,.05],[1,.54,0]]);
+   fillPath(g,()=>{c.moveTo(x-half,top-.02);c.lineTo(x+half,top-.02);c.bezierCurveTo(x+.10,top+.029,x-.024,tip-.021,x+.016,tip-.010);c.quadraticCurveTo(x+.028,tip-.004,x+.074,tip);c.bezierCurveTo(x+.008,tip+.002,x-.054,tip-.009,x-.026,tip-.024);c.bezierCurveTo(x-.008,top+.011,x-.12,top+.015,x-half,top-.02);});
+  }
+ }
+ if(a.hood){
+  const ranges=a.hood.style==='single'?[[.44,.56]]:a.hood.style==='pinstripe'?[[.365,.382],[.618,.635]]:[[.31,.45],[.55,.69]];
+  for(const [l,r] of ranges){const taper=.73,far=x=>.5+(x-.5)*taper;
+   fillPath(gradient(top,.566,a.hood.color,[[0,.51,.08],[.22,.84,.20],[.56,1,.09],[.84,.78,.025],[1,.37,0]]),()=>{c.moveTo(far(l),top-.020);c.lineTo(far(r),top-.020);c.lineTo(r,.570);c.lineTo(l,.570);});
+  }
+ }
+ // Sky and track reflections across the lacquer provide continuous shading
+ // over decals, so a graphic reads as paint on metal rather than a sticker.
+ const sheen=c.createLinearGradient(0,.478,0,.566);sheen.addColorStop(0,'rgba(201,221,242,.12)');sheen.addColorStop(.44,'rgba(174,208,239,.08)');sheen.addColorStop(.64,'rgba(21,31,43,.10)');sheen.addColorStop(.86,'rgba(241,245,245,.15)');sheen.addColorStop(1,'rgba(5,9,15,.32)');c.fillStyle=sheen;c.fillRect(0,.42,1,.17);
+ // Realistic photographed specular texture from the old hood is not reused
+ // as a colored decal: only the original dash/cage is left intact.
+ c.lineWidth=.0013;c.strokeStyle='rgba(235,245,248,.31)';c.beginPath();c.moveTo(.15,.545);c.bezierCurveTo(.35,.538,.65,.538,.89,.553);c.stroke();
+ if(pro||f.detail==='cowl')for(const x of [.269,.731]){
+  c.fillStyle='rgba(12,16,20,.55)';c.beginPath();c.ellipse(x,.538,.009,.0038,0,0,Math.PI*2);c.fill();
+  c.fillStyle='#bfc3c6';c.beginPath();c.ellipse(x,.537,.0045,.0017,0,0,Math.PI*2);c.fill();
+ }
+ c.restore();
+}
+function drawCockpit(c,w,h,p,art){
+ if(!p.cockpit){c.drawImage(art,0,0,w,h);return;}
+ drawHood(c,w,h,p,art);
+ // Two windshield apertures follow the original hood/cowl edge exactly.
+ // Preserve both roll cage posts, dash, glass strip and steering wheel.
+ c.save();c.scale(w,h);c.beginPath();c.rect(0,0,1,1);
+ c.moveTo(0,.44);c.lineTo(.055,.44);c.lineTo(.112,.563);c.lineTo(0,.568);c.closePath();
+ c.moveTo(.119,.455);c.lineTo(.996,.455);c.lineTo(.996,.509);c.lineTo(.963,.566);
+ c.bezierCurveTo(.73,.555,.32,.552,.152,.561);c.closePath();
+ c.clip('evenodd');c.scale(1/w,1/h);c.drawImage(art,0,0,w,h);c.restore();
+}
+
 function drawPhoto(c,w,h,run,phase,now,greenAt,p,burnout,stagePos,assets,shutdown){
  const d=run?.distance||stagePos*.025,speed=run?.speed||0;
  const travel=clamp((d-1)/48,0,1),blend=travel*travel*(3-2*travel);
@@ -382,7 +491,7 @@ function drawPhoto(c,w,h,run,phase,now,greenAt,p,burnout,stagePos,assets,shutdow
  }}
  if(phase==='burnout'&&burnout.smoke>.01){for(let i=0;i<12;i++){const px=w*(.18+i*.063),py=h*(.43+Math.sin(i+now*.004)*.021),r=w*(.11+.04*Math.sin(i*3)**2);const smoke=c.createRadialGradient(px,py,0,px,py,r);smoke.addColorStop(0,'rgba(230,235,238,'+burnout.smoke*.30+')');smoke.addColorStop(1,'rgba(230,235,238,0)');c.fillStyle=smoke;c.fillRect(px-r,py-r,r*2,r*2);}}
  c.restore();
- c.drawImage(assets.cockpit,0,0,w,h);
+ drawCockpit(c,w,h,p,assets.cockpit);
  drawWheelRim(c,w,h,assets.cockpit,run?.steerFiltered||0);
 }
 function draw(c,w,h,run,phase,now,greenAt,p,burnout,shutdown){
