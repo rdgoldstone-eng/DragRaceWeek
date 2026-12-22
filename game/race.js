@@ -292,7 +292,8 @@ function movingStrip(c,w,h,track,d,speed,vanX,vanY,project,quad,blend){
   quad(x-1.45,x+1.45,0,1800,'rgba(13,16,20,.19)');
   quad(x-.6,x+.6,0,1800,'rgba(10,12,16,.12)');
  }
- for(const x of [-16,26,68])quad(x-.26,x+.26,0,1800,'#d7d7d0');
+ // Double center stripe with just enough space for the timing blocks.
+ for(const x of [-16,24.96,27.04,68])quad(x-.26,x+.26,0,1800,'#d7d7d0');
  // Finite, irregular dark repair patches & subtle transverse seams supply
  // optic flow. Sparse features remain tied to actual distance rather than
  // drawing stretched highlights toward the player or scaling their length.
@@ -451,6 +452,42 @@ function drawCockpit(c,w,h,p,art){
  c.clip('evenodd');c.scale(1/w,1/h);c.drawImage(art,0,0,w,h);c.restore();
 }
 
+// Fixed track furniture, not a looping texture or HUD overlay. The extra
+// pairs before the eighth and quarter represent the speed-trap beam housings.
+// Positions are measured down the existing simulated quarter-mile.
+const TIMING_BLOCKS=Object.freeze([0,60,330,594,660,1000,1254,1320]);
+function timingBlockGeometry(project,distance,center,unitWidth,unitDepth,heightScale){
+ const blocks=[];
+ for(let i=TIMING_BLOCKS.length-1;i>=0;i--){
+  const at=TIMING_BLOCKS[i],z=at-distance;
+  if(z<0||z>800)continue;
+  const base=[project(center-unitWidth,z),project(center+unitWidth,z),project(center+unitWidth,z+unitDepth),project(center-unitWidth,z+unitDepth)];
+  // Tapered plastic housing: the top face is smaller than its footprint.
+  const top=[project(center-unitWidth*.82,z+unitDepth*.10),project(center+unitWidth*.82,z+unitDepth*.10),project(center+unitWidth*.82,z+unitDepth*.90),project(center-unitWidth*.82,z+unitDepth*.90)].map(q=>({...q,y:q.y-heightScale*q.s}));
+  blocks.push({at,z,base,top});
+ }
+ return blocks;
+}
+function drawTimingBlocks(c,w,h,project,distance,center,unitWidth,unitDepth,heightScale){
+ const poly=(points,color)=>{c.beginPath();points.forEach((q,i)=>i?c.lineTo(q.x,q.y):c.moveTo(q.x,q.y));c.closePath();c.fillStyle=color;c.fill();};
+ for(const {base:b,top:t} of timingBlockGeometry(project,distance,center,unitWidth,unitDepth,heightScale)){
+  if(Math.min(...b.map(q=>q.x),...t.map(q=>q.x))>w+8||Math.max(...b.map(q=>q.x),...t.map(q=>q.x))<-8||Math.min(...t.map(q=>q.y))>h)continue;
+  const s=(b[0].s+b[1].s)/2;
+  // Low, squat red-orange blocks like actual timing housings. The dark
+  // rubber foot, shaded side and ground shadow sell the object's depth.
+  poly(b.map(q=>({x:q.x+w*.006*q.s,y:q.y+h*.003*q.s})), 'rgba(4,7,11,.46)');
+  poly([b[3],b[0],t[0],t[3]],'#a72c13');
+  poly([b[1],b[2],t[2],t[1]],'#b53917');
+  poly([b[0],b[1],t[1],t[0]],'#df481c');
+  poly(t,'#fa8237');
+  if(s>.14){
+   // A dark sensor window, and a slight rubber base lip; no floating labels.
+   const q=(u,v)=>({x:b[0].x+(b[1].x-b[0].x)*u+(t[0].x-b[0].x)*v,y:b[0].y+(b[1].y-b[0].y)*u+(t[0].y-b[0].y)*v});
+   poly([q(.27,.38),q(.66,.38),q(.66,.65),q(.27,.65)],'#471e17');
+   poly([q(0,0),q(1,0),q(1,.10),q(0,.10)],'#552b20');
+  }
+ }
+}
 function drawPhoto(c,w,h,run,phase,now,greenAt,p,burnout,stagePos,assets,shutdown){
  const d=run?.distance||stagePos*.025,speed=run?.speed||0;
  const travel=clamp((d-1)/48,0,1),blend=travel*travel*(3-2*travel);
@@ -479,6 +516,7 @@ function drawPhoto(c,w,h,run,phase,now,greenAt,p,burnout,stagePos,assets,shutdow
    c.fillStyle='#ffba59';c.textAlign='center';c.font='bold '+Math.max(5,w*.045*a.s)+'px monospace';c.fillText(run?.splits?.et?run.splits.et.toFixed(3):'FINISH',a.x,a.y-hh+bh*.67,bw*.9);
   }
  }
+ drawTimingBlocks(c,w,h,project,d,26,1.06,2.15,h*.041);
  const rival=p.opponent||{solo:true};
  if(!rival.solo){const elapsed=greenAt?Math.max(0,(now-greenAt)/1000-(rival.rt||0)):0,rd=Math.min(referenceDistance(elapsed,rival.et||p.et),1320+Math.max(0,elapsed-(rival.et||p.et))*175),z=rd-d+25;if(z>-1&&z<650){const a=project(46,z),cw=w*.37*a.s,ch=cw*.50,x=a.x-cw/2,y=a.y-ch;
   c.fillStyle='rgba(5,8,12,.46)';c.beginPath();c.ellipse(a.x,a.y,cw*.55,ch*.22,0,0,Math.PI*2);c.fill();
@@ -528,7 +566,7 @@ function draw(c,w,h,run,phase,now,greenAt,p,burnout,shutdown){
  // Fixed track surface details pass beneath the windshield; not screen-space noise.
  for(let n=0;n<56;n++){const d=Math.floor(distance/9)*9+n*9,z=d-distance;if(z<0)continue;let k=Math.floor(d/9),x=-7+((Math.sin(k*13.719)*43758.54)%1+1)%1*30;quad(x,x+.32+(k%4)*.17,z,z+1.8,'rgba(163,170,166,.10)');if(k%5===0)quad(-7.0,22.8,z,z+.10,'rgba(126,132,131,.17)');}
 
- for(const x of [-7.2,7.3,23]){quad(x-.19,x+.19,0,1800,'#ddddcf');quad(x-.08,x+.08,0,1800,'#f5f3e6');}
+ for(const x of [-7.2,6.95,7.65,23]){quad(x-.19,x+.19,0,1800,'#ddddcf');quad(x-.08,x+.08,0,1800,'#f5f3e6');}
  // Launch pad and timing beams.
  if(distance<42){quad(-7.0,23,Math.max(0,10-distance),Math.max(0,10-distance)+2.3,'rgba(14,18,20,.42)');for(const x of [-8.2,7.7,23.8]){const a=project(x,Math.max(0,3-distance));c.fillStyle='#e7a549';c.fillRect(a.x-a.s*.35,a.y-a.s*.8,a.s*.7,a.s*.8);}}
 
@@ -561,6 +599,7 @@ function draw(c,w,h,run,phase,now,greenAt,p,burnout,shutdown){
  }
  // Timing displays at the finish, illuminated only after that lane completes.
  for(let i=0;i<2;i++){const z=1340-distance;if(z>8&&z<550){const a=project(i?27:-11,z),sw=8.0*a.s,sh=3.9*a.s;c.fillStyle='#30383d';c.fillRect(a.x-a.s*.22,a.y-12*a.s,a.s*.44,12*a.s);c.fillStyle='#10191e';c.fillRect(a.x-sw/2,a.y-12*a.s,sw,sh);c.strokeStyle='#a2aaae';c.lineWidth=Math.max(1,a.s*.13);c.strokeRect(a.x-sw/2,a.y-12*a.s,sw,sh);const value=i?(greenAt&&(now-greenAt)/1000>=p.opponent.rt+p.opponent.et?p.opponent.et.toFixed(3):'— —'):(run?.splits?.et?run.splits.et.toFixed(3):'— —');c.fillStyle='#ffc05c';c.font='bold '+clamp(a.s*1.65,5,23)+'px monospace';c.textAlign='center';c.fillText(value,a.x,a.y-9.4*a.s,sw*.92);}}
+ drawTimingBlocks(c,w,h,project,distance,7.3,.38,.78,.42);
  // Opponent uses the same distance curve; no forced head-to-head result.
  const oppElapsed=greenAt?Math.max(0,(now-greenAt)/1000-p.opponent.rt):0;
  const od=referenceDistance(oppElapsed,p.opponent.et);const z=od-distance+20;
