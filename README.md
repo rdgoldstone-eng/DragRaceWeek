@@ -1,3 +1,29 @@
+# DragRaceWeek — v0.34
+**Race-Day Timing, Performance & Cockpit**
+
+## Install
+Export your career from **Save & Settings** before updating. Replace the five included files under **game/** (app.js, data.js, model.js, race.js, style.css) and root **index.html**, **README.md**. Keep **game/paint.js** and all existing assets. Seven files; no new images. Verify **v0.34** after GitHub Pages deploys.
+
+## Race-day strategy
+- Each race day has a track session with a visible local in-game clock, remaining time, upcoming attempt duration, staging lane wait, and any scheduled cleanup delay. Smaller events have shorter sessions; premier events have longer queues. The clock advances through actions, not real time or while the app is closed.
+- Entering the cockpit commits the displayed preparation, queue, pass and cooldown time. It costs time even if the pass is canceled. No artificial maximum number of attempts; timing varies by event and day. The upcoming attempt must fit within the session, including cooldown.
+- Rain delays shorten usable track time. Traffic and cleanup delays are seeded and do not reroll on refresh. Tune changes take 12 minutes if the day's slip is not yet submitted. Trackside service uses its service duration; long jobs can consume the remaining session. Roadside service still uses the road trip's own clock.
+- Submit any valid slip (or select Submit best). Once there is insufficient time for another attempt, no more cockpit entries are allowed. If you have no valid slip, confirm End day · DNF. A valid slip can still be submitted after the cutoff. The next track has a new session and prior days' clocks and slips are retained.
+- Initial track timing begins after tech and is not yet linked to your exact travel/checkpoint arrival time. A migrated current day's earlier passes are not charged retroactively. Event-local clock does not modify the home-career calendar or AI racer simulation.
+
+## Performance balance
+The previous model stacked excessive grip and launch penalties onto garage potential. Updated grip, torque delivery and launch settings let built cars deliver times closer to their estimated potential. Track prep, temperature, tire heat, tire condition, tune, overdriving, manual shifting, lane control, wear and mechanical failure still matter. A five-second pass still requires the right build/setup.
+- Sample identical built-in Corvette with tuner, healthy components and ordinary 84% Gainesville prep: Balanced tune 6.213 vs prior 6.439, aggressive tune 6.094 vs prior 6.531. Aggressive on ideal prep and controlled throttle: 5.882. The test profile has 5.77s aggressive potential, not a promise of five-second slips.
+- New slips show the car's build potential and actual ET difference. Historical slips and garage ET estimates are not altered.
+
+## Cockpit graphics
+The original portrait cockpit now has improved perspective scenery, softer clouds and varied trees, textured rubber and lane markings, grandstand spectators and trailers, revised opponent car rendering, shaded hood and windshield structure, checkered finish line, timing displays, live distance comparison and intermediate split feedback. Launch, tilt, manual shifts, burnout, chutes and brake remain in place. The rendering is lightweight stylized canvas art rather than a photorealistic 3D simulation. No new assets or dependency.
+
+## Verification
+Verified simulated pace on identical player builds, ideal versus poor conditions, full throttle, deliberate lane crossing, pre-launch and transbrake release, canceled touch, complete pass and shutdown, race-day clock reservation and cutoff, repairs, tune time, submission, road transition, DNF archive and old save migration. UI tests and real canvas frames passed in a local test harness. The physical iPhone Safari layout, tilt feel and performance still require playtesting. The in-game physics and timings are fictional mechanics, not real-world equipment setup or event schedule recommendations.
+
+---
+
 # DragRaceWeek — v0.33.1
 **Launch & Steering Control**
 
