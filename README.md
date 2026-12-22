@@ -1,3 +1,20 @@
+# DragRaceWeek — v0.39.3
+**Tom Bailey — Sick Seconds 2.0 racing artwork**
+
+## Install
+Export your career from Save & Settings first. Install over v0.39.2. Replace index.html, README.md, game/data.js, game/model.js and game/race.js. Add assets/racing/tom-bailey-sick-seconds-20.webp. Keep Ned's Viper asset and every other existing file. If you are on an earlier version, install v0.39.2 first. Verify v0.39.3 after GitHub Pages deploys.
+
+## Changes
+- Dedicated white-and-orange Sick Seconds 2.0 artwork for Tom Bailey's 1969 Camaro Pro Mod, with four transparent side and rear viewing angles.
+- The race uses the specific event-listed 2.0 car identity; the separate 1.0 car does not borrow the sprite. Ned's Viper remains available.
+- Same perspective, distance and race logic; no change to who you race, elapsed times, driving controls, or player performance.
+- The rear design is interpreted from existing garage artwork, not verified from a rear photograph. Four discrete angles approximate rotation; real-device testing remains.
+
+## Verification
+Validated event-roster binding, native canvas renders at multiple opponent distances, both artwork regression tests, fallback rendering, prior opponent physics, and save migration with preserved cars and funds.
+
+---
+
 # DragRaceWeek — v0.39.2
 **Ned Dunphy racing-art prototype**
 
