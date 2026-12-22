@@ -1,4 +1,4 @@
-/* DragRaceWeek v0.36.2 — original dependency-free quarter-mile simulation and canvas cockpit. */
+/* DragRaceWeek v0.39 — original dependency-free quarter-mile simulation and canvas cockpit. */
 (function(root){
 'use strict';
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)), MPH=3600/5280, DIST=1320, K=2.45;
@@ -525,6 +525,287 @@ function drawStarterTree(c,w,h,project,distance,lights={},center=26,scale=1){
  for(const [i,k] of ['a1','a2','a3','green','red'].entries())for(const lx of [-.245,.245])lamp(lx,-.775+i*.111,k);
  c.restore();
 }
+// Opponent body meshes are lightweight, original race-art interpretations of
+// the roster. Length and height are in simulated feet, width is in the photo
+// projection's lane units. Roof, nose, tail, rear tire and livery vary by car.
+// length, width, belt height, roof height, rear glass start/end, front glass end,
+// rear width, front width, style of tail lights.
+const OPP_BODIES={
+ c1pro:[16.5,24,2.05,3.52,.30,.43,.64,.69,.72,'round2'],
+ c1:[15.4,23,2.25,3.83,.30,.43,.64,.67,.67,'round2'],
+ camaro69pro:[17.2,24,2.23,3.67,.27,.40,.64,.88,.82,'camaro69'],
+ camaro69:[16.5,23,2.66,4.14,.26,.40,.66,.91,.88,'camaro69'],
+ camaro70:[17.1,23,2.53,3.90,.23,.39,.65,.87,.83,'round4'],
+ tri5:[17.8,23.5,3.17,4.85,.21,.35,.69,.90,.90,'tri5'],
+ c7:[15.4,23.5,1.99,3.52,.18,.43,.68,.92,.75,'c7'],
+ s10:[17.2,22.5,2.93,4.75,.43,.47,.75,.94,.85,'truck'],
+ s550:[16.3,23,2.51,4.24,.17,.40,.68,.94,.87,'triple'],
+ s197:[16.6,23,2.77,4.43,.22,.39,.67,.91,.90,'triple'],
+ newedge:[15.9,22,2.55,4.12,.21,.40,.68,.88,.84,'triple'],
+ viper:[15.1,24,2.07,3.49,.20,.43,.67,.88,.73,'thin'],
+ firebird67:[16.3,23,2.52,3.92,.25,.39,.66,.89,.85,'thin'],
+ wagon:[18.7,23,3.13,4.78,.07,.14,.70,.98,.89,'wagon'],
+ compact:[14.8,20.5,2.72,4.34,.24,.37,.68,.93,.87,'square'],
+ hotrod:[13.1,20.8,2.30,4.77,.27,.34,.68,.60,.45,'round2'],
+ spitfire:[12.7,19.5,1.84,3.43,.22,.36,.68,.75,.64,'round2'],
+ aston:[16.6,23,2.44,3.86,.17,.40,.69,.92,.88,'square'],
+ nova:[15.9,22,2.80,4.38,.23,.34,.68,.96,.90,'nova'],
+ nova72:[16.5,22.5,2.72,4.18,.24,.40,.66,.89,.86,'nova'],
+ gen5:[16.6,24,2.68,4.09,.22,.40,.67,.93,.90,'c7'],
+ monte:[17.9,23,2.91,4.53,.25,.38,.69,.92,.89,'square'],
+ chevelle:[17.6,23.5,2.84,4.45,.23,.38,.68,.93,.86,'square'],
+ fox:[15.4,21.5,2.67,4.18,.16,.38,.68,.92,.86,'square'],
+ gbody:[16.6,22,2.77,4.32,.25,.36,.70,.94,.91,'square'],
+ duster:[16.6,22,2.64,4.22,.20,.38,.67,.88,.86,'square'],
+ fbody:[16.5,23,2.30,3.69,.16,.44,.68,.89,.75,'thin']
+};
+function opponentLook(r){
+ if(r?.appearance&&OPP_BODIES[r.appearance.family])return r.appearance;
+ const n=(r?.carName||'').toLowerCase();
+ let family=/corvette/.test(n)?(/195[0-9]/.test(n)?'c1':'c7'):/wagon/.test(n)?'wagon':/s10|pickup/.test(n)?'s10':/spitfire/.test(n)?'spitfire':/aston/.test(n)?'aston':/193[0-9]/.test(n)?'hotrod':/viper/.test(n)?'viper':/195[567]|bel air/.test(n)?'tri5':/monte carlo/.test(n)?'monte':/nova|chevy ii|acadian/.test(n)?(/197[0-9]/.test(n)?'nova72':'nova'):/chevelle/.test(n)?'chevelle':/regal|grand national/.test(n)?'gbody':/duster/.test(n)?'duster':/mustang/.test(n)?(/198[0-9]|199[03]/.test(n)?'fox':/200[0-4]/.test(n)?'newedge':/201[01]/.test(n)?'s197':'s550'):/camaro|firebird/.test(n)?(/200[0-2]/.test(n)?'fbody':/201[0-5]/.test(n)?'gen5':/1970/.test(n)?'camaro70':'camaro69'):'compact';
+ const palette=['#49647c','#bd4634','#94928b','#37463e','#ddd9cd','#2d343f'];
+ let hash=0;for(const ch of r?.id||r?.name||n)hash=(hash*31+ch.charCodeAt(0))>>>0;
+ const color=r?.color||palette[hash%palette.length];
+ return {family,color,accent:'#292e34',roof:color,livery:'solid',wing:'lip',tire:r?.className==='Street'?'street':'small',bumper:['tri5','nova','chevelle','gbody','compact'].includes(family)?'chrome':'dark',reference:false};
+}
+// Relative location is derived from the same ET/RT curve as the official AI.
+// The opposing car sits still while staged and advances only after its own RT.
+// After the player's launch use the simulation clock, not wall time (a slow
+// phone's dropped frame must not teleport the opponent downtrack).
+function opponentPosition(r,run,phase,now,greenAt,d,shutdown){
+ if(!r||r.solo||!Number.isFinite(r.et)||r.et<=0)return null;
+ let elapsed=0;
+ if(run&&Number.isFinite(run.time)&&Number.isFinite(run.rt))elapsed=run.rt+run.time+(shutdown?.seconds||0);
+ else if(greenAt&&phase==='tree')elapsed=(now-greenAt)/1000;
+ else if(run&&greenAt)elapsed=(now-greenAt)/1000; // old preview fixtures
+ const t=Math.max(0,elapsed-(r.rt||0));
+ let travel;
+ if(t<=r.et)travel=referenceDistance(t,r.et);
+ else{
+  const v=Number.isFinite(r.mph)?r.mph/MPH:curve(r.et).vmax*(1-Math.exp(-K)),braking=24,after=Math.min(t-r.et,v/braking);
+  travel=1320+v*after-braking*after*after/2;
+ }
+ if(!run&&['burnout','burnout-active'].includes(phase))travel=-6;
+ else if(!run&&phase==='prestage')travel=Math.min(0,d);
+ return {distance:travel,delta:travel-d,elapsed:t,finished:t>=r.et};
+}
+function shadeCar(color,f){
+ if(!/^#[0-9a-f]{6}$/i.test(color||''))color='#8b9094';
+ const n=parseInt(color.slice(1),16),v=[n>>16&255,n>>8&255,n&255].map(x=>clamp(Math.round(f>=1?x+(255-x)*(f-1):x*f),0,255));
+ return '#'+v.map(x=>x.toString(16).padStart(2,'0')).join('');
+}
+// Side + rear surfaces are re-projected each frame, rather than billboarded
+// toward the camera. When the other car is level with yours you'll see its
+// near-side nose at the windshield edge, and its rear only as it moves ahead.
+function drawOpponent(c,w,h,project,rival,position,{cx=47,lateral=1,vertical=h*.068,eyeOffset=45}={}){
+ if(!position)return;
+ const look=opponentLook(rival),b=OPP_BODIES[look.family],family=look.family;
+ const [length,width,belt,roof,glassStart,roofStart,glassEnd,tailW,noseW,tailStyle]=b;
+ const front=position.delta+eyeOffset,rear=front-length;
+ if(front<1||rear>700)return;
+ const hw=width*lateral/2,paint=look.color,accent=look.accent||'#202428',roofPaint=look.roof||paint,dark='#161b20',chrome=look.bumper==='chrome';
+ const pro=family.endsWith('pro'),hot=family==='hotrod',truck=family==='s10',wagon=family==='wagon',round=['c1','c1pro','spitfire','viper','c7'].includes(family);
+ const z=u=>rear+length*u;
+ const P=(xf,y,u)=>{const q=project(cx+xf*hw,Math.max(0,z(u)));return {x:q.x,y:q.y-y*vertical*q.s,s:q.s};};
+ const projected=[P(-1.16,0,0),P(-1.16,roof,1),P(1.16,0,0),P(1.16,roof,1)];
+ // Car is allowed to leave/enter the edge naturally; no forced on-screen center.
+ if(projected.every(v=>v.x>w+35)||projected.every(v=>v.x<-35))return;
+ const poly=(pts,col,stroke=null,line=1)=>{c.beginPath();pts.forEach((a,i)=>i?c.lineTo(a.x,a.y):c.moveTo(a.x,a.y));c.closePath();if(col){c.fillStyle=col;c.fill()}if(stroke){c.strokeStyle=stroke;c.lineWidth=line;c.stroke()}};
+ const surfaces=[];
+ const center=P(0,0,.5);
+ if(center.s<(vertical===1?.75:.047)){
+  const tail=tailW*.88,low=roof*.21;
+  poly([P(-tailW,.02,0),P(tailW,.02,0),P(tailW,low,0),P(-tailW,low,0)],'#151a1d');
+  poly([P(-tailW,low,0),P(tailW,low,0),P(tail,belt,0),P(-tail,belt,0)],paint);
+  poly([P(-tail,belt,0),P(tail,belt,0),P(.64,roof,roofStart),P(-.64,roof,roofStart)],look.roof||paint);
+  poly([P(-tail*.79,belt+.05,glassStart),P(tail*.79,belt+.05,glassStart),P(.55,roof*.94,roofStart),P(-.55,roof*.94,roofStart)],'#28333c');
+  for(const k of [-.64,.64])poly([P(k-.11,belt*.45,0),P(k+.11,belt*.45,0),P(k+.11,belt*.58,0),P(k-.11,belt*.58,0)],'#e24b35');
+  return;
+ }
+ const push=(vs,col,layer=0,shine=false)=>{const p=vs.map(v=>P(...v));surfaces.push({p,col,depth:p.reduce((s,q)=>s+q.s,0)/p.length,layer,shine})};
+ function gradient(points,color,lo=.65,hi=1.14){const ys=points.map(v=>v.y),t=Math.min(...ys),bottom=Math.max(...ys);if(bottom-t<.8)return color;const g=c.createLinearGradient(0,t,0,bottom);g.addColorStop(0,shadeCar(color,hi));g.addColorStop(.32,shadeCar(color,1.04));g.addColorStop(.75,shadeCar(color,.90));g.addColorStop(1,shadeCar(color,lo));return g;}
+ const sections=round?
+  [[0,tailW,belt*.78],[.04,tailW+.12,belt*.88],[.12,.95,belt*.99],[.24,1,belt*1.07],[.32,.97,belt*1.03],[.43,.88,belt*.94],[.62,.86,belt*.90],[.76,.97,belt*.98],[.86,.98,belt*.99],[.95,noseW,belt*.88],[1,noseW*.89,belt*.70]]:
+  hot?[[0,.60,belt*.76],[.08,.70,belt*.91],[.22,.83,belt],[.35,.72,belt],[.56,.69,belt],[.68,.59,belt*.88],[.82,.44,belt*.85],[1,.36,belt*.76]]:
+  [[0,tailW,belt*.94],[.045,tailW+.03,belt],[.14,.98,belt],[.24,1,belt*1.02],[.43,.91,belt*.98],[.62,.90,belt*.96],[.80,.96,belt*.98],[.94,noseW,belt*.92],[1,noseW*.94,belt*.74]];
+ const rocker=hot?.67:pro?.38:.51;
+ function sample(u){u=clamp(u,0,1);let i=1;while(i<sections.length-1&&u>sections[i][0])i++;const a=sections[i-1],q=sections[i],t=(u-a[0])/(q[0]-a[0]);return [a[1]+(q[1]-a[1])*t,a[2]+(q[2]-a[2])*t]}
+ function side(u,v,out=0){const [x,top]=sample(u);return [-x-out,rocker+(top-rocker)*v,u]}
+ function sidePoly(points,col,stroke=null){const pts=points.map(([u,v])=>P(...side(u,v,.004)));poly(pts,col,stroke,Math.max(.6,hw*.12*pts[0].s*lateral))}
+ // Contact shadow is drawn as a perspective ground footprint.
+ poly([P(-1.14,.02,-.055),P(1.14,.02,-.055),P(1.12,.02,1.045),P(-1.12,.02,1.045)],'rgba(10,13,17,.31)');
+ const rearRadius=look.tire==='big'?1.30:look.tire==='street'?1.03:1.13,frontRadius=hot?1.05:.94;
+ const rearU=hot?.20:.22,frontU=hot?.82:.80;
+ function wheel(u,rad,xSign,back){
+  const [f]=sample(u),x=xSign*(hot?(back?1.02:.92):(f+.005)),tireW=(back?(look.tire==='big'?.23:.13):.095),at=position.distance;
+  const ring=(xf,r,angle=0)=>Array.from({length:16},(_,i)=>{const a=angle+i*Math.PI/8;return P(xf,rad+Math.cos(a)*r,u+Math.sin(a)*r/length)});
+  const outside=ring(x,rad),inside=ring(x-xSign*tireW,rad);
+  for(let i=0;i<16;i++){const j=(i+1)%16;poly([inside[i],inside[j],outside[j],outside[i]],i<8?'#181b1e':'#0b0e10')}
+  poly(outside,'#101315');poly(ring(x,.84*rad),'#24282b');poly(ring(x,.61*rad),'#11171b');poly(ring(x,.55*rad),chrome?'#9da8ad':'#515b61');
+  poly(ring(x,.48*rad),'#11171b');
+  for(let i=0;i<5;i++){const a=i*Math.PI*2/5+at/rad;const point=(rr,ang)=>P(x,rad+Math.cos(ang)*rad*rr,u+Math.sin(ang)*rad*rr/length);poly([point(.14,a-.16),point(.48,a-.10),point(.48,a+.10),point(.14,a+.16)],'#a4aeb2')}
+  poly(ring(x,.17*rad),'#b5bfc5');poly(ring(x,.08*rad),'#485156');
+ }
+ wheel(rearU,rearRadius,1,true);wheel(frontU,frontRadius,1,false);
+ // Body: bevelled fenders/quarters, reflecting shoulder and a lower rocker.
+ for(let i=1;i<sections.length;i++){
+  const [a,aw,ah]=sections[i-1],[u,uw,uh]=sections[i],low=rocker;
+  push([[-aw*.94,low,a],[-aw,ah*.42,a],[-uw,uh*.42,u],[-uw*.94,low,u]],shadeCar(paint,.79),0,true);
+  push([[-aw,ah*.42,a],[-aw,ah*.76,a],[-uw,uh*.76,u],[-uw,uh*.42,u]],paint,0,true);
+  push([[-aw,ah*.76,a],[-aw*.92,ah*.94,a],[-uw*.92,uh*.94,u],[-uw,uh*.76,u]],shadeCar(paint,1.10),0,true);
+  const topColor=(look.livery==='hood'&&a>=glassEnd-.06)||look.livery==='carbon'?accent:paint;
+  push([[-aw*.92,ah*.94,a],[-aw*.68,ah,a],[-uw*.68,uh,u],[-uw*.92,uh*.94,u]],shadeCar(topColor,1.10),0,true);
+  push([[-aw*.68,ah,a],[aw*.68,ah,a],[uw*.68,uh,u],[-uw*.68,uh,u]],topColor,0,true);
+  push([[aw*.68,ah,a],[aw*.92,ah*.94,a],[uw*.92,uh*.94,u],[uw*.68,uh,u]],shadeCar(topColor,.90),0,true);
+ }
+ // End panel is not a generic black rectangle: match the body's rounded or
+ // squared tail and retain a period chrome bumper when present.
+ const faceW=tailW*.90,tailHeight=sections[0][2];
+ push([[-tailW*.87,rocker,0],[tailW*.87,rocker,0],[tailW,tailHeight*.55,0],[-tailW,tailHeight*.55,0]],shadeCar(paint,.75),.1,true);
+ push([[-tailW,tailHeight*.55,0],[tailW,tailHeight*.55,0],[faceW,tailHeight*.89,0],[-faceW,tailHeight*.89,0]],paint,.11,true);
+ push([[-faceW,tailHeight*.89,0],[faceW,tailHeight*.89,0],[faceW*.82,tailHeight,0],[-faceW*.82,tailHeight,0]],shadeCar(paint,1.10),.12,true);
+ // Roof & glass proportions: a wagon keeps an almost full-length tall roof,
+ // while a Corvette/Pro Mod has a short, low, rounded canopy.
+ const a=glassStart,r=roofStart,f=glassEnd,rf=f-(hot?.05:truck?.07:.11),bottomRear=sample(a)[1]-.035,bottomFront=sample(f)[1]-.025;
+ const glassTop=roof*.94,baseWidth=hot?.60:truck?.83:wagon?.84:.75,topWidth=hot?.53:truck?.76:wagon?.77:round?.54:.62;
+ const cabinCol=look.livery==='carbon'?'#252a2e':roofPaint;
+ const cab=[
+  [[-baseWidth,bottomRear,a],[baseWidth,bottomRear,a],[topWidth,glassTop,r],[-topWidth,glassTop,r]], // rear glass
+  [[-topWidth,roof,r],[topWidth,roof,r],[topWidth,roof,rf],[-topWidth,roof,rf]], // roof
+  [[-topWidth,glassTop,rf],[topWidth,glassTop,rf],[baseWidth,bottomFront,f],[-baseWidth,bottomFront,f]],
+  [[-baseWidth,bottomRear,a],[-topWidth,roof,r],[-topWidth,roof,rf],[-baseWidth,bottomFront,f]]
+ ];
+ push(cab[0],cabinCol,.2);push(cab[1],cabinCol,.2,true);push(cab[2],cabinCol,.2);push(cab[3],cabinCol,.2,true);
+ if(round||hot){push([[-topWidth,roof*.94,r],[-topWidth*.72,roof,r],[-topWidth*.72,roof,rf],[-topWidth,roof*.94,rf]],shadeCar(cabinCol,1.20),.21,true);}
+ if(truck){ // open pickup bed with black lining and distinct tailgate
+  push([[-.77,belt+.018,.035],[.77,belt+.018,.035],[.77,belt+.018,a-.035],[-.77,belt+.018,a-.035]],'#22282b',.25);
+ }
+ // Hood equipment appears from the cockpit's near-side view. It is
+ // deliberately descriptive of the reference art, not a claim about engine specs.
+ const exposed=hot||family==='spitfire',hoodU=glassEnd+.035,hoodY=sample(hoodU)[1];
+ if(exposed){
+  const motorTop=hoodY+(hot?.86:.56),motorFront=Math.min(.94,hoodU+.21);
+  push([[-.37,hoodY,hoodU],[-.37,motorTop,hoodU],[-.34,motorTop,motorFront],[-.34,hoodY,motorFront]],'#41494d',.33,true);
+  push([[-.37,motorTop,hoodU],[.37,motorTop,hoodU],[.34,motorTop,motorFront],[-.34,motorTop,motorFront]],'#9aa2a4',.33,true);
+  for(let i=0;i<4;i++){const q=hoodU+.025+i*.035;push([[-.40,hoodY+.05,q],[-.40,motorTop-.03,q],[-.40,motorTop-.03,q+.012],[-.40,hoodY+.05,q+.012]],'#a6afb0',.34);}
+ }else if(pro||look.tire==='big'&&!['c7','viper','s550','gen5'].includes(family)){
+  const scoopTop=hoodY+(pro?.42:.30),frontU=Math.min(.93,hoodU+.19);
+  push([[-.23,hoodY,hoodU],[-.23,scoopTop,hoodU],[-.19,sample(frontU)[1]+.055,frontU],[-.19,sample(frontU)[1],frontU]],shadeCar(look.livery==='hood'?accent:paint,.72),.33,true);
+  push([[-.23,scoopTop,hoodU],[.23,scoopTop,hoodU],[.19,sample(frontU)[1]+.055,frontU],[-.19,sample(frontU)[1]+.055,frontU]],shadeCar(look.livery==='hood'?accent:paint,1.08),.33,true);
+ }
+ surfaces.sort((a,b)=>a.depth-b.depth||a.layer-b.layer);
+ for(const v of surfaces)poly(v.p,v.shine?gradient(v.p,v.col):v.col);
+ // Graphics run along the physical near-side body; each is clipped in panel coordinates.
+ if(look.livery==='split'){
+  sidePoly([[0,.48],[0,.85],[.43,.71]],shadeCar(accent,.93));sidePoly([[1,.49],[1,.88],[.55,.74]],shadeCar(accent,.93));
+ }else if(look.livery==='lower'||look.livery==='upper'){
+  sidePoly(look.livery==='lower'?[[0,.05],[1,.05],[1,.43],[.7,.50],[.3,.40],[0,.34]]:[[0,.78],[1,.78],[1,1],[0,1]],shadeCar(accent,.93));
+ }else if(look.livery==='tri5'){
+  sidePoly([[0,.46],[0,.85],[.24,.89],[.43,.67],[.46,.52],[.25,.46]],shadeCar(accent,.97));
+  sidePoly([[0,.43],[.44,.49],[.76,.61],[1,.64],[1,.68],[.44,.55],[0,.48]],'#c0c4c3');
+ }else if(look.livery==='wood'){
+  sidePoly([[0,.17],[1,.17],[1,.77],[0,.77]],'#b28549');sidePoly([[.02,.23],[.98,.23],[.98,.70],[.02,.70]],shadeCar(accent,.97));
+  for(let k=0;k<4;k++)sidePoly([[.04,.29+k*.10],[.92,.31+k*.10],[.95,.34+k*.10],[.04,.31+k*.10]],shadeCar(accent,k%2?.88:1.15));
+ }else if(look.livery==='sweep'){
+  sidePoly([[0,.10],[.08,.11],[.70,.64],[1,.94],[1,.61],[.67,.30],[.29,.07]],accent);sidePoly([[.06,.14],[.91,.97],[.96,.98],[.65,.61],[.2,.14]],'#292b2e');
+ }else if(look.livery==='flames'||look.livery==='pinflames'){
+  const pin=look.livery==='pinflames',col=shadeCar(accent,.96),flame=[[1,.10],[.88,.18],[.76,.20],[.65,.12],[.52,.20],[.36,.14],[.51,.35],[.72,.34],[.79,.48],[.53,.50],[.31,.28],[.19,.53],[.42,.67],[.66,.64],[.50,.82],[.31,.86],[.15,.73],[.34,.96],[.55,.91],[.75,.80],[.88,.94],[1,.97]];
+  sidePoly(flame,pin?null:col,pin?col:null);
+ }else if(look.livery==='checker'){
+  for(let i=0;i<4;i++)for(let j=0;j<3;j++)sidePoly([[.34+i*.082,.22+j*.19],[.42+i*.082,.22+j*.19],[.42+i*.082,.41+j*.19],[.34+i*.082,.41+j*.19]],(i+j)%2?'#efead7':'#24252a');
+ }else if(look.livery==='pinstripe'||look.livery==='carbon'){
+  sidePoly([[0,.61],[1,.67],[1,.72],[0,.65]],shadeCar(accent,1.03));
+ }else if(look.livery==='door'){
+  sidePoly([[.36,.10],[.64,.10],[.64,.89],[.36,.89]],shadeCar(accent,.94));
+ }
+ if(look.livery==='stripes'){
+  // Longitudinal painted stripes on hood/deck/roof, not across glass.
+  const stripe=(u0,u1,y0,y1)=>{for(const k of [-.17,.07])poly([P(k,y0,u0),P(k+.10,y0,u0),P(k+.10,y1,u1),P(k,y1,u1)],accent)};
+  stripe(.006,a-.012,tailHeight+.01,sample(a-.012)[1]+.01);stripe(f+.012,1,sample(f+.012)[1]+.01,sections.at(-1)[2]+.01);stripe(r,rf,roof+.005,roof+.005);
+ }
+ // Windows inset into the actual cabin faces. Window highlights and cage
+ // bars are projected as proper trapezoids, not front-facing rectangles.
+ function glass(vs){let pts=vs.map(x=>P(...x));poly(pts,gradient(pts,'#202a33',.72,1.19),'#677379',Math.max(.35,pts[0].s*.75));}
+ const rearLow=bottomRear+.12,frontLow=bottomFront+.10,top=glassTop-.06;
+ glass([[-baseWidth*.79,rearLow,a+.013],[baseWidth*.79,rearLow,a+.013],[topWidth*.86,top,r-.013],[-topWidth*.86,top,r-.013]]);
+ glass([[-baseWidth*.97,rearLow,a+.026],[-topWidth*.98,top,r+.018],[-topWidth*.98,top,rf-.013],[-baseWidth*.96,frontLow,f-.028]]);
+ const mid=truck?rf-.02:r+(rf-r)*.48;
+ poly([P(-topWidth-.009,top,mid),P(-topWidth-.009,top,mid+.017),P(-baseWidth-.009,(rearLow+frontLow)/2,mid+.020),P(-baseWidth-.009,(rearLow+frontLow)/2,mid)],cabinCol);
+ if(wagon){for(const u of [r+.11,r+.25,r+.38])poly([P(-topWidth-.009,top,u),P(-topWidth-.009,top,u+.012),P(-baseWidth-.009,rearLow,u+.013),P(-baseWidth-.009,rearLow,u)],cabinCol)}
+ if(exposed||pro||look.wing==='deck'&&look.tire==='big'){
+  const u=exposed?.58:.69,pipeY=rocker+.30;
+  poly([P(-sample(u)[0]-.07,pipeY,u),P(-sample(u)[0]-.12,pipeY+.19,u+.035),P(-sample(u)[0]-.12,pipeY+.19,u+.087),P(-sample(u)[0]-.07,pipeY,u+.095)],'#777f82');
+  poly([P(-sample(u)[0]-.13,pipeY+.03,u),P(-sample(u)[0]-.13,pipeY+.16,u+.022),P(-sample(u)[0]-.13,pipeY+.17,u+.049),P(-sample(u)[0]-.13,pipeY+.04,u+.047)],'#24292b');
+ }
+ // Reflect the sky faintly in the side glass and illustrate the roll-cage
+ // crossbar only on the low, dedicated race body families.
+ poly([P(-topWidth-.006,top-.06,r+.024),P(-topWidth-.006,top-.08,rf-.028),P(-topWidth-.006,top-.17,rf-.032),P(-topWidth-.006,top-.13,r+.025)],'rgba(181,204,222,.18)');
+ if(pro||look.livery==='carbon')poly([P(-baseWidth-.003,rearLow+.06,a+.04),P(-topWidth-.003,top-.05,rf-.03),P(-topWidth-.003,top-.10,rf-.045),P(-baseWidth-.003,rearLow+.035,a+.07)],'rgba(151,161,168,.44)');
+ const bright=shadeCar(paint,1.24);
+ sidePoly([[.08,.07],[.93,.07],[.93,.12],[.08,.12]],chrome?'#b6bdbe':shadeCar(paint,.52));
+ sidePoly([[.08,.72],[.94,.79],[.94,.80],[.08,.74]],bright);
+ const doorStart=truck?.47:Math.max(a+.07,.34),doorEnd=Math.min(.76,f+.02);
+ sidePoly([[doorStart,.18],[doorStart+.008,.18],[doorStart+.008,.76],[doorStart,.76]],shadeCar(paint,.49));sidePoly([[doorEnd,.16],[doorEnd+.006,.16],[doorEnd+.006,.74],[doorEnd,.74]],shadeCar(paint,.55));
+ sidePoly([[doorStart+.025,.67],[doorStart+.095,.67],[doorStart+.095,.72],[doorStart+.025,.72]],chrome?'#c0c7ca':'#151a1c');
+ // Near-side tires occlude the body exactly at the axle locations.
+ for(const [u,rad] of [[rearU,rearRadius],[frontU,frontRadius]]){
+  const [x]=sample(u),xf=-(hot?Math.max(x,.92):x)-.006,outer=Array.from({length:13},(_,i)=>{const a=-Math.PI/2+i*Math.PI/12;return P(xf,rad+Math.cos(a)*(rad+.12),u+Math.sin(a)*(rad+.12)/length)});
+  poly([...outer,P(xf,rad,u+(rad+.12)/length),P(xf,rad,u-(rad+.12)/length)],'#111619');
+ }
+ wheel(rearU,rearRadius,-1,true);wheel(frontU,frontRadius,-1,false);
+ // Small outer lamp and front splitter are visible when staged next to a car.
+ sidePoly([[.95,.55],[.991,.49],[.991,.67],[.95,.74]],round?'#d0dbe0':'#99aab0');
+ sidePoly([[.93,.08],[1,.09],[1,.17],[.93,.14]],chrome?'#a2b1b5':'#252c30');
+ // Rear lamp panel: model-specific round, triple Mustang, vertical tri-five/
+ // truck, wide Nova or modern rectangular layouts, with chrome/dark bumper.
+ const rearQuad=(x0,x1,y0,y1,col,u=-.004)=>poly([P(x0,y0,u),P(x1,y0,u),P(x1,y1,u),P(x0,y1,u)],col);
+ const ly=tailHeight*.58,lh=tailHeight*.15;
+ const fascia=['camaro69','camaro69pro','camaro70','firebird67','c7','gen5','s550','s197','newedge'].includes(family)?'#23272b':shadeCar(paint,.53);
+ if(rival.id==='bryant-goldstone'){
+  rearQuad(-faceW*.95,faceW*.95,rocker*1.3,tailHeight*.87,shadeCar(accent,1.05));
+  for(const k of [-1,1])poly([P(k*faceW*.45,rocker*1.38,-.006),P(k*faceW*.94,rocker*1.38,-.006),P(k*faceW*.84,tailHeight*.85,-.006),P(k*faceW*.51,tailHeight*.65,-.006)],paint);
+ }
+ if(look.livery==='split')rearQuad(-faceW*.9,faceW*.9,tailHeight*.82,tailHeight*.87,accent);
+ rearQuad(-faceW,faceW,ly-lh*.47,ly+lh*.59,fascia);
+ if(look.livery==='tri5'||look.livery==='upper')rearQuad(-faceW*.98,faceW*.98,tailHeight*.74,tailHeight*.88,shadeCar(accent,1.04));
+ rearQuad(-faceW*.83,faceW*.83,tailHeight*.87,tailHeight*.90,shadeCar(paint,1.25));
+ if(family==='c1'||family==='c1pro'){ // rounded fenders and sculpted center recess
+  rearQuad(-faceW*.52,faceW*.52,ly-lh*.60,ly+lh*.37,shadeCar(paint,.70));
+ }
+ if(['c7','gen5','s550','s197','newedge','viper'].includes(family)){
+  rearQuad(-faceW*.77,faceW*.77,rocker*.94,rocker+tailHeight*.16,'#252b2f');
+  for(let k=-2;k<=2;k++)rearQuad(k*.14-.012,k*.14+.012,rocker*.93,rocker+tailHeight*.13,'#4b5154');
+ }
+ const lampRect=(x,width,height=lh)=>{rearQuad(x-width/2,x+width/2,ly-height/2,ly+height/2,'#632523');rearQuad(x-width*.42,x+width*.42,ly-height*.26,ly+height*.40,'#df4c39');rearQuad(x-width*.34,x+width*.34,ly+height*.30,ly+height*.39,'#ff9479')};
+ const lampRound=(x)=>{const pts=Array.from({length:16},(_,i)=>{const a=i*Math.PI/8;return P(x+Math.cos(a)*.10,ly+Math.sin(a)*lh*.57,-.008)});poly(pts,'#b32f28','#b7b9b5',.55);poly(pts.map(q=>({x:(q.x+P(x,ly,-.008).x)/2,y:(q.y+P(x,ly,-.008).y)/2})),'#e25441')};
+ if(tailStyle==='round4')for(const x of [-.68,-.45,.45,.68])lampRound(x*tailW);
+ else if(tailStyle==='round2')for(const x of [-.73,.73])lampRound(x*tailW);
+ else if(tailStyle==='triple')for(const k of [-1,1])for(let i=0;i<3;i++)lampRect(k*tailW*(.42+i*.15),tailW*.092,lh*1.74);
+ else if(['tri5','truck','wagon'].includes(tailStyle))for(const x of [-.80,.80])lampRect(x*tailW,tailW*.14,lh*2.05);
+ else if(tailStyle==='c7')for(const k of [-1,1])for(let i=0;i<2;i++)lampRect(k*tailW*(.43+i*.24),tailW*.19,lh*.85);
+ else for(const x of [-.64,.64])lampRect(x*tailW,tailW*(tailStyle==='thin'?.48:.39),tailStyle==='thin'?lh*.66:lh);
+ rearQuad(-tailW*.94,tailW*.94,rocker*.84,rocker*1.32,chrome?'#aab4b8':'#22292d');rearQuad(-tailW*.9,tailW*.9,rocker*1.10,rocker*1.19,chrome?'#e0e5e5':'#51595e');
+ if(truck){rearQuad(-faceW*.93,faceW*.93,tailHeight*.84,tailHeight*.92,'#485257');}
+ if(rival.et<8&&!['Street'].includes(rival.className)){
+  rearQuad(-.15,.15,rocker+.17,rocker+.69,'#111417',-.012);
+  rearQuad(-.12,.12,rocker+.22,rocker+.64,'#30383d',-.016);
+  rearQuad(-.018,.018,rocker+.22,rocker+.64,'#687075',-.017);
+  rearQuad(-.12,.12,rocker+.38,rocker+.42,'#666d70',-.017);
+ }
+ // Drag wing: a deck-mounted extension integrated with the body, including
+ // compact endplates; only reference cars with separate raised wings get posts.
+ if(look.wing==='deck'||look.wing==='lip'){
+  const long=look.wing==='deck'?.16:.055,y=tailHeight+.15;
+  poly([P(-tailW,y,.095),P(tailW,y,.095),P(tailW*.98,y-.025,-long),P(-tailW*.98,y-.025,-long)],look.livery==='carbon'?'#252b30':shadeCar(paint,.76));
+  poly([P(-tailW,y-.025,-long),P(tailW,y-.025,-long),P(tailW,y-.11,-long),P(-tailW,y-.11,-long)],'#464d50');
+  if(look.wing==='deck')for(const k of [-1,1])poly([P(k*tailW,y-.02,.09),P(k*tailW,y+.32,.025),P(k*tailW,y+.32,-long),P(k*tailW,y-.025,-long)],shadeCar(paint,.69));
+ }else if(look.wing==='raised'){
+  const y=(hot?roof+.20:tailHeight+.95);
+  for(const k of [-.56,.56])poly([P(k,tailHeight,.06),P(k+.045,tailHeight,.06),P(k+.045,y,.01),P(k,y,.01)],'#24292e');
+  poly([P(-1.02,y,.09),P(1.02,y,.09),P(1.02,y,-.09),P(-1.02,y,-.09)],'#171c20');
+  for(const k of [-1.02,1.02])poly([P(k,y-.19,.10),P(k,y+.24,.10),P(k,y+.24,-.11),P(k,y-.19,-.11)],shadeCar(paint,.76));
+ }
+}
 function drawPhoto(c,w,h,run,phase,now,greenAt,p,burnout,stagePos,assets,shutdown,treeLights={},approach=1){
  const d=sceneDistance(run,phase,stagePos,approach),speed=run?.speed||0;
  // The road photo must remain intact throughout burnout, bump and staged waiting.
@@ -556,15 +837,7 @@ function drawPhoto(c,w,h,run,phase,now,greenAt,p,burnout,stagePos,assets,shutdow
  }
  drawTimingBlocks(c,w,h,project,d,26,1.06,2.15,h*.041);
  const rival=p.opponent||{solo:true};
- if(!rival.solo){const elapsed=greenAt?Math.max(0,(now-greenAt)/1000-(rival.rt||0)):0,rd=Math.min(referenceDistance(elapsed,rival.et||p.et),1320+Math.max(0,elapsed-(rival.et||p.et))*175),z=rd-d+25;if(z>-1&&z<650){const a=project(46,z),cw=w*.37*a.s,ch=cw*.50,x=a.x-cw/2,y=a.y-ch;
-  c.fillStyle='rgba(5,8,12,.46)';c.beginPath();c.ellipse(a.x,a.y,cw*.55,ch*.22,0,0,Math.PI*2);c.fill();
-  c.fillStyle='#15191c';c.fillRect(x+cw*.02,y+ch*.56,cw*.18,ch*.50);c.fillRect(x+cw*.80,y+ch*.56,cw*.18,ch*.50);
-  const g=c.createLinearGradient(0,y,0,a.y);g.addColorStop(0,'#d5d7d8');g.addColorStop(.33,rival.color||'#b8bfc1');g.addColorStop(1,'#303a3f');c.fillStyle=g;
-  c.beginPath();c.moveTo(x,y+ch*.42);c.lineTo(x+cw*.19,y+ch*.29);c.lineTo(x+cw*.32,y);c.lineTo(x+cw*.68,y);c.lineTo(x+cw*.83,y+ch*.28);c.lineTo(x+cw,y+ch*.41);c.lineTo(x+cw*.96,a.y-ch*.06);c.lineTo(x+cw*.04,a.y-ch*.06);c.closePath();c.fill();
-  c.fillStyle='#26363e';c.beginPath();c.moveTo(x+cw*.33,y+ch*.08);c.lineTo(x+cw*.67,y+ch*.08);c.lineTo(x+cw*.78,y+ch*.35);c.lineTo(x+cw*.22,y+ch*.35);c.closePath();c.fill();
-  c.fillStyle='#202629';c.fillRect(x+cw*.05,y+ch*.48,cw*.9,ch*.26);c.fillStyle='#e04632';c.fillRect(x+cw*.08,y+ch*.52,cw*.25,ch*.12);c.fillRect(x+cw*.67,y+ch*.52,cw*.25,ch*.12);
-  c.fillStyle='#161a1b';if(rival.et<7)c.fillRect(x+cw*.40,y+ch*.56,cw*.2,ch*.23);c.fillStyle='#aeb8bc';c.fillRect(x+cw*.08,y+ch*.82,cw*.84,ch*.04);
- }}
+ drawOpponent(c,w,h,project,rival,opponentPosition(rival,run,phase,now,greenAt,d,shutdown));
  drawStarterTree(c,w,h,project,d,treeLights);
  if(phase==='burnout'&&burnout.smoke>.01){for(let i=0;i<12;i++){const px=w*(.18+i*.063),py=h*(.43+Math.sin(i+now*.004)*.021),r=w*(.11+.04*Math.sin(i*3)**2);const smoke=c.createRadialGradient(px,py,0,px,py,r);smoke.addColorStop(0,'rgba(230,235,238,'+burnout.smoke*.30+')');smoke.addColorStop(1,'rgba(230,235,238,0)');c.fillStyle=smoke;c.fillRect(px-r,py-r,r*2,r*2);}}
  c.restore();
@@ -639,20 +912,8 @@ function draw(c,w,h,run,phase,now,greenAt,p,burnout,shutdown,stagePos=0,treeLigh
  // Timing displays at the finish, illuminated only after that lane completes.
  for(let i=0;i<2;i++){const z=1340-distance;if(z>8&&z<550){const a=project(i?27:-11,z),sw=8.0*a.s,sh=3.9*a.s;c.fillStyle='#30383d';c.fillRect(a.x-a.s*.22,a.y-12*a.s,a.s*.44,12*a.s);c.fillStyle='#10191e';c.fillRect(a.x-sw/2,a.y-12*a.s,sw,sh);c.strokeStyle='#a2aaae';c.lineWidth=Math.max(1,a.s*.13);c.strokeRect(a.x-sw/2,a.y-12*a.s,sw,sh);const value=i?(greenAt&&(now-greenAt)/1000>=p.opponent.rt+p.opponent.et?p.opponent.et.toFixed(3):'— —'):(run?.splits?.et?run.splits.et.toFixed(3):'— —');c.fillStyle='#ffc05c';c.font='bold '+clamp(a.s*1.65,5,23)+'px monospace';c.textAlign='center';c.fillText(value,a.x,a.y-9.4*a.s,sw*.92);}}
  drawTimingBlocks(c,w,h,project,distance,7.3,.38,.78,.42);
- // Opponent uses the same distance curve; no forced head-to-head result.
- const oppElapsed=greenAt?Math.max(0,(now-greenAt)/1000-p.opponent.rt):0;
- const od=referenceDistance(oppElapsed,p.opponent.et);const z=od-distance+20;
- if(!p.opponent.solo&&z>1&&z<650){const a=project(15.5,z),s=a.s,carW=6.8*s,carH=3.5*s;let y=a.y-carH,left=a.x-carW*.5;
-  c.fillStyle='rgba(8,12,15,.48)';c.beginPath();c.ellipse(a.x,a.y+carH*.04,carW*.66,carH*.18,0,0,Math.PI*2);c.fill();
-  for(const xx of [left+carW*.02,left+carW*.79]){c.fillStyle='#11171b';c.fillRect(xx,a.y-carH*.39,carW*.19,carH*.43);c.fillStyle='#434a4b';c.fillRect(xx+carW*.055,a.y-carH*.30,carW*.04,carH*.23);}
-  const color=p.opponent.color||'#bcbfc4',body=c.createLinearGradient(0,y,0,a.y);body.addColorStop(0,color);body.addColorStop(.55,color);body.addColorStop(1,'#38424a');c.beginPath();c.moveTo(left,y+carH*.34);c.quadraticCurveTo(left+carW*.07,y+carH*.22,left+carW*.19,y+carH*.15);c.lineTo(left+carW*.29,y);c.lineTo(left+carW*.71,y);c.lineTo(left+carW*.82,y+carH*.16);c.quadraticCurveTo(left+carW*.96,y+carH*.22,left+carW,y+carH*.34);c.lineTo(left+carW,a.y-carH*.13);c.quadraticCurveTo(a.x,a.y+carH*.01,left,a.y-carH*.13);c.closePath();c.fillStyle=body;c.fill();
-  poly([{x:left+carW*.23,y:y+carH*.07},{x:left+carW*.77,y:y+carH*.07},{x:left+carW*.83,y:y+carH*.37},{x:left+carW*.17,y:y+carH*.37}],'#26343c');
-  c.fillStyle='rgba(199,221,229,.29)';c.fillRect(left+carW*.29,y+carH*.11,carW*.37,carH*.033);
-  c.fillStyle='#161e23';c.fillRect(left+carW*.06,y+carH*.48,carW*.88,carH*.23);
-  for(const xx of [left+carW*.08,left+carW*.67]){c.fillStyle='#a22922';c.fillRect(xx,y+carH*.51,carW*.24,carH*.14);c.fillStyle='#f47855';c.fillRect(xx+carW*.02,y+carH*.53,carW*.20,carH*.035);}
-  c.fillStyle='#859297';c.fillRect(left+carW*.09,a.y-carH*.18,carW*.82,carH*.035);
-  if(p.opponent.et<7){c.fillStyle='#1c252b';c.fillRect(a.x-carW*.11,y+carH*.63,carW*.22,carH*.21);c.strokeStyle='#878785';c.lineWidth=Math.max(.5,s*.04);c.strokeRect(a.x-carW*.10,y+carH*.65,carW*.20,carH*.17);}
- }
+ const rival=p.opponent||{solo:true};
+ drawOpponent(c,w,h,project,rival,opponentPosition(rival,run,phase,now,greenAt,distance,shutdown),{cx:15.5,lateral:.365,vertical:1,eyeOffset:17});
  drawStarterTree(c,w,h,project,distance,treeLights,7.3,12/focal);
  if(phase==='burnout-active'&&burnout?.smoke>0){for(let i=0;i<24;i++){const x=w*(.03+i*.041),y=h*.64+Math.sin(now*.006+i)*22;c.beginPath();c.ellipse(x,y,30+Math.sin(i+now*.001)*10,23,0,0,Math.PI*2);c.fillStyle='rgba(230,232,232,'+(.15*burnout.smoke)+')';c.fill();}}
  c.restore();

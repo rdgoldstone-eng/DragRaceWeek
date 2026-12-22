@@ -224,6 +224,43 @@ const racers=[
  {"id": "shayne-propst", "name": "Shayne Propst", "cars": [{"id": "drw-v024-shayne-propst", "name": "1967 Chevrolet Nova", "note": "Ultimate Iron \u2022 6.961 recorded pass \u2022 Artwork pending"}]},
  {"id": "alan-whitaker", "name": "Alan Whitaker", "cars": [{"id": "drw-v024-alan-whitaker", "name": "1972 Chevrolet Monte Carlo", "note": "Heavy Metal \u2022 6.962 best recorded pass; 7.001 event average \u2022 Artwork pending"}]}
 ];
+// Visual reference specifications for the active roster cars (not mechanical data).
+// family, paint, accent, livery, wing, rear tire, bumper, optional roof
+// Integrated drag wings are low deck extensions, never tall tuner-style wings.
+const opponentLooks={
+ 'bryant-goldstone':['c1pro','#e52624','#15191d','flames','deck','big','dark','#181b20'],
+ 'tom-bailey':['camaro69pro','#e8e4dc','#e66d23','sweep','deck','big','dark','#24282c'],
+ 'alex-taylor':['tri5','#247d86','#e9e8e0','tri5','none','big','chrome','#e9e8e0'],
+ 'dave-schroeder':['c7','#164bba','#f0f2f2','stripes','deck','big','dark'],
+ 'larry-larson':['s10','#b9c1c6','#24282b','hood','deck','big','chrome'],
+ 'josh-davis':['s550','#eeeae4','#282d30','solid','lip','small','dark'],
+ 'ryan-hargett':['camaro70','#e64a1b','#262728','flames','deck','big','dark'],
+ 'ned-dunphy':['viper','#17459c','#e5e9e8','stripes','raised','big','dark'],
+ 'stefan-gustafsson':['camaro70','#24282c','#525859','carbon','deck','big','dark'],
+ 'jeff-lutz':['camaro69pro','#e8be20','#171a1b','stripes','deck','big','dark'],
+ 'craig-miller':['camaro69pro','#bb1b24','#d9d9d3','split','deck','big','dark'],
+ 'michael-westberg':['camaro69','#1e2328','#36b952','lower','raised','big','chrome'],
+ 'steve-morris':['wagon','#efeee9','#9b682d','wood','lip','big','chrome'],
+ 'magnus-frost':['compact','#333638','#aaa8a1','solid','deck','small','chrome'],
+ 'niklas-linrin':['firebird67','#25292c','#464b4c','carbon','deck','big','dark'],
+ 'nick-cryer':['hotrod','#15161a','#d32988','pinflames','raised','big','chrome'],
+ 'timothy-blythe':['spitfire','#e5e3db','#bb392b','door','none','small','chrome','#272a2b'],
+ 'shaun-skipper':['c1','#e52a20','#ffbd2a','flames','raised','big','chrome'],
+ 'joel-kerr':['aston','#087f8b','#e1b730','pinstripe','deck','big','dark'],
+ 'scott-mueller':['hotrod','#f0bc23','#dd5d1c','checker','none','big','chrome'],
+ 'brett-lasala':['s197','#6edc20','#191e20','solid','deck','big','dark'],
+ 'graham-hayes':['nova','#64686c','#3e4852','solid','lip','small','chrome'],
+ 'david-diehl':['newedge','#d64a20','#212325','hood','lip','small','dark','#202326'],
+ 'nick-rinehart':['nova','#666b70','#303b48','hood','deck','small','dark'],
+ 'les-smith':['gen5','#25282a','#4a4c4d','solid','lip','big','dark'],
+ 'will-fair':['tri5','#b9222c','#eeeae1','tri5','none','big','chrome','#eeeae1'],
+ 'sheldon-root':['nova','#1a1e20','#6e943a','pinstripe','deck','big','chrome'],
+ 'david-armentrout':['nova','#78a899','#272d30','hood','deck','big','chrome'],
+ 'doug-cook':['nova72','#72787b','#2b3136','solid','lip','small','chrome'],
+ 'glenn-hunter':['tri5','#c3242d','#efede6','tri5','none','big','chrome','#efede6'],
+ 'shayne-propst':['nova','#3c5b9c','#edeee8','upper','deck','big','chrome','#edeee8'],
+ 'alan-whitaker':['monte','#6d8964','#aeb7a6','solid','lip','big','chrome']
+};
 // Fictional game packages inspired by single-axle drag-and-drive trailers.
 // Capacities and weights are gameplay estimates, not real towing specifications.
 const trailers=[
@@ -272,6 +309,6 @@ const eventArrivals=[
 ];
 events.filter(e=>e.race).forEach((e,i)=>{const [track,location,elkhartMiles]=eventArrivals[i];Object.assign(e,{track,location,elkhartMiles})});
 const cargoSizes={engine:[16,480],adder:[4,70],trans:[9,160],tires:[6,85],streetTires:[6,85],suspension:[4,75],fuel:[3,35],ecu:[1,8],dash:[1,8],rear:[8,145],cooling:[3,30],brakes:[3,35],oil:[2,16],headers:[3,35]};
-root.DRWData={VERSION:'0.38.1',racers,SCHEMA:1,slots,parts,models,facilities,equipment,crew,events,rigs,trailers,supplies,trailerComponents,cargoSizes,stock,streetBuild,elite,classes:['Unlimited','Ultimate Iron','Small Tire','Naturally Aspirated','Stick Shift','Street']};
+root.DRWData={VERSION:'0.39',racers,opponentLooks,SCHEMA:1,slots,parts,models,facilities,equipment,crew,events,rigs,trailers,supplies,trailerComponents,cargoSizes,stock,streetBuild,elite,classes:['Unlimited','Ultimate Iron','Small Tire','Naturally Aspirated','Stick Shift','Street']};
 if(typeof module!=='undefined')module.exports=root.DRWData;
 })(typeof globalThis!=='undefined'?globalThis:window);

@@ -753,13 +753,22 @@ function buildRaceProfile(s,v,m,crew,passKey,context){
  const cockpit=cockpitAppearance(v),trans=P[v.parts.trans?.sku],tire=P[v.parts.tires?.sku];
  return {et:m.et,hp:m.hp,weight:v.weight,traction:m.traction,tune:v.tune,tuner:(crew?.tuning||0)/100,tireType:tire?.type||'Race',tireSize:tire?.size||'Small',tireCondition:v.parts.tires?.condition??80,transCondition:v.parts.trans?.condition??80,manual:!!trans?.manual,transbrake:!!trans?.transbrake,boosted:['pt76','pt94','sd98','pro','buickTurbo'].includes(v.parts.adder?.sku),drivingDifficulty:s.settings.drivingDifficulty||'Balanced',launchPreference:s.settings.launchMethod||'Auto',launchRPM:s.settings.launchRPM??null,launchBoost:s.settings.launchBoost??null,gears:trans?.manual?(trans.id==='tremec'?5:trans.id==='r154'?5:4):trans?.id==='4r70w'?4:trans?.id==='6r80'?6:3,brakeQuality:P[v.parts.brakes?.sku]?.quality||65,suspension:P[v.parts.suspension?.sku]?.quality||70,control:s.driver.profile?.skills?.control??75,driftPhase:roll(passKey+'drift')*6.28,driftBias:(roll(passKey+'bias')<.5?-1:1)*(.28+roll(passKey+'bias-size')*.5),surface:roll(passKey+'surface'),carName:name(v),color:cockpit.paint,cockpit,steering:s.settings.steering,tiltSensitivity:s.settings.tiltSensitivity||'Normal',...context};
 }
+// Attach appearance only to the transient opponent profile. The saved event
+// field, official slips, standings, and opponent performance are untouched.
+function opponentProfile(row){
+ if(!row||row.solo)return row;
+ const known=D.opponentLooks?.[row.id];
+ if(!known)return {...row};
+ const [family,color,accent,livery,wing,tire,bumper,roof]=known;
+ return {...row,color,appearance:{family,color,accent,livery,wing,tire,bumper,roof:roof||color,reference:!!D.racers.find(d=>d.id===row.id)?.cars[0]?.art}};
+}
 function raceProfile(s){
  const t=s.trip;need(t?.tech?.status==='approved'&&!t.race?.submitted&&!t.progress?.road,'No open race day.');
  const v=car(s,t.car),m=metrics(v);ensureCanContinue(s);
  const classField=raceField(s).filter(x=>x.className===t.className&&Number.isFinite(x.et)).sort((a,b)=>Math.abs(a.et-m.et)-Math.abs(b.et-m.et));
  const key=t.eventId+':'+t.year+':'+currentDay(s),seed=raceSeed(key+'prep'),crew=C[t.coDriver];
  const session=t.eventRules===31?eventSchedule(t.eventId,t.year)[currentDay(s)-1]:null;
- return buildRaceProfile(s,v,m,crew,key+':'+s.driver.name+':'+(t.race?.passes.length||0),{event:t.eventRules===31?eventById(t.eventId).name:null,theme:t.eventRules===31?eventIdentity(t.eventId).tier:null,scenery:session?.scenery,weather:session?.weather,temperature:session?.temperature,prep:session?.prep??Math.round(84+seed*13),opponent:classField[0]||{name:'Solo pass',carName:'Open lane',et:m.et,rt:.1,solo:true},damageEnabled:true,incident:plannedFailure(s),track:currentTrack(s)});
+ return buildRaceProfile(s,v,m,crew,key+':'+s.driver.name+':'+(t.race?.passes.length||0),{event:t.eventRules===31?eventById(t.eventId).name:null,theme:t.eventRules===31?eventIdentity(t.eventId).tier:null,scenery:session?.scenery,weather:session?.weather,temperature:session?.temperature,prep:session?.prep??Math.round(84+seed*13),opponent:opponentProfile(classField[0])||{name:'Solo pass',carName:'Open lane',et:m.et,rt:.1,solo:true},damageEnabled:true,incident:plannedFailure(s),track:currentTrack(s)});
 }
 // v0.38: a real Test & Tune outing, with travel and work-calendar time.
 // Practice slips are still non-competitive (no points, prize, wear or DNF).
@@ -1148,6 +1157,7 @@ function upgradeSave(s){
  if(s.version==='0.37'){s.version='0.37.1';s.notices.unshift('v0.37.1: Orange timing blocks and double centerline added to the race view.');}
  if(s.version==='0.37.1'){s.version='0.38';practiceDefaults(s);s.notices.unshift('v0.38: Test & Tune outings now use calendar time, travel and daily limits.');}
  if(s.version==='0.38'){s.version='0.38.1';s.notices.unshift('v0.38.1: Fixed track-side starting tree and continuous staging view.');}
+ if(s.version==='0.38.1'){s.version='0.39';s.notices.unshift('v0.39: Model-specific opponent cars, liveries and track-relative movement.');}
  if(s.practice?.outing?.pending){s.practice.outing.pending=null;s.notices.unshift('Interrupted test attempt counted against the day.');}
  return validate(s);
 }
@@ -1183,12 +1193,12 @@ function validate(s){
  }
  need(Number.isFinite(s.cash)&&s.cash>=0&&Number.isInteger(s.hour)&&s.hour>=0&&Number.isInteger(s.nextId)&&s.nextId>0&&Number.isInteger(s.garageLevel)&&s.garageLevel>=0&&s.garageLevel<D.facilities.length,'Invalid career values.');
  need(['cars','market','inventory','jobs','crew','ledger','equipment','notices','tests'].every(k=>Array.isArray(s[k])),'Incomplete career save.');
- if(['0.36','0.36.1','0.36.2','0.37','0.37.1','0.38','0.38.1'].includes(s.version)||s.practice!==undefined){
+ if(['0.36','0.36.1','0.36.2','0.37','0.37.1','0.38','0.38.1','0.39'].includes(s.version)||s.practice!==undefined){
    const q=s.practice;need(q&&Number.isSafeInteger(q.nextPass)&&q.nextPass>=1&&Array.isArray(q.passes)&&q.passes.length<=100,'Invalid practice history.');
    for(let i=0;i<q.passes.length;i++){const p=q.passes[i],surface=PRACTICE_SURFACES.find(x=>x.id===p.surface);
     need(validNewSlip(p)&&p.reason!=='Mechanical breakdown'&&p.number===q.nextPass-1-i&&p.number>=1&&typeof p.car==='string'&&typeof p.carName==='string'&&Number.isInteger(p.hour)&&p.hour>=0&&p.hour<=s.hour&&surface&&p.prep===surface.prep&&typeof p.tireType==='string'&&EVENT_TUNES.includes(p.tune)&&Number.isFinite(p.potential),'Invalid practice timeslip.');}
  }
- if(['0.38','0.38.1'].includes(s.version)){
+ if(['0.38','0.38.1','0.39'].includes(s.version)){
    const q=s.practice,cfg=q.homeTrack,validCfg=c=>c&&typeof c.name==='string'&&c.name.trim()===c.name&&c.name.length>=1&&c.name.length<=80&&Number.isInteger(c.miles)&&c.miles>=1&&c.miles<=500;
    need(validCfg(cfg)&&Array.isArray(q.outings)&&q.outings.length<=30,'Invalid home test track configuration.');
    const integer=n=>Number.isSafeInteger(n)&&n>=0;
@@ -1264,7 +1274,7 @@ function validate(s){
 
    }
  }
- if(['0.29','0.30','0.31','0.32','0.33','0.33.1','0.34','0.35','0.35.1','0.36','0.36.1','0.36.2','0.37','0.37.1','0.38','0.38.1'].includes(s.version)||s.eventResults!==undefined){
+ if(['0.29','0.30','0.31','0.32','0.33','0.33.1','0.34','0.35','0.35.1','0.36','0.36.1','0.36.2','0.37','0.37.1','0.38','0.38.1','0.39'].includes(s.version)||s.eventResults!==undefined){
   need(Array.isArray(s.eventResults),'Invalid event archive.');
   const entries=new Set(),eventKeys=new Set();
   s.eventResults.forEach((r,i)=>{
