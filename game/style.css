@@ -376,3 +376,21 @@
 .r331-launch-setup{display:grid;gap:6px;padding:7px 9px;border:1px solid #48525e;border-radius:8px;background:#141a21}.r331-launch-setup>label{display:flex;justify-content:space-between;align-items:center;gap:7px}.r331-launch-setup label{font-size:11px;color:#c0cbd5;font-weight:700}.r331-launch-setup select{font-size:12px;border:1px solid #526070;border-radius:5px;background:#293541;color:#fff;padding:5px;min-width:0}.r331-launch-targets{display:grid;grid-template-columns:1fr 1fr;gap:8px}.r331-launch-targets label{display:flex;gap:5px;align-items:center;justify-content:space-between}.r331-launch-targets label:only-child{grid-column:1/-1}
 .r331-trans-controls{display:grid;grid-template-columns:1.5fr 1fr;gap:8px;margin-bottom:7px}.r331-transbrake{min-height:60px;background:#25344a;border:1px solid #6386ad;border-radius:9px;color:#e7effa;font-size:15px;line-height:1.15;font-weight:900;touch-action:none;user-select:none;-webkit-touch-callout:none}.r331-transbrake small{display:block;font-size:10px;font-weight:650;color:#b5c9e2;margin-top:4px}.r331-transbrake.held{background:#55d492;border-color:#b1f3d4;color:#102218;box-shadow:inset 0 0 0 2px #b1f3d4}.r331-transbrake.held small{color:#183c2a}.r331-launch-readout{display:flex;flex-direction:column;align-items:flex-end;justify-content:center;padding:6px 10px;background:#141a21;border:1px solid #48525e;border-radius:8px}.r331-launch-readout small{font-size:10px;color:#a6b4c4}.r331-launch-readout strong{font-size:21px;font-variant-numeric:tabular-nums;color:#f5af56;line-height:1.1}.r331-launch-readout span{font-size:10px;color:#a6b4c4}
 @media(max-height:700px){.r331-launch-setup{padding:5px;gap:4px}.r331-launch-setup select{padding:3px}.r331-transbrake{min-height:50px}.r331-launch-readout strong{font-size:17px}.race-setup-controls{gap:5px}.race-scene{min-height:110px}}
+
+/* v0.34: session timeline */
+.r34-session{margin:14px 0;padding:13px;border:1px solid #3b4953;border-radius:12px;background:linear-gradient(145deg,#202a31,#171e25);display:grid;gap:10px}
+.r34-session .caps{color:#a3b0ba;letter-spacing:.10em}.r34-clock{font-size:30px;font-weight:900;letter-spacing:-.04em;font-variant-numeric:tabular-nums;color:#f7f5ec;line-height:1.12}
+.r34-session-bar{height:7px;background:#0f151a;border-radius:5px;overflow:hidden}.r34-session-bar i{height:100%;display:block;background:linear-gradient(90deg,#5cae88,#ffb04e);border-radius:5px}
+.r34-next{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.r34-next>div{background:#151b20;border-radius:7px;padding:8px;display:grid;gap:3px}.r34-next small{font-size:10px;color:#a7b5be}.r34-next b{font-size:15px;white-space:nowrap;color:#f3d4a5}.r34-best{border-top:1px solid #39444e;padding-top:9px}.r34-best b{color:#74dfa0}.r34-log{font-size:12px;color:#b9c5cd}.r34-log summary{cursor:pointer}.r34-slip-delta{display:flex;justify-content:space-between;color:#aebbc7;font-size:12px;padding:8px 0}.r34-slip-delta b{color:#ffbd64}
+
+/* v0.34 cockpit dashboard. Compact telemetry vs a larger unobstructed windshield. */
+.r34-progress{display:flex;gap:9px;align-items:center;background:#11181e;padding:5px 12px 4px;min-height:20px}
+.r34-track-line{position:relative;height:6px;border-radius:3px;background:#303c45;flex:1;box-shadow:0 0 0 1px #45515b}
+.r34-track-line>i{display:block;background:linear-gradient(90deg,#c98732,#ffd46b);height:100%;width:0;border-radius:3px}
+.r34-track-line>b{position:absolute;left:0;top:-2px;width:3px;height:10px;background:#b4e4ff;box-shadow:0 0 4px #72c5f4}
+.r34-track-line>span{position:absolute;top:0;height:6px;width:1px;background:#84909a;opacity:.5}
+.r34-progress>small{min-width:99px;text-align:right;color:#d6e2ec;font:700 10px ui-monospace,SFMono-Regular,monospace}
+.race-digital{background:linear-gradient(180deg,#25313a,#10191f 17%,#10151a);padding-top:8px;border-top:2px solid #526572}
+.race-digital strong{color:#f8fbff;text-shadow:0 0 9px #667c8c55}.race-digital>div:first-child strong{color:#ffbb58;text-shadow:0 0 9px #d6912c55}
+.race-lane-info,.race-track-info{background:#10191bd9;border:1px solid #c6d3db36;border-radius:6px;box-shadow:0 2px 7px #06101645}
+.race-status{background:#111a20db;border:1px solid #a2b1bb30;border-radius:5px}
