@@ -449,3 +449,21 @@
 .r35-pit-controls{display:grid;gap:10px;border:1px solid #383f48;border-radius:10px;padding:12px;margin:12px 0}
 .r35-pit-controls .grid{gap:8px}
 .r35-pit-controls label{font-size:.85em;color:#bac2cc}
+
+/* v0.36: home test-and-tune */
+.r36-test-entry{margin-top:14px;border-color:#765323;}
+.r36-test-entry .btn{margin-top:10px;}
+.r36-safe{margin-bottom:14px;border-left:3px solid #59c98a;}
+.r36-safe b{color:#74dd9e;}
+.r36-safe p{margin:5px 0 0;font-size:13px;line-height:1.45;}
+.r36-setup .input-wrap{margin-bottom:12px;}
+.r36-car{max-height:245px;overflow:hidden;border-radius:9px;margin:8px 0 12px;}
+.r36-car img,.r36-car canvas{display:block;width:100%;height:auto;object-fit:contain;}
+.r36-setup .tabs{margin:8px 0 14px;}
+.r36-setup .metric-grid{margin-top:10px;}
+.r36-coach{margin:10px 0 14px;border:1px solid #34414b;background:#141a20;padding:12px;border-radius:10px;}
+.r36-coach h3{font-size:15px;color:#ffb24b;margin:0 0 6px;}
+.r36-coach p{font-size:13px;line-height:1.5;margin:5px 0;color:#c8d0d9;}
+.r36-history{margin-bottom:9px;padding:8px 0;border-bottom:1px solid #333b43;}
+.r36-history summary{cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:13px;}
+.r36-history .r27-slip{margin-top:10px;}
