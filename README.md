@@ -1,3 +1,20 @@
+# DragRaceWeek — v0.36.2
+**Cockpit steering perspective**
+
+## Install
+Export your career from **Save & Settings** first. This is a five-file patch to v0.36.1: replace **index.html**, **README.md**, **game/data.js**, **game/model.js**, and **game/race.js**. Keep all other game files and assets, including assets/racing/. Verify v0.36.2 after GitHub Pages deploys.
+
+## Changes
+- The camera now has a distinct lane position, heading and slight chassis roll. Close lane edges and barriers move more than distant terrain, rather than translating the entire road uniformly across the screen.
+- Steering turns the projected scene, and releasing steering recenters the heading while retaining the car's actual lateral position. The orange stripe on the visible top of the wheel responds to steering input.
+- Track marks, walls and the opponent remain anchored in the track's perspective. The heading settles through shutdown. Prior low-flicker asphalt rendering is retained.
+- This is a rendering improvement, not a change to the acceleration model, steering sensitivity, tree, ETs, practice, reliability or career mechanics. Existing art is reused; only the upper steering-wheel rim is visually animated, not a full 3D cockpit or vehicle.
+
+## Verification
+Validated depth parallax, correct sign of steering headings, return-to-center, static lane offset, extreme render angles, unchanged physics results and preserved practice history. Real canvas renders and the existing full practice/event cockpit, clock and UI tests passed. Actual mobile touch/tilt feel and performance remain for iPhone playtesting.
+
+---
+
 # DragRaceWeek — v0.36.1
 **Smoother track motion**
 
