@@ -1,3 +1,21 @@
+# DragRaceWeek — v0.39.2
+**Ned Dunphy racing-art prototype**
+
+## Install
+Export your career from Save & Settings first. This cumulative patch installs over v0.38.1, v0.39 or v0.39.1. Replace index.html, README.md, game/data.js, game/model.js, game/paint.js and game/race.js. Add the single new art asset at assets/racing/ned-dunphy-viper.webp. Keep every other file and asset. Verify v0.39.2 after GitHub Pages deploys.
+
+## Changes
+- Ned Dunphy's 2013 Dodge Viper uses dedicated transparent side, rear three-quarter (two angles) and rear artwork based on its approved garage illustration: cobalt blue, twin white stripes, drag wheels, side exhaust and a low integrated rear lip.
+- Select the atlas by the specific roster car ID and event-listed car, not the name of the driver alone. The asset is loaded only for that opponent. No change to opponent choice, AI times, reaction, ET, player physics, or practice.
+- The car's anchored footprint, viewing angle and size follow its track-relative location; it naturally disappears outside the windshield edge. If a sprite is missing, the existing model remains a fallback.
+- This is a single-car prototype for evaluation. The other opponents still use the v0.39 approximate mesh. The rear of the Viper is an interpretation based on the approved front/side art rather than an exact verified rear photograph. Four discrete sprite angles approximate rotation; fine transitions may need tuning on mobile.
+- Includes v0.39.1 hood stripe corrections.
+
+## Verification
+Validated transparent WEBP atlas, exact event-car binding, all four angles and cockpit/fallback drawing, native canvas visual render sequence, prior opponent regression, and save migration with preserved funds and vehicles. Mobile playtesting remains.
+
+---
+
 # DragRaceWeek — v0.39.1
 **Hood stripe alignment**
 
