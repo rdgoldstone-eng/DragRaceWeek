@@ -1,3 +1,21 @@
+# DragRaceWeek — v0.39.1
+**Hood stripe alignment**
+
+## Install
+Export your career from Save & Settings first. This six-file cumulative patch installs over v0.38.1 or v0.39. Replace index.html, README.md, game/data.js, game/model.js, game/paint.js and game/race.js. Retain all other files and assets. No new artwork files. Verify v0.39.1 after GitHub Pages deploys.
+
+## Changes
+- Calibrated stripe centers from the front badge/grille and windshield base on all 40 paintable body images; eight Pro Mod roller variants share the matching body geometry. Twin stripes, center stripes and twin pinstripes use the same centered mapping.
+- Hood stripes follow individually fitted transverse slopes and taper toward the cowl. They extend along the longitudinal axis into the existing hood-only mask for clean endpoints, rather than starting too far down the nose.
+- Six tall scoop models have separate surface rows for the nose, intake face and top. The intake opening is excluded from the stripe overlay.
+- Existing purchased designs automatically use the corrected fit, without another purchase. The v0.39 opponent graphics are included; no physics, prices or save data changes other than version migration.
+- Photo-based masks remain approximate, particularly on complex curved panels, and some original paint trim/reflections remain visible. Further body paint and graphics refinement is separate.
+
+## Verification
+Rendered all 40 distinct bodies in all three stripe styles (120 renders). Every style produced a visible decal contained in the hood mask. Visually checked twin stripes for each model and the Javelin Pro Mod against the reported example. Tested migration from v0.38.1 and v0.39 and the v0.39 opponent/physics regression. Real-device verification remains.
+
+---
+
 # DragRaceWeek — v0.39
 **Model-specific opponent cars**
 
