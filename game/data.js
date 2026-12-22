@@ -191,7 +191,7 @@ const racers=[
   {id:'drw-002-bryant-goldstone-javelin',name:'1973 AMC Javelin',art:'goldstone',panel:1},
   {id:'drw-003-bryant-goldstone-chevelle',name:'1970 Chevrolet Chevelle',art:'goldstone',panel:2}]},
  {id:'tom-bailey',name:'Tom Bailey',cars:[
-  {id:'drw-004-tom-bailey',name:'1969 Chevrolet Camaro',nickname:'Sick Seconds 2.0',art:'racers-03',panel:0},
+  {id:'drw-004-tom-bailey',name:'1969 Chevrolet Camaro',nickname:'Sick Seconds 2.0',art:'racers-03',panel:0,raceArt:'tom-bailey-sick-seconds-20'},
   {id:'drw-124-tom-bailey-1',name:'1969 Chevrolet Camaro',nickname:'Sick Seconds 1.0',art:'racers-01',panel:0}]},
  {id:'alex-taylor',name:'Alex Taylor',cars:[{id:'drw-025-alex-taylor',name:'1955 Chevrolet 210',art:'racers-01',panel:1}]},
  {id:'dave-schroeder',name:'Dave Schroeder',cars:[{id:'drw-008-dave-schroeder',name:'2019 Chevrolet Corvette',art:'racers-01',panel:2}]},
@@ -229,7 +229,7 @@ const racers=[
 // Integrated drag wings are low deck extensions, never tall tuner-style wings.
 const opponentLooks={
  'bryant-goldstone':['c1pro','#e52624','#15191d','flames','deck','big','dark','#181b20'],
- 'tom-bailey':['camaro69pro','#e8e4dc','#e66d23','sweep','deck','big','dark','#24282c'],
+ 'tom-bailey':['camaro69pro','#e8e4dc','#e66d23','sweep','deck','big','dark','#e8e4dc'],
  'alex-taylor':['tri5','#247d86','#e9e8e0','tri5','none','big','chrome','#e9e8e0'],
  'dave-schroeder':['c7','#164bba','#f0f2f2','stripes','deck','big','dark'],
  'larry-larson':['s10','#b9c1c6','#24282b','hood','deck','big','chrome'],
@@ -309,6 +309,6 @@ const eventArrivals=[
 ];
 events.filter(e=>e.race).forEach((e,i)=>{const [track,location,elkhartMiles]=eventArrivals[i];Object.assign(e,{track,location,elkhartMiles})});
 const cargoSizes={engine:[16,480],adder:[4,70],trans:[9,160],tires:[6,85],streetTires:[6,85],suspension:[4,75],fuel:[3,35],ecu:[1,8],dash:[1,8],rear:[8,145],cooling:[3,30],brakes:[3,35],oil:[2,16],headers:[3,35]};
-root.DRWData={VERSION:'0.39.2',racers,opponentLooks,SCHEMA:1,slots,parts,models,facilities,equipment,crew,events,rigs,trailers,supplies,trailerComponents,cargoSizes,stock,streetBuild,elite,classes:['Unlimited','Ultimate Iron','Small Tire','Naturally Aspirated','Stick Shift','Street']};
+root.DRWData={VERSION:'0.39.3',racers,opponentLooks,SCHEMA:1,slots,parts,models,facilities,equipment,crew,events,rigs,trailers,supplies,trailerComponents,cargoSizes,stock,streetBuild,elite,classes:['Unlimited','Ultimate Iron','Small Tire','Naturally Aspirated','Stick Shift','Street']};
 if(typeof module!=='undefined')module.exports=root.DRWData;
 })(typeof globalThis!=='undefined'?globalThis:window);

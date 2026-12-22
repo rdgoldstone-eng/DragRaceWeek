@@ -1,4 +1,4 @@
-/* DragRaceWeek v0.39.2 — original dependency-free quarter-mile simulation and canvas cockpit. */
+/* DragRaceWeek v0.39.3 — original dependency-free quarter-mile simulation and canvas cockpit. */
 (function(root){
 'use strict';
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)), MPH=3600/5280, DIST=1320, K=2.45;
@@ -144,7 +144,7 @@ function open(opts){
  const assets={};if(typeof Image!=='undefined'){
    for(const [key,file] of [['track','strip-v035.webp'],['cockpit','cockpit-v035.webp']]){const img=new Image();img.src='assets/racing/'+file+'?v=0.35';assets[key]=img;}
    const sprite=OPPONENT_SPRITES[profile.opponent?.appearance?.raceArt];
-   if(sprite){const img=new Image();img.src='assets/racing/'+sprite.file+'?v=0.39.2';assets.opponentSprite=img;}
+   if(sprite){const img=new Image();img.src='assets/racing/'+sprite.file+'?v=0.39.3';assets.opponentSprite=img;}
  }
  function listen(target,type,fn,opts){target.addEventListener(type,fn,opts);listeners.push(()=>target.removeEventListener(type,fn,opts));}
  function close(){if(done)return;done=true;cancelAnimationFrame(raf);listeners.forEach(f=>f());el.remove();document.body.style.overflow=oldOverflow;}
@@ -602,7 +602,8 @@ function shadeCar(color,f){
 // at 90°, 60°, 30°, and 0° measured away from the rear. Only the selected
 // opponent's atlas is loaded; other racers retain the low-cost geometry fallback.
 const OPPONENT_SPRITES={
- 'ned-dunphy-viper':{file:'ned-dunphy-viper.webp',carId:'drw-006-ned-dunphy',frames:[[10,10,580,196],[610,10,580,245],[10,330,573,300],[610,330,431,300]]}
+ 'ned-dunphy-viper':{file:'ned-dunphy-viper.webp',carId:'drw-006-ned-dunphy',frames:[[10,10,580,196],[610,10,580,245],[10,330,573,300],[610,330,431,300]]},
+ 'tom-bailey-sick-seconds-20':{file:'tom-bailey-sick-seconds-20.webp',carId:'drw-004-tom-bailey',frames:[[10,10,580,175],[610,10,580,209],[10,330,580,264],[610,330,577,300]]}
 };
 function opponentSpriteFrame(position){
  const angle=Math.atan2(15,Math.max(.1,position.delta+7.5))*180/Math.PI;
