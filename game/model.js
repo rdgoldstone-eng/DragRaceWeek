@@ -979,6 +979,7 @@ function upgradeSave(s){
  if(s.version==='0.33'){s.version='0.33.1';s.settings.drivingDifficulty??='Balanced';s.notices.unshift('v0.33.1: More forgiving launch and steering, plus optional transbrake on compatible race transmissions. Past timeslips preserved.');}
  if(s.version==='0.33.1'){s.version='0.34';s.notices.unshift('v0.34: Race-day clock, improved race pace and cockpit graphics. Existing slips preserved; the clock starts without charging past attempts.');}
  if(s.version==='0.34'){s.version='0.35';s.settings.launchMethod??='Auto';s.settings.launchRPM??=null;s.settings.launchBoost??=null;s.notices.unshift('v0.35: Simplified photographic cockpit, live steering slider, direct staging-to-tree and pit launch settings. All race clocks and slips preserved.');}
+ if(s.version==='0.35'){s.version='0.35.1';s.notices.unshift('v0.35.1: Staged launch readiness, visible amber sequence and moving track scenery.');}
  return validate(s);
 }
 function validPhoto(value){return typeof value==='string'&&value.length<=220000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(value)}
@@ -1077,7 +1078,7 @@ function validate(s){
 
    }
  }
- if(['0.29','0.30','0.31','0.32','0.33','0.33.1','0.34','0.35'].includes(s.version)||s.eventResults!==undefined){
+ if(['0.29','0.30','0.31','0.32','0.33','0.33.1','0.34','0.35','0.35.1'].includes(s.version)||s.eventResults!==undefined){
   need(Array.isArray(s.eventResults),'Invalid event archive.');
   const entries=new Set(),eventKeys=new Set();
   s.eventResults.forEach((r,i)=>{

@@ -403,7 +403,7 @@
 .r35-cockpit canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .r35-cockpit button{touch-action:none;-webkit-tap-highlight-color:transparent;user-select:none;cursor:pointer;font-family:inherit;font-weight:800;line-height:1;box-sizing:border-box}
 .r35-settings{position:absolute;z-index:4;right:3%;top:max(2%,env(safe-area-inset-top));padding:0;width:10%;height:5.5%;min-width:35px;font-size:clamp(22px,6cqw,36px);background:#14191fc9;color:#d6d9dd;border:1px solid #64707b8c;border-radius:9px;display:grid;place-items:center}
-.r35-chutes{position:absolute;z-index:4;right:3%;top:11.2%;width:22%;height:5.6%;border:1px solid #fd635f;background:linear-gradient(#cc312b,#73140f);border-radius:9px;color:#fff;box-shadow:0 2px 8px #0008;font-size:clamp(10px,3.2cqw,18px)}
+.r35-chutes{position:absolute;z-index:4;right:3%;top:9.6%;width:22%;height:5.6%;border:1px solid #fd635f;background:linear-gradient(#cc312b,#73140f);border-radius:9px;color:#fff;box-shadow:0 2px 8px #0008;font-size:clamp(10px,3.2cqw,18px)}
 .r35-chutes:disabled{opacity:.50}
 .r35-chutes:not(:disabled){box-shadow:0 0 20px #f5444270}
 .r35-steer{position:absolute;z-index:5;left:3%;top:19%;width:9.8%;height:47%;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:8px 0;border:1px solid #e1e6ebaf;background:#11161b60;border-radius:100px;box-shadow:inset 0 0 12px #0005,0 3px 10px #0004;color:white;touch-action:none;text-shadow:0 1px 4px #000;font-size:clamp(15px,5cqw,27px);font-weight:700}
@@ -427,7 +427,7 @@
 .r35-pedals .r35-brake{grid-column:1/-1;justify-self:center;width:53%;border-color:#ff6661;background:linear-gradient(#c82c2d,#80181c);font-size:clamp(14px,4.5cqw,25px)}
 .r35-pedals .held{filter:brightness(1.35);box-shadow:0 0 14px #fff5,inset 0 0 12px #fff3;transform:scale(.985)}
 .r35-pedals button:disabled{opacity:.47;cursor:default}
-.r35-tree{position:absolute;left:72.5%;top:14.5%;width:10.3%;height:21.7%;pointer-events:none;z-index:2;transform-origin:50% 100%;display:flex;align-items:center;flex-direction:column;filter:drop-shadow(3px 4px 3px #0008)}
+.r35-tree{position:absolute;left:70.5%;top:17.4%;width:11.6%;height:23.3%;pointer-events:none;z-index:2;transform-origin:50% 100%;display:flex;align-items:center;flex-direction:column;filter:drop-shadow(3px 4px 3px #0009)}
 .r35-tree-head{width:100%;height:73%;display:flex;flex-direction:column;gap:2%;align-items:center;background:linear-gradient(90deg,#171a1b,#464a4c 45%,#131617 56%,#282c2f);border-radius:2px;padding:4% 5%;border:1px solid #303436;box-shadow:inset 0 1px #bec0c0}
 .r35-tree-row{display:flex;justify-content:space-around;align-items:center;width:100%;flex:1;gap:3%;min-height:0}
 .r35-tree-row i{display:block;border-radius:100%;width:39%;aspect-ratio:1;max-height:100%;background:radial-gradient(circle at 35% 25%,#7f612c,#302611 68%);border:1px solid #8b7851;box-shadow:0 1px 1px #0009,inset 0 -1px 3px #0008}
@@ -435,7 +435,7 @@
 .r35-tree-row i[data-light=red]{background:radial-gradient(circle at 35% 25%,#873c31,#35191b)}
 .r35-tree-row.r35-tree-small{flex:.53;padding:0 2%;gap:5%}
 .r35-tree-row.r35-tree-small i{width:21%;aspect-ratio:1}
-.r35-tree-row i.lit{background:#fff5a2;border-color:#ffe083;box-shadow:0 0 7px #ffc340,0 0 15px #ffc340}
+.r35-tree-row i.lit{background:#ffe67a;border-color:#fff4ac;box-shadow:0 0 9px #ffc340,0 0 18px #ffbe40}
 .r35-tree-row i[data-light=green].lit{background:#67ff8d;border-color:#d8ffdf;box-shadow:0 0 10px #24ef51}
 .r35-tree-row i[data-light=red].lit{background:#ff4d48;border-color:#ffb2a5;box-shadow:0 0 10px #f33}
 .r35-tree-pole{height:22%;width:16%;background:linear-gradient(90deg,#141718,#575e62,#26282a)}
