@@ -1,3 +1,22 @@
+# DragRaceWeek — v0.39.5
+**Choose your opponent at Test & Tune**
+
+## Install
+Export your career in Save & Settings first. Install over v0.39.4.1. Replace index.html, README.md, game/data.js, game/model.js and game/app.js. Keep all other files, including assets/racing and game/race.js. There are no new assets in this update. Verify v0.39.5 after GitHub Pages deploys.
+
+## How to use
+- Open Test Track, choose your car and depart for the track.
+- At the track, use Choose opponent. Select Bryant Goldstone (1953 Corvette), Tom Bailey (Sick Seconds 2.0), Ned Dunphy (Viper), another roster driver, or Solo pass.
+- Start practice pass. Change opponents between attempts. Your choice is remembered across reloads.
+- The practice timeslip includes the selected opponent's car, simulated ET, reaction time, and a finish comparison when valid.
+- The full 32-driver roster is selectable. Bryant, Bailey and Ned use their existing dedicated race artwork; other cars use the model-based graphics already in the game.
+- Travel, one hour per attempt, six attempts per day, staying overnight, and returning home work as before. Official event matchmaking, standings and career scoring are unchanged.
+
+## Verification
+Passed model, simulated UI interaction, existing sprite-frame and opponent regressions, and save migration tests. The browser executable was unavailable for a live mobile-sized test, so actual Safari cockpit playtesting is still needed. Opponent ETs are simulated rather than verified real-world passes.
+
+---
+
 # DragRaceWeek — v0.39.4.1
 **Bryant Goldstone — corrected Corvette racing artwork**
 
