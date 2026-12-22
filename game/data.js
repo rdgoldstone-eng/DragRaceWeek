@@ -30,8 +30,8 @@ const parts=[
  P('tf727','trans','TorqueFlite','727 automatic race assembly',2600,{fit:['AMC','MOPAR'],limit:650,quality:75}),
  P('c4','trans','Ford','C4 automatic',1600,{fit:['SBF'],limit:500,quality:62}),
  P('th350','trans','Chevrolet','TH350 automatic',2000,{fit:['SBC','BBC','LS','OLDS','BUICK','PONTIAC'],limit:650,quality:68}),
- P('ati','trans','ATI','Race TH400',7600,{fit:['SBC','BBC','LS','SMX','OLDS','BUICK','PONTIAC'],limit:1800,quality:88}),
- P('rossler','trans','Rossler','TH400 3-speed race package',15500,{fit:['SBC','BBC','LS','SMX','OLDS','BUICK','PONTIAC'],limit:4000,quality:97}),
+ P('ati','trans','ATI','Race TH400',7600,{fit:['SBC','BBC','LS','SMX','OLDS','BUICK','PONTIAC'],limit:1800,quality:88,transbrake:true}),
+ P('rossler','trans','Rossler','TH400 3-speed race package',15500,{fit:['SBC','BBC','LS','SMX','OLDS','BUICK','PONTIAC'],limit:4000,quality:97,transbrake:true}),
  P('tremec','trans','TREMEC','TKX 5-speed manual',3600,{fit:['SBF','SBC','BBC','LS','OLDS','MOPAR','AMC','PONTIAC','MODULAR'],limit:800,quality:79,manual:true}),
  P('liberty','trans',"Liberty's Gears",'Race manual gearbox',12000,{fit:['SBF','SBC','BBC','LS','SMX','COYOTE','2JZ','OLDS','MOPAR','AMC','BUICK'],limit:2500,quality:92,manual:true}),
  P('4r70w','trans','Ford','4R70W automatic',2100,{fit:['MODULAR'],limit:450,quality:70}),
@@ -272,6 +272,6 @@ const eventArrivals=[
 ];
 events.filter(e=>e.race).forEach((e,i)=>{const [track,location,elkhartMiles]=eventArrivals[i];Object.assign(e,{track,location,elkhartMiles})});
 const cargoSizes={engine:[16,480],adder:[4,70],trans:[9,160],tires:[6,85],streetTires:[6,85],suspension:[4,75],fuel:[3,35],ecu:[1,8],dash:[1,8],rear:[8,145],cooling:[3,30],brakes:[3,35],oil:[2,16],headers:[3,35]};
-root.DRWData={VERSION:'0.33',racers,SCHEMA:1,slots,parts,models,facilities,equipment,crew,events,rigs,trailers,supplies,trailerComponents,cargoSizes,stock,streetBuild,elite,classes:['Unlimited','Ultimate Iron','Small Tire','Naturally Aspirated','Stick Shift','Street']};
+root.DRWData={VERSION:'0.33.1',racers,SCHEMA:1,slots,parts,models,facilities,equipment,crew,events,rigs,trailers,supplies,trailerComponents,cargoSizes,stock,streetBuild,elite,classes:['Unlimited','Ultimate Iron','Small Tire','Naturally Aspirated','Stick Shift','Street']};
 if(typeof module!=='undefined')module.exports=root.DRWData;
 })(typeof globalThis!=='undefined'?globalThis:window);
