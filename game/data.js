@@ -198,7 +198,7 @@ const racers=[
  {id:'larry-larson',name:'Larry Larson',cars:[{id:'drw-005-larry-larson',name:'1998 Chevrolet S10',art:'racers-02',panel:0}]},
  {id:'josh-davis',name:'Josh Davis',cars:[{id:'drw-014-josh-davis',name:'Ford Mustang GT350',nickname:'Reddi Whip',note:'Owner / tuner: Devin Vanderhoof',art:'racers-02',panel:1}]},
  {id:'ryan-hargett',name:'Ryan Hargett',cars:[{id:'drw-009-ryan-hargett',name:'1970 Chevrolet Camaro',art:'racers-02',panel:2}]},
- {id:'ned-dunphy',name:'Ned Dunphy',cars:[{id:'drw-006-ned-dunphy',name:'2013 Dodge Viper',art:'racers-03',panel:1}]},
+ {id:'ned-dunphy',name:'Ned Dunphy',cars:[{id:'drw-006-ned-dunphy',name:'2013 Dodge Viper',art:'racers-03',panel:1,raceArt:'ned-dunphy-viper'}]},
  {id:'stefan-gustafsson',name:'Stefan Gustafson',cars:[{id:'drw-010-stefan-gustafsson',name:'1970 Chevrolet Camaro',art:'racers-03',panel:2}]},
  {id:'jeff-lutz',name:'Jeff Lutz',cars:[{id:'drw-007-jeff-lutz',name:'1969 Chevrolet Camaro',nickname:'Mad Max',art:'racers-03',panel:3}]},
  {id:'craig-miller',name:'Craig Miller',cars:[{id:'drw-023-craig-miller',name:'1968 Chevrolet Camaro Pro Mod',note:'SMX • Provisional artwork',art:'craig-miller',panel:0}]},
@@ -235,7 +235,7 @@ const opponentLooks={
  'larry-larson':['s10','#b9c1c6','#24282b','hood','deck','big','chrome'],
  'josh-davis':['s550','#eeeae4','#282d30','solid','lip','small','dark'],
  'ryan-hargett':['camaro70','#e64a1b','#262728','flames','deck','big','dark'],
- 'ned-dunphy':['viper','#17459c','#e5e9e8','stripes','raised','big','dark'],
+ 'ned-dunphy':['viper','#17459c','#e5e9e8','stripes','lip','big','dark'],
  'stefan-gustafsson':['camaro70','#24282c','#525859','carbon','deck','big','dark'],
  'jeff-lutz':['camaro69pro','#e8be20','#171a1b','stripes','deck','big','dark'],
  'craig-miller':['camaro69pro','#bb1b24','#d9d9d3','split','deck','big','dark'],
@@ -309,6 +309,6 @@ const eventArrivals=[
 ];
 events.filter(e=>e.race).forEach((e,i)=>{const [track,location,elkhartMiles]=eventArrivals[i];Object.assign(e,{track,location,elkhartMiles})});
 const cargoSizes={engine:[16,480],adder:[4,70],trans:[9,160],tires:[6,85],streetTires:[6,85],suspension:[4,75],fuel:[3,35],ecu:[1,8],dash:[1,8],rear:[8,145],cooling:[3,30],brakes:[3,35],oil:[2,16],headers:[3,35]};
-root.DRWData={VERSION:'0.39.1',racers,opponentLooks,SCHEMA:1,slots,parts,models,facilities,equipment,crew,events,rigs,trailers,supplies,trailerComponents,cargoSizes,stock,streetBuild,elite,classes:['Unlimited','Ultimate Iron','Small Tire','Naturally Aspirated','Stick Shift','Street']};
+root.DRWData={VERSION:'0.39.2',racers,opponentLooks,SCHEMA:1,slots,parts,models,facilities,equipment,crew,events,rigs,trailers,supplies,trailerComponents,cargoSizes,stock,streetBuild,elite,classes:['Unlimited','Ultimate Iron','Small Tire','Naturally Aspirated','Stick Shift','Street']};
 if(typeof module!=='undefined')module.exports=root.DRWData;
 })(typeof globalThis!=='undefined'?globalThis:window);

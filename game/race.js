@@ -1,4 +1,4 @@
-/* DragRaceWeek v0.39 — original dependency-free quarter-mile simulation and canvas cockpit. */
+/* DragRaceWeek v0.39.2 — original dependency-free quarter-mile simulation and canvas cockpit. */
 (function(root){
 'use strict';
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)), MPH=3600/5280, DIST=1320, K=2.45;
@@ -141,7 +141,11 @@ function open(opts){
  '<div class="r35-options" id="r27-options" hidden><div><h2>Cockpit settings</h2><p>Steering</p><div class="r35-mode"><button id="r27-touch" type="button">Touch</button><button id="r27-tilt" type="button">Tilt</button><button id="r27-assist" type="button">Assist</button></div><p id="r27-mode-note"></p><button id="r27-calibrate" type="button">Recenter tilt</button><button id="r27-resume" type="button">Resume</button><button id="r27-leave" type="button">Return to pits</button></div></div></div>';
  document.body.appendChild(el);document.body.style.overflow='hidden';
  const get=id=>el.querySelector('#r27-'+id),canvas=get('canvas'),ctx=canvas.getContext('2d'),tb=get('transbrake'),gb=get('gas'),bb=get('brake'),sb=get('steering'),cb=get('chute'),options=get('options');
- const assets={};if(typeof Image!=='undefined')for(const [key,file] of [['track','strip-v035.webp'],['cockpit','cockpit-v035.webp']]){const img=new Image();img.src='assets/racing/'+file+'?v=0.35';assets[key]=img;}
+ const assets={};if(typeof Image!=='undefined'){
+   for(const [key,file] of [['track','strip-v035.webp'],['cockpit','cockpit-v035.webp']]){const img=new Image();img.src='assets/racing/'+file+'?v=0.35';assets[key]=img;}
+   const sprite=OPPONENT_SPRITES[profile.opponent?.appearance?.raceArt];
+   if(sprite){const img=new Image();img.src='assets/racing/'+sprite.file+'?v=0.39.2';assets.opponentSprite=img;}
+ }
  function listen(target,type,fn,opts){target.addEventListener(type,fn,opts);listeners.push(()=>target.removeEventListener(type,fn,opts));}
  function close(){if(done)return;done=true;cancelAnimationFrame(raf);listeners.forEach(f=>f());el.remove();document.body.style.overflow=oldOverflow;}
  function finishPass(s){if(done)return;const slip=timedSlip||result(run);if(shutdown)slip.shutdown=shutdownResult(shutdown,s||shutdown.status||'Interrupted');close();onResult(slip);}
@@ -188,7 +192,7 @@ function open(opts){
  listen(window,'blur',resetInputs);
  listen(document,'visibilitychange',()=>{if(document.hidden){if(phase==='shutdown')finishPass('Interrupted');else if(phase==='run'||phase==='tree'){close();onCancel?.('Attempt canceled when app was backgrounded.');}}});
  function renderScene(now){const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight),dpr=Math.min(1.6,window.devicePixelRatio||1),size=w+'x'+h+'@'+dpr;if(lastSize!==size){lastSize=size;canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);}ctx.setTransform(dpr,0,0,dpr,0,0);const v=shutdown&&run?{...run,distance:1320+shutdown.distance,speed:shutdown.speed,spin:0,wheelie:0,steerFiltered:(run.steerFiltered||0)*Math.exp(-shutdown.seconds*2),sideSpeed:(run.sideSpeed||0)*Math.exp(-shutdown.seconds*2)}:run;
-  if(assets.track?.complete&&assets.track.naturalWidth&&assets.cockpit?.complete&&assets.cockpit.naturalWidth)drawPhoto(ctx,w,h,v,phase,now,greenAt,profile,burnout,stagePos,assets,shutdown,treeLights,approach);else draw(ctx,w,h,v,phase==='burnout'?'burnout-active':phase,now,greenAt,profile,burnout,shutdown,stagePos,treeLights,approach);
+  if(assets.track?.complete&&assets.track.naturalWidth&&assets.cockpit?.complete&&assets.cockpit.naturalWidth)drawPhoto(ctx,w,h,v,phase,now,greenAt,profile,burnout,stagePos,assets,shutdown,treeLights,approach);else draw(ctx,w,h,v,phase==='burnout'?'burnout-active':phase,now,greenAt,profile,burnout,shutdown,stagePos,treeLights,approach,assets);
  }
  function frame(now){if(done)return;const dt=clamp((now-last)/1000,0,.12);last=now;let speed=0,rpm=1000;
   if(!options.hidden){renderScene(now);raf=requestAnimationFrame(frame);return;}
@@ -594,11 +598,45 @@ function shadeCar(color,f){
  const n=parseInt(color.slice(1),16),v=[n>>16&255,n>>8&255,n&255].map(x=>clamp(Math.round(f>=1?x+(255-x)*(f-1):x*f),0,255));
  return '#'+v.map(x=>x.toString(16).padStart(2,'0')).join('');
 }
+// Artist-rendered car-specific sprites. Every atlas supplies the same exact car
+// at 90°, 60°, 30°, and 0° measured away from the rear. Only the selected
+// opponent's atlas is loaded; other racers retain the low-cost geometry fallback.
+const OPPONENT_SPRITES={
+ 'ned-dunphy-viper':{file:'ned-dunphy-viper.webp',carId:'drw-006-ned-dunphy',frames:[[10,10,580,196],[610,10,580,245],[10,330,573,300],[610,330,431,300]]}
+};
+function opponentSpriteFrame(position){
+ const angle=Math.atan2(15,Math.max(.1,position.delta+7.5))*180/Math.PI;
+ return angle>=75?0:angle>=45?1:angle>=15?2:3;
+}
+function drawOpponentSprite(c,w,h,project,rival,position,image,{cx,lateral,vertical,eyeOffset}){
+ const appearance=rival?.appearance,sprite=OPPONENT_SPRITES[appearance?.raceArt];
+ if(!position||!sprite||appearance.carId!==sprite.carId||!image?.complete||!image.naturalWidth)return false;
+ const [length,width,,roof]=OPP_BODIES[appearance.family||'viper'],front=position.delta+eyeOffset,rear=front-length;
+ if(front<1||rear>700)return true;
+ const hw=width*lateral/2;
+ const ground=[project(cx-hw,rear),project(cx+hw,rear),project(cx-hw,front),project(cx+hw,front)];
+ const left=Math.min(...ground.map(p=>p.x)),right=Math.max(...ground.map(p=>p.x)),span=right-left;
+ const center=project(cx,rear+length*.5),bottom=Math.max(...ground.map(p=>p.y)),frame=sprite.frames[opponentSpriteFrame(position)],aspect=frame[2]/frame[3];
+ // Ground anchor comes from the same projected footprint as the old mesh.
+ // Preserve the artwork's proportions; use the projected silhouette width
+ // for scale, with a height cap so the change of view doesn't balloon the car.
+ const projectedHeight=roof*vertical*center.s;
+ const height=Math.max(.5,Math.min(span/aspect,projectedHeight*1.45));
+ const sw=height*aspect,x=left+(span-sw)*.25,y=bottom-height;
+ if(x>w+5||x+sw<0||y>h||bottom<0)return true;
+ c.save();c.beginPath();
+ c.moveTo(ground[0].x,ground[0].y);
+ for(const i of [1,3,2])c.lineTo(ground[i].x,ground[i].y);
+ c.closePath();c.fillStyle='rgba(11,15,18,.23)';c.fill();c.restore();
+ c.drawImage(image,...frame,x,y,sw,height);
+ return true;
+}
 // Side + rear surfaces are re-projected each frame, rather than billboarded
 // toward the camera. When the other car is level with yours you'll see its
 // near-side nose at the windshield edge, and its rear only as it moves ahead.
-function drawOpponent(c,w,h,project,rival,position,{cx=47,lateral=1,vertical=h*.068,eyeOffset=45}={}){
+function drawOpponent(c,w,h,project,rival,position,{cx=47,lateral=1,vertical=h*.068,eyeOffset=45,spriteImage=null}={}){
  if(!position)return;
+ if(drawOpponentSprite(c,w,h,project,rival,position,spriteImage,{cx,lateral,vertical,eyeOffset}))return;
  const look=opponentLook(rival),b=OPP_BODIES[look.family],family=look.family;
  const [length,width,belt,roof,glassStart,roofStart,glassEnd,tailW,noseW,tailStyle]=b;
  const front=position.delta+eyeOffset,rear=front-length;
@@ -837,14 +875,14 @@ function drawPhoto(c,w,h,run,phase,now,greenAt,p,burnout,stagePos,assets,shutdow
  }
  drawTimingBlocks(c,w,h,project,d,26,1.06,2.15,h*.041);
  const rival=p.opponent||{solo:true};
- drawOpponent(c,w,h,project,rival,opponentPosition(rival,run,phase,now,greenAt,d,shutdown));
+ drawOpponent(c,w,h,project,rival,opponentPosition(rival,run,phase,now,greenAt,d,shutdown),{spriteImage:assets.opponentSprite});
  drawStarterTree(c,w,h,project,d,treeLights);
  if(phase==='burnout'&&burnout.smoke>.01){for(let i=0;i<12;i++){const px=w*(.18+i*.063),py=h*(.43+Math.sin(i+now*.004)*.021),r=w*(.11+.04*Math.sin(i*3)**2);const smoke=c.createRadialGradient(px,py,0,px,py,r);smoke.addColorStop(0,'rgba(230,235,238,'+burnout.smoke*.30+')');smoke.addColorStop(1,'rgba(230,235,238,0)');c.fillStyle=smoke;c.fillRect(px-r,py-r,r*2,r*2);}}
  c.restore();
  drawCockpit(c,w,h,p,assets.cockpit);
  drawWheelRim(c,w,h,assets.cockpit,run?.steerFiltered||0);
 }
-function draw(c,w,h,run,phase,now,greenAt,p,burnout,shutdown,stagePos=0,treeLights={},approach=1){
+function draw(c,w,h,run,phase,now,greenAt,p,burnout,shutdown,stagePos=0,treeLights={},approach=1,assets={}){
  const distance=sceneDistance(run,phase,stagePos,approach),lat=run?.x||0,shake=run?.spin||0;
  const wheelie=run?.wheelie||0,horizon=h*.36+wheelie*h*.085+Math.sin(now*.037)*shake*3, cx=w*.49, focal=w*.85, eye=5.8, near=5.0;
  const {yaw,bank}=cameraMotion(run),cos=Math.cos(yaw),sin=Math.sin(yaw);
@@ -913,7 +951,7 @@ function draw(c,w,h,run,phase,now,greenAt,p,burnout,shutdown,stagePos=0,treeLigh
  for(let i=0;i<2;i++){const z=1340-distance;if(z>8&&z<550){const a=project(i?27:-11,z),sw=8.0*a.s,sh=3.9*a.s;c.fillStyle='#30383d';c.fillRect(a.x-a.s*.22,a.y-12*a.s,a.s*.44,12*a.s);c.fillStyle='#10191e';c.fillRect(a.x-sw/2,a.y-12*a.s,sw,sh);c.strokeStyle='#a2aaae';c.lineWidth=Math.max(1,a.s*.13);c.strokeRect(a.x-sw/2,a.y-12*a.s,sw,sh);const value=i?(greenAt&&(now-greenAt)/1000>=p.opponent.rt+p.opponent.et?p.opponent.et.toFixed(3):'— —'):(run?.splits?.et?run.splits.et.toFixed(3):'— —');c.fillStyle='#ffc05c';c.font='bold '+clamp(a.s*1.65,5,23)+'px monospace';c.textAlign='center';c.fillText(value,a.x,a.y-9.4*a.s,sw*.92);}}
  drawTimingBlocks(c,w,h,project,distance,7.3,.38,.78,.42);
  const rival=p.opponent||{solo:true};
- drawOpponent(c,w,h,project,rival,opponentPosition(rival,run,phase,now,greenAt,distance,shutdown),{cx:15.5,lateral:.365,vertical:1,eyeOffset:17});
+ drawOpponent(c,w,h,project,rival,opponentPosition(rival,run,phase,now,greenAt,distance,shutdown),{cx:15.5,lateral:.365,vertical:1,eyeOffset:17,spriteImage:assets.opponentSprite});
  drawStarterTree(c,w,h,project,distance,treeLights,7.3,12/focal);
  if(phase==='burnout-active'&&burnout?.smoke>0){for(let i=0;i<24;i++){const x=w*(.03+i*.041),y=h*.64+Math.sin(now*.006+i)*22;c.beginPath();c.ellipse(x,y,30+Math.sin(i+now*.001)*10,23,0,0,Math.PI*2);c.fillStyle='rgba(230,232,232,'+(.15*burnout.smoke)+')';c.fill();}}
  c.restore();
