@@ -1,3 +1,24 @@
+# DragRaceWeek — v0.35.1
+**Tree timing & track motion**
+
+## Install
+Export your career from **Save & Settings** first. Replace root **index.html**, **README.md** and **game/app.js**, **game/data.js**, **game/model.js**, **game/race.js**, **game/style.css**. Keep **game/paint.js** and all existing assets, including **assets/racing/**. This is a seven-file update to v0.35; no new images. Verify v0.35.1 in the header after GitHub Pages deploys.
+
+## Staging
+- Complete the burnout and tap PRE-STAGE. Hold BUMP to illuminate both staging beams.
+- With a transbrake, the yellow button becomes TRANSBRAKE. Get both gas and transbrake held, then the tree waits approximately 1.1 seconds before the three sequential amber lights (0.65 seconds each).
+- Release yellow on green. Releasing before the first amber lets you re-arm while staged; releasing during the amber countdown red-lights. A canceled touch returns safely to pre-stage.
+- Conventional cars get the same visible countdown after staging; press gas on green.
+- Countdown steps use simulated time so a slow device does not skip directly to green.
+
+## Motion
+The track surface, rubber grooves, wall joints, poles, timing markers, finish line and shutdown area move in perspective with actual simulated distance, lane position and speed. The start tree recedes as the car launches. The cockpit, paint, controls, burnout, chute deployment, timeslip physics and race-day session remain intact. This is an improved 2D perspective renderer, not a full 3D engine; the representative mountain strip and existing cockpit art are reused.
+
+## Verification
+Automated tests cover transbrake staging, three visible amber intervals, a simulated frame stall, cancellation, conventional launch, red light, steering, burnout, a completed pass and shutdown, session time and save migration. Actual canvas frames were rendered and checked. Physical iPhone Safari frame rate, touch controls and motion feel still require device playtesting.
+
+---
+
 # DragRaceWeek — v0.35
 **Live portrait cockpit**
 
