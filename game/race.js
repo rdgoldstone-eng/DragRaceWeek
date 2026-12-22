@@ -1,4 +1,4 @@
-/* DragRaceWeek v0.36 — original dependency-free quarter-mile simulation and canvas cockpit. */
+/* DragRaceWeek v0.36.1 — original dependency-free quarter-mile simulation and canvas cockpit. */
 (function(root){
 'use strict';
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)), MPH=3600/5280, DIST=1320, K=2.45;
@@ -242,30 +242,42 @@ function movingStrip(c,w,h,track,d,speed,vanX,vanY,project,quad,blend){
  const grass=c.createLinearGradient(0,vanY,0,h*.55);grass.addColorStop(0,'#879776');grass.addColorStop(.30,'#677b50');grass.addColorStop(1,'#3f5338');c.fillStyle=grass;c.fillRect(0,vanY,w,h-vanY);
  const road=c.createLinearGradient(0,vanY,0,h*.55);road.addColorStop(0,'#6e747b');road.addColorStop(.16,'#454b55');road.addColorStop(1,'#252a32');
  quad(-16.8,68.8,0,1800,road);
- // Perspective scanlines sample a repeating real asphalt texture in world space.
- // The source stays on disk as the original photo. Each strip travels toward the
- // windshield using the same feet traveled as the timing system.
- const nearY=Math.min(h*.56,vanY+h*.339), farY=vanY+h*.013, row=3.0,texY=ih*.64,texH=ih*.31;
- for(let y=farY;y<nearY;y+=row){
-  const s=clamp((y+row*.5-vanY)/(h*.34),.012,1),z=16/s-16;
-  const k=((d+z)*11% (texH-10)+(texH-10))%(texH-10);
-  const sy=texY+k,sh=Math.min(9,1+Math.max(0,speed)*.013);
-  const a=project(-16.5,z),m=project(26,z),b=project(68.5,z);
-  if(m.x>0&&a.x<w&&m.x-a.x>0.25)c.drawImage(track,iw*.055,sy,iw*.88,sh,a.x,y,m.x-a.x,row+.45);
-  if(b.x>0&&m.x<w&&b.x-m.x>.25)c.drawImage(track,iw*.055,sy,iw*.88,sh,m.x,y,b.x-m.x,row+.45);
+ // Fine asphalt grain is deliberately stable, with gentle perspective and
+ // low contrast. Scrolling high-frequency scanlines at hundreds of feet/sec
+ // caused aliasing (bright streaks and flicker) on mobile displays.
+ // Only identifiable pavement details and roadside objects move in world space.
+ const nearY=Math.min(h*.56,vanY+h*.339),farY=vanY+h*.013,row=3;
+ const texY=ih*.58,texH=ih*.38,span=nearY-farY;
+ if(span>0){
+  c.save();c.globalAlpha=blend*.26;
+  for(let y=farY;y<nearY;y+=row){
+   const t=clamp((y-farY)/span,0,1),s=clamp((y+row*.5-vanY)/(h*.34),.012,1),z=16/s-16;
+   const sy=texY+texH*t,sh=Math.min(ih-sy,texH*row/span+1);
+   const a=project(-16.5,z),m=project(26,z),b=project(68.5,z);
+   if(m.x>0&&a.x<w&&m.x-a.x>.25)c.drawImage(track,iw*.12,sy,iw*.76,sh,a.x,y,m.x-a.x,row+.25);
+   if(b.x>0&&m.x<w&&b.x-m.x>.25)c.drawImage(track,iw*.12,sy,iw*.76,sh,m.x,y,b.x-m.x,row+.25);
+  }
+  c.restore();
  }
- // Rubber grooves, pavement seams and painted edges stay at their true world position.
- for(const x of [-6,10,36,52])quad(x-1.7,x+1.7,0,1800,'rgba(12,16,21,.20)');
- for(const x of [-16,26,68])quad(x-.30,x+.30,0,1800,'#e1e1d7');
- const first=Math.floor(d/22)*22;
- for(let n=0;n<28;n++){const at=first+n*22,z=at-d;if(z<1)continue;
-  // Small fixed scuffs, repair seams and occasional rubber patches provide
-  // strong optic flow without turning the strip into a striped highway.
-  const k=Math.round(at/22),r=((Math.sin(k*18.417)*13731.51)%1+1)%1;
-  const x=-12+r*35,len=2.5+((k%4)+1)*.8;
-  quad(x,x+.45,z,z+len+speed*.025,'rgba(179,185,187,.22)');
-  if(k%2===0)quad(-15.5,25.5,z,z+.25,'rgba(151,157,158,.27)');
-  if(k%3===0)quad(25.3,26.7,z,z+1.5,'#e7e5da');
+ // Broad, matte rubbered-in grooves remain continuous from the horizon.
+ for(const x of [-6,10,36,52]){
+  quad(x-2.5,x+2.5,0,1800,'rgba(15,18,22,.10)');
+  quad(x-1.45,x+1.45,0,1800,'rgba(13,16,20,.19)');
+  quad(x-.6,x+.6,0,1800,'rgba(10,12,16,.12)');
+ }
+ for(const x of [-16,26,68])quad(x-.26,x+.26,0,1800,'#d7d7d0');
+ // Finite, irregular dark repair patches & subtle transverse seams supply
+ // optic flow. Sparse features remain tied to actual distance rather than
+ // drawing stretched highlights toward the player or scaling their length.
+ const first=Math.floor(d/37)*37;
+ for(let n=0;n<28;n++){
+  const k=Math.round(first/37)+n,r=((Math.sin(k*18.417)*13731.51)%1+1)%1;
+  const at=k*37+7+r*15,z=at-d;
+  if(z<2||z>530)continue;
+  const fade=clamp((530-z)/230,0,1),x=-13+r*35,len=3.5+(k%3)*1.6;
+  quad(x,x+1.1+(k%4)*.72,z,z+len,'rgba(18,20,24,'+(.12*fade)+')');
+  if(k%3===0)quad(-15.5,25.5,z,z+.30,'rgba(20,23,27,'+(.23*fade)+')');
+  if(k%4===0)quad(25.6,26.4,z,z+1.6,'rgba(213,212,201,'+(.46*fade)+')');
  }
  // Concrete barrier segments and cap surfaces. Their joints and reflectors
  // shoot outward with the car's speed; distant barriers converge into the horizon.
@@ -275,10 +287,10 @@ function movingStrip(c,w,h,track,d,speed,vanX,vanY,project,quad,blend){
   for(const x of [-20.0,71.5]){
    const a=project(x,z),b=project(x,far),ax=a.x+(x<0?-1:1)*w*.038*a.s,bx=b.x+(x<0?-1:1)*w*.038*b.s;
    const ah=h*.115*a.s,bh=h*.115*b.s;
-   poly([{x:a.x,y:a.y},{x:b.x,y:b.y},{x:b.x,y:b.y-bh},{x:a.x,y:a.y-ah}],k%2?'#c2c2bb':'#b3b5b2');
+   poly([{x:a.x,y:a.y},{x:b.x,y:b.y},{x:b.x,y:b.y-bh},{x:a.x,y:a.y-ah}],k%2?'#bcbeb7':'#b7b9b3');
    poly([{x:a.x,y:a.y-ah},{x:b.x,y:b.y-bh},{x:bx,y:b.y-bh},{x:ax,y:a.y-ah}],'#e2dfd4');
    poly([{x:a.x,y:a.y},{x:b.x,y:b.y},{x:b.x,y:b.y-bh*.12},{x:a.x,y:a.y-ah*.12}],'#757975');
-   c.strokeStyle='#7b807c';c.lineWidth=Math.max(.45,w*.003*a.s);c.beginPath();c.moveTo(a.x,a.y);c.lineTo(a.x,a.y-ah);c.stroke();
+   c.strokeStyle='#969a94';c.lineWidth=Math.max(.35,w*.0023*a.s);c.beginPath();c.moveTo(a.x,a.y);c.lineTo(a.x,a.y-ah);c.stroke();
    if(k%2===0&&a.s>.025){const mx=(a.x+b.x)/2,my=(a.y-ah+b.y-bh)/2,tw=Math.max(1,w*.020*a.s),th=Math.max(1,h*.013*a.s);c.fillStyle=k%4===0?'#eed287':'#82463a';c.fillRect(mx-tw/2,my+th,tw,th);}
   }
  }
@@ -296,8 +308,8 @@ function drawPhoto(c,w,h,run,phase,now,greenAt,p,burnout,stagePos,assets,shutdow
  const d=run?.distance||stagePos*.025,speed=run?.speed||0,lat=run?.x||0,spin=run?.spin||0,wheelie=run?.wheelie||0;
  const motion=clamp(speed/(220/MPH),0,1),travel=clamp((d-1)/65,0,1),blend=travel*travel*(3-2*travel);
  // Small pitch/jolt and lateral parallax are visible against the stationary roll cage.
- const jitter=motion*(Math.sin(now*.038)*.0018+Math.sin(now*.063)*.0008)+spin*Math.sin(now*.055)*.005;
- const dx=-lat*w*.048-(run?.steerFiltered||0)*w*.018+jitter*w,dy=wheelie*h*.088+Math.sin(now*.051)*motion*h*.002-(run?.shiftTime||0)*h*.035;
+ const jitter=motion*(Math.sin(now*.022)*.00065+Math.sin(now*.038)*.00025)+spin*Math.sin(now*.041)*.003;
+ const dx=-lat*w*.048-(run?.steerFiltered||0)*w*.018+jitter*w,dy=wheelie*h*.088+Math.sin(now*.027)*motion*h*.0008-(run?.shiftTime||0)*h*.035;
  const zoom=1.02+Math.min(.15,d/1200),vanX=w*.39+dx,vanY=h*.265+dy;
  c.fillStyle='#375a8a';c.fillRect(0,0,w,h);
  c.drawImage(assets.track,dx+(1-zoom)*w*.39,dy-h*.080+(1-zoom)*h*.345,w*zoom,h*zoom);

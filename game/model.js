@@ -1007,6 +1007,7 @@ function upgradeSave(s){
  if(s.version==='0.34'){s.version='0.35';s.settings.launchMethod??='Auto';s.settings.launchRPM??=null;s.settings.launchBoost??=null;s.notices.unshift('v0.35: Simplified photographic cockpit, live steering slider, direct staging-to-tree and pit launch settings. All race clocks and slips preserved.');}
  if(s.version==='0.35'){s.version='0.35.1';s.notices.unshift('v0.35.1: Staged launch readiness, visible amber sequence and moving track scenery.');}
  if(s.version==='0.35.1'){s.practice??={nextPass:1,passes:[]};s.version='0.36';s.notices.unshift('v0.36: Home Test Track is open. Practice at no cost or career risk.');}
+ if(s.version==='0.36'){s.version='0.36.1';s.notices.unshift('v0.36.1: Smoother asphalt rendering with distance-based scenery and less camera shake.');}
  return validate(s);
 }
 function validPhoto(value){return typeof value==='string'&&value.length<=220000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(value)}
@@ -1041,7 +1042,7 @@ function validate(s){
  }
  need(Number.isFinite(s.cash)&&s.cash>=0&&Number.isInteger(s.hour)&&s.hour>=0&&Number.isInteger(s.nextId)&&s.nextId>0&&Number.isInteger(s.garageLevel)&&s.garageLevel>=0&&s.garageLevel<D.facilities.length,'Invalid career values.');
  need(['cars','market','inventory','jobs','crew','ledger','equipment','notices','tests'].every(k=>Array.isArray(s[k])),'Incomplete career save.');
- if(s.version==='0.36'||s.practice!==undefined){
+ if(['0.36','0.36.1'].includes(s.version)||s.practice!==undefined){
    const q=s.practice;need(q&&Number.isSafeInteger(q.nextPass)&&q.nextPass>=1&&Array.isArray(q.passes)&&q.passes.length<=100,'Invalid practice history.');
    for(let i=0;i<q.passes.length;i++){const p=q.passes[i],surface=PRACTICE_SURFACES.find(x=>x.id===p.surface);
     need(validNewSlip(p)&&p.reason!=='Mechanical breakdown'&&p.number===q.nextPass-1-i&&p.number>=1&&typeof p.car==='string'&&typeof p.carName==='string'&&Number.isInteger(p.hour)&&p.hour>=0&&p.hour<=s.hour&&surface&&p.prep===surface.prep&&typeof p.tireType==='string'&&EVENT_TUNES.includes(p.tune)&&Number.isFinite(p.potential),'Invalid practice timeslip.');}
@@ -1110,7 +1111,7 @@ function validate(s){
 
    }
  }
- if(['0.29','0.30','0.31','0.32','0.33','0.33.1','0.34','0.35','0.35.1','0.36'].includes(s.version)||s.eventResults!==undefined){
+ if(['0.29','0.30','0.31','0.32','0.33','0.33.1','0.34','0.35','0.35.1','0.36','0.36.1'].includes(s.version)||s.eventResults!==undefined){
   need(Array.isArray(s.eventResults),'Invalid event archive.');
   const entries=new Set(),eventKeys=new Set();
   s.eventResults.forEach((r,i)=>{
