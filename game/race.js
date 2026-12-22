@@ -148,7 +148,7 @@ function open(opts){
  function listen(target,type,fn,opts){target.addEventListener(type,fn,opts);listeners.push(()=>target.removeEventListener(type,fn,opts));}
  function close(){if(done)return;done=true;cancelAnimationFrame(raf);listeners.forEach(f=>f());el.remove();document.body.style.overflow=oldOverflow;}
  function finishPass(s){if(done)return;const slip=timedSlip||result(run);if(shutdown)slip.shutdown=shutdownResult(shutdown,s||shutdown.status||'Interrupted');close();onResult(slip);}
- function abort(){if(phase==='shutdown'){if(window.confirm('Return to pits? Save this slip with an interrupted shutdown?'))finishPass('Interrupted');return;}if(!window.confirm(profile.practice?'Return to the test track menu? No career time or damage.':'Return to pits? This attempt uses race-day time.'))return;close();onCancel?.();}
+ function abort(){if(phase==='shutdown'){if(window.confirm('Return to pits? Save this slip with an interrupted shutdown?'))finishPass('Interrupted');return;}if(!window.confirm(profile.practice?'Return to the test track? This attempt uses a pass slot and an hour.':'Return to pits? This attempt uses race-day time.'))return;close();onCancel?.();}
  function status(t){if(t!==lastStatus){lastStatus=t;get('status').textContent=t;}}
  function lights(set){const key=Object.keys(set).filter(k=>set[k]).join(',');if(key!==lastLights){lastLights=key;el.querySelectorAll('[data-light]').forEach(n=>n.classList.toggle('lit',!!set[n.dataset.light]));}}
  function currentPedal(){return keyGas?1:keyPartial?.62:gas;}
