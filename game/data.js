@@ -187,7 +187,7 @@ events.filter(e=>e.race).forEach((e,i)=>{
 // Real-racer reference cars; independent from dealership stock and career save state.
 const racers=[
  {id:'bryant-goldstone',name:'Bryant Goldstone',cars:[
-  {id:'drw-001-bryant-goldstone-corvette',name:'1953 Chevrolet Corvette',note:'Primary event car • Unlimited',art:'goldstone',panel:0},
+  {id:'drw-001-bryant-goldstone-corvette',name:'1953 Chevrolet Corvette',note:'Primary event car • Unlimited',art:'goldstone',panel:0,raceArt:'bryant-goldstone-corvette'},
   {id:'drw-002-bryant-goldstone-javelin',name:'1973 AMC Javelin',art:'goldstone',panel:1},
   {id:'drw-003-bryant-goldstone-chevelle',name:'1970 Chevrolet Chevelle',art:'goldstone',panel:2}]},
  {id:'tom-bailey',name:'Tom Bailey',cars:[
@@ -309,6 +309,6 @@ const eventArrivals=[
 ];
 events.filter(e=>e.race).forEach((e,i)=>{const [track,location,elkhartMiles]=eventArrivals[i];Object.assign(e,{track,location,elkhartMiles})});
 const cargoSizes={engine:[16,480],adder:[4,70],trans:[9,160],tires:[6,85],streetTires:[6,85],suspension:[4,75],fuel:[3,35],ecu:[1,8],dash:[1,8],rear:[8,145],cooling:[3,30],brakes:[3,35],oil:[2,16],headers:[3,35]};
-root.DRWData={VERSION:'0.39.3',racers,opponentLooks,SCHEMA:1,slots,parts,models,facilities,equipment,crew,events,rigs,trailers,supplies,trailerComponents,cargoSizes,stock,streetBuild,elite,classes:['Unlimited','Ultimate Iron','Small Tire','Naturally Aspirated','Stick Shift','Street']};
+root.DRWData={VERSION:'0.39.4.1',racers,opponentLooks,SCHEMA:1,slots,parts,models,facilities,equipment,crew,events,rigs,trailers,supplies,trailerComponents,cargoSizes,stock,streetBuild,elite,classes:['Unlimited','Ultimate Iron','Small Tire','Naturally Aspirated','Stick Shift','Street']};
 if(typeof module!=='undefined')module.exports=root.DRWData;
 })(typeof globalThis!=='undefined'?globalThis:window);

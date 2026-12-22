@@ -1,4 +1,4 @@
-/* DragRaceWeek v0.39.3 — original dependency-free quarter-mile simulation and canvas cockpit. */
+/* DragRaceWeek v0.39.4.1 — original dependency-free quarter-mile simulation and canvas cockpit. */
 (function(root){
 'use strict';
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)), MPH=3600/5280, DIST=1320, K=2.45;
@@ -144,7 +144,7 @@ function open(opts){
  const assets={};if(typeof Image!=='undefined'){
    for(const [key,file] of [['track','strip-v035.webp'],['cockpit','cockpit-v035.webp']]){const img=new Image();img.src='assets/racing/'+file+'?v=0.35';assets[key]=img;}
    const sprite=OPPONENT_SPRITES[profile.opponent?.appearance?.raceArt];
-   if(sprite){const img=new Image();img.src='assets/racing/'+sprite.file+'?v=0.39.3';assets.opponentSprite=img;}
+   if(sprite){const img=new Image();img.src='assets/racing/'+sprite.file+'?v=0.39.4.1';assets.opponentSprite=img;}
  }
  function listen(target,type,fn,opts){target.addEventListener(type,fn,opts);listeners.push(()=>target.removeEventListener(type,fn,opts));}
  function close(){if(done)return;done=true;cancelAnimationFrame(raf);listeners.forEach(f=>f());el.remove();document.body.style.overflow=oldOverflow;}
@@ -603,7 +603,8 @@ function shadeCar(color,f){
 // opponent's atlas is loaded; other racers retain the low-cost geometry fallback.
 const OPPONENT_SPRITES={
  'ned-dunphy-viper':{file:'ned-dunphy-viper.webp',carId:'drw-006-ned-dunphy',frames:[[10,10,580,196],[610,10,580,245],[10,330,573,300],[610,330,431,300]]},
- 'tom-bailey-sick-seconds-20':{file:'tom-bailey-sick-seconds-20.webp',carId:'drw-004-tom-bailey',frames:[[10,10,580,175],[610,10,580,209],[10,330,580,264],[610,330,577,300]]}
+ 'tom-bailey-sick-seconds-20':{file:'tom-bailey-sick-seconds-20.webp',carId:'drw-004-tom-bailey',frames:[[10,10,580,175],[610,10,580,209],[10,330,580,264],[610,330,577,300]]},
+ 'bryant-goldstone-corvette':{file:'bryant-goldstone-corvette.webp',carId:'drw-001-bryant-goldstone-corvette',frames:[[10,10,580,135],[610,10,580,205],[10,330,580,276],[610,330,382,300]],bodyBounds:[[.917,.987],[1,.928],[.98,.82],[1,.78]]}
 };
 function opponentSpriteFrame(position){
  const angle=Math.atan2(15,Math.max(.1,position.delta+7.5))*180/Math.PI;
@@ -617,19 +618,20 @@ function drawOpponentSprite(c,w,h,project,rival,position,image,{cx,lateral,verti
  const hw=width*lateral/2;
  const ground=[project(cx-hw,rear),project(cx+hw,rear),project(cx-hw,front),project(cx+hw,front)];
  const left=Math.min(...ground.map(p=>p.x)),right=Math.max(...ground.map(p=>p.x)),span=right-left;
- const center=project(cx,rear+length*.5),bottom=Math.max(...ground.map(p=>p.y)),frame=sprite.frames[opponentSpriteFrame(position)],aspect=frame[2]/frame[3];
+ const center=project(cx,rear+length*.5),bottom=Math.max(...ground.map(p=>p.y)),angleIndex=opponentSpriteFrame(position),frame=sprite.frames[angleIndex],body=sprite.bodyBounds?.[angleIndex]||[1,1],aspect=frame[2]*body[0]/(frame[3]*body[1]);
  // Ground anchor comes from the same projected footprint as the old mesh.
  // Preserve the artwork's proportions; use the projected silhouette width
  // for scale, with a height cap so the change of view doesn't balloon the car.
  const projectedHeight=roof*vertical*center.s;
  const height=Math.max(.5,Math.min(span/aspect,projectedHeight*1.45));
- const sw=height*aspect,x=left+(span-sw)*.25,y=bottom-height;
+ // Keep tires anchored on the track: long wheelie bars extend beyond the body footprint.
+ const sw=height*aspect/body[0],sh=height/body[1],x=left+(span-sw*body[0])*.25,y=bottom-height;
  if(x>w+5||x+sw<0||y>h||bottom<0)return true;
  c.save();c.beginPath();
  c.moveTo(ground[0].x,ground[0].y);
  for(const i of [1,3,2])c.lineTo(ground[i].x,ground[i].y);
  c.closePath();c.fillStyle='rgba(11,15,18,.23)';c.fill();c.restore();
- c.drawImage(image,...frame,x,y,sw,height);
+ c.drawImage(image,...frame,x,y,sw,sh);
  return true;
 }
 // Side + rear surfaces are re-projected each frame, rather than billboarded
