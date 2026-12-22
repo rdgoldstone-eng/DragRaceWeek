@@ -1,3 +1,30 @@
+# DragRaceWeek — v0.33.1
+**Launch & Steering Control**
+
+## Install
+Export your career from **Save & Settings** before updating. Replace the five included files under **game/** (app.js, data.js, model.js, race.js, style.css), and the root **index.html** and **README.md**. Keep **game/paint.js** and all existing assets. This is a seven-file update, no images. Verify **v0.33.1** in the header after GitHub Pages deploys.
+
+## Easier driving
+- **Balanced** is the new default: less wandering, calmer steering corrections, more forgiving power delivery at full throttle, and easier staging.
+- **Casual** adds stronger stability and gentler launch power; **Simulation** retains more demanding handling. Choose in **Save & Settings → Driving difficulty**. This does not change AI difficulty or the underlying garage ET estimates.
+- Tilt retains recentering and three sensitivity levels. Holding the phone steady near its calibrated position now has a larger neutral zone and steering is smoothed. Touch arrows and steering Assist remain available.
+- Touch anywhere on GAS for full throttle. Slide down from the initial touch position to reduce power; slide back up for full throttle. Release to lift. Spin, wheelies, lane violations, wrecks, mechanical wear, and the need to pull chutes and brake remain.
+- Five-second passes still depend on build potential, conditions and execution. In a synthetic high-power test with 5.67 potential, managed throttle ran 5.938 and full throttle in Balanced ran 6.186. These are simulated test results, not real vehicle measurements.
+
+## Transbrake
+The simulated ATI and Rossler race transmission packages support the optional transbrake; manual and other transmissions keep the conventional launch.
+1. Complete the burnout, choose **Transbrake** (or **Conventional**) and the launch RPM preset (3,000/4,000/5,000). Boosted cars can choose 40/60/80/100% launch boost. These are per-pass game settings, not tuning advice.
+2. Bump into stage, release BUMP, then select **Prepare launch**. Casual and Balanced stop the bump in the staged zone.
+3. Hold **TRANSBRAKE** with one thumb and **GAS** with the other. RPM/boost build while the car remains stationary. The tree starts automatically after both are held long enough to arm it.
+4. Keep GAS held and release TRANSBRAKE when the green light appears. Releasing before green once the tree has armed produces a red light. Canceling a touch safely disarms the tree rather than launching. Lift or reduce throttle if needed.
+5. Finish the pass, pull the chutes, and brake. The timeslip records the launch method, selected RPM/boost, launch charge, and driving difficulty.
+Desktop: B = transbrake, Space = gas, S = partial throttle, arrows = steer, Shift = manual shift, C = chute.
+
+## Compatibility and testing
+Existing careers migrate to Balanced with historical timeslips and event progress preserved. No new images, parts, AI roster, event rules, or street-leg mechanics. Verified model physics, simulated motion and multitouch input, transbrake arming/release, canceled touch, launch receipt, saved mid-event migration, registration, preparation, travel and trackside service. Physical iPhone/Safari testing is still needed, especially multitouch and tilt feel.
+
+---
+
 # DragRaceWeek — v0.33
 **Racing Physics & Driver Control**
 
