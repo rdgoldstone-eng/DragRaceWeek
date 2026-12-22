@@ -1,3 +1,20 @@
+# DragRaceWeek — v0.38.1
+**Starting-line visual fix**
+
+## Install
+Export your career from **Save & Settings** first. This is a five-file patch to v0.38: replace **index.html**, **README.md**, **game/data.js**, **game/model.js**, and **game/race.js**. Keep every other file and asset. Verify v0.38.1 after GitHub Pages deploys.
+
+## Changes
+- The Christmas tree is now a fixed track-side object on the center divider, visible with its lamps off during the burnout. Pre-stage, stage, amber, green and red lights illuminate on the same physical object.
+- The tree's position and size follow the same world-space camera projection as the timing blocks, so it moves out to the side as you pass it rather than following the car.
+- Burnout, approach, bump and staging all use the starting-line photo continuously. The moving pavement renderer only begins when the car has actually launched. The road texture uses a single clipped sample instead of overlapping fractional scanlines.
+- Tree positions are generalized visual approximations. No changes to the staging light intervals, race physics, controls, track schedules, finances, timeslips or existing assets.
+
+## Verification
+Native-canvas previews and regression tests cover burnout visibility, pre-stage continuity, bump roadway, tree perspective and passed-object removal. Full cockpit tests cover tree timing, transbrake, conventional launch, red lights, steering, chutes, shutdown and practice. Test & Tune calendar, daily limits, UI and migration tests passed. The original iPhone Safari rendering issue still needs real-device confirmation.
+
+---
+
 # DragRaceWeek — v0.38
 **Home Test & Tune outings**
 
