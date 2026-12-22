@@ -1,3 +1,23 @@
+# DragRaceWeek — v0.36
+**Home Test Track**
+
+## Install
+Export your career from **Save & Settings** first. Replace **index.html**, **README.md**, and **game/app.js**, **game/data.js**, **game/model.js**, **game/race.js**, **game/style.css**. Keep game/paint.js and all existing assets (including assets/racing/). Seven code/documentation files; no new images. Verify v0.36 after GitHub Pages deploys.
+
+## Practice
+- From My Garage, use **Go to test track**, or find **Test Track** in More or the Car Builder. Finish/retire and return home first if you are at an event.
+- Choose any operational car in your own garage; cars undergoing workshop jobs or with critical build issues cannot practice until ready.
+- Choose typical (84%), low-grip (68%), or excellent (96%) prep. Each has a representative temperature. The solo lane uses the same car-specific quarter-mile physics, cockpit, burnout, staged tree, launch, steering, gear shifting and shutdown as event passes.
+- Change the tune, steering, launch RPM/boost and driving difficulty before practice. These are the same saved preferences and tune used for your real events, not a separate car build.
+- Practice is intentionally free and risk-free: no in-game time, wear, mechanical failures, accident damage, fees or competition points. A bad launch, lane violation or simulated wreck still invalidates the practice slip. Re-enter immediately to try again.
+- Review reaction time, splits, ET, mph, burnout heat, launch charge, wheelspin, lane deviation and shutdown. Feedback gives game-specific tips based on the slip. Separate practice history retains the last 100 passes across your cars; the best recent valid ET is shown by car. None of these slips can be submitted to events or count toward official records.
+- The paid shop diagnostic remains separate and still produces an estimated ET, not a driven pass.
+
+## Verification
+Automated model and UI tests verified free practice, invalid slips, vehicle-specific timeslips, prep and tune selection, blocked damaged cars and active event restriction, saved history, v0.35.1 migration and unchanged event physics profiles. Existing session/road/retirement regression tests passed. The track reuses the existing cockpit assets and the current 2D perspective renderer. Physical iPhone Safari interaction and training feel still require playtesting.
+
+---
+
 # DragRaceWeek — v0.35.1
 **Tree timing & track motion**
 
