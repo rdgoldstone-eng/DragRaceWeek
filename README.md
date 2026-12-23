@@ -1,3 +1,24 @@
+# DragRaceWeek — v0.44
+**Seasonal Test & Tune — choose your track**
+
+## Install
+Export a career backup in Save & Settings. Install over v0.43.1. Replace exactly these five files: index.html, README.md, game/data.js, game/model.js and game/app.js. Keep all other game files and assets (including the Cutlass artwork and paint.js from v0.43.1). No new assets. Verify v0.44 after GitHub Pages deploys.
+
+## Choose a destination
+Open Test & Tune from the Garage. Your configured home track remains available in the dropdown, alongside 13 named destinations (the duplicate home-track listing is hidden). Northern venues including US 131 are open April–October; Shadyside and Tulsa are open March–November; South Georgia, Florida, Texas and Tucson are open year-round under the simplified simulation schedule. Closures are checked on the first available session date, not just today's date. Choose a warmer venue in winter.
+
+- Review each destination's seasonal status and typical temperature. Distances are approximate one-way towing miles from Elkhart, Indiana; adjust them as needed. For other home locations, enter the estimated towing distance before departure.
+- Review round-trip transport cost (fuel and lodging), expected arrival, first test session and earliest return before leaving. Long trips include overnight rests. Transport is prepaid and return towing time still advances the calendar.
+- At the track, the existing six-attempt daily cap, session hours (09:00–17:00) and one hour per attempt remain. Stay overnight with a quoted lodging charge or return home. The next competition deadline is checked for departure, each test attempt and stays. Offseason testing can consume days before Year 2.
+- Existing home-track settings, past test slips, and career data are preserved. In-progress outings from older versions retain their original travel rules; the new rules take effect on the next trip. Practice does not award official points, records or reputation, or add part wear.
+
+The seasonal opening windows, temperatures, travel times and costs are game estimates, not actual track schedules or live weather. No changes to the racing physics or opponent assets.
+
+## Verification
+Automated checks passed for December testing after PRI, migration, January closure at US 131, winter towing to Florida, travel funds, six attempts, returning home, overnight stays, seasonal boundary checks, registration deadline, custom towing distance, legacy active outings, save reload and Year 2 rollover. UI automation checked selection, mileage edits, purchase of the new Cutlass in the existing marketplace, travel quotes and departure, practice pass, overnight and return. PRI, championship and sponsor regression tests passed. Live iPhone and GitHub Pages deployment are not tested.
+
+---
+
 # DragRaceWeek — v0.43.1
 **1970 Oldsmobile Cutlass 442 Pro Mod**
 
