@@ -1,3 +1,21 @@
+# DragRaceWeek — v0.43.1
+**1970 Oldsmobile Cutlass 442 Pro Mod**
+
+## Install
+Export a career backup in Save & Settings first. Install over v0.43. Replace index.html, README.md, game/data.js, game/model.js, game/app.js and game/paint.js. Add assets/cars/cutlass70-pro.webp to your existing cars folder. Keep the other files and assets. Wait for GitHub Pages to deploy and check the v0.43.1 version banner. Do not start a new career.
+
+## New car
+Find the white 1970 Oldsmobile Cutlass 442 Pro Mod in Market > Car market by searching “1970 Cutlass”. This is an additional car; the 1970 street Cutlass and 1987 Cutlass Pro Mod are unchanged. Existing saves get a new $295,000 listing immediately, unless they already own the model or have a listing. It remains available through weekly market refreshes (normal price variation applies). The car is not automatically purchased.
+
+- 2,700 lb big-tire Pro Mod, 3,500 rated hp, SMX with Stainless Diesel twin 98 mm turbos, Rossler TH400, existing top-end running gear.
+- Solid white body, factory-style twin-scoop hood, no exposed blower, integrated rear wing. New dedicated artwork in the market, garage and builder; model-specific paint and decal guides, white twin-scoop Cutlass cockpit profile.
+- Price, weight and drivetrain are simulation design estimates; actual times depend on existing physics, tune, prep and condition. No changes to race physics, AI pace, class rules or championship scoring.
+
+## Verification
+Tested migration from an actual v0.43 save after PRI, preservation of cars, funds, standings and sponsors, Year 2 rollover, marketplace purchase, operational build, cockpit color/body family, paint renderer and original-art reset. Automated PRI, season, sponsor and marketplace UI checks passed. Paint masks and the cockpit are approximations; live iPhone/GitHub Pages testing remains.
+
+---
+
 # DragRaceWeek — v0.43
 **PRI Show & offseason**
 
