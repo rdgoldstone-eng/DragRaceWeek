@@ -136,6 +136,8 @@ for(const [i,[key,year,make,model,price,weight,color]] of moreProMods.entries())
  models.push(newMarket(key,year,make,model+' Pro Mod',price,weight,'Big',96,'Pro Mod',proModBuild,color,'market-promods-01',i));
  models.push(newMarket(key+'Roller',year,make,model+' Pro Mod Roller',Math.round(price*.31/500)*500,weight,'Big',92,'Roller',proModRoller,color,'market-promods-01',i));
 }
+// v0.43.1: original 1970 Oldsmobile 442 Pro Mod with hidden twin turbos.
+models.push({id:'cutlass70Pro',year:1970,make:'Oldsmobile',model:'Cutlass 442 Pro Mod',price:295000,weight:2700,body:'Big',health:96,kind:'Pro Mod',build:proModBuild,color:'white',image:'cutlass70-pro.webp',introduced:'0.43.1'});
 const facilities=[
  {name:'Home Garage',cost:0,bays:1,capacity:2,storage:20,equipment:[]},
  {name:'Workshop',cost:25000,bays:2,capacity:4,storage:35,equipment:['toolbox','lift','welding']},
@@ -330,6 +332,6 @@ const sponsors=[
  {id:'steve-morris',name:'Steve Morris Engines',category:'Engine builder',rep:65,signing:4500,appearance:0,finish:750,win:1500,min:4,discount:10,brand:'Steve Morris Engines / Brian Robbins',requiredSlot:'engine'},
  {id:'title-partner',name:'National Performance Partners',category:'Title sponsor',rep:75,signing:6500,appearance:300,finish:1000,win:1500,min:5,discount:0}
 ];
-root.DRWData={VERSION:'0.43',sponsors,racers,opponentLooks,SCHEMA:1,slots,parts,models,facilities,equipment,crew,events,rigs,trailers,supplies,trailerComponents,cargoSizes,stock,streetBuild,elite,classes:['Unlimited','Ultimate Iron','Small Tire','Naturally Aspirated','Stick Shift','Street']};
+root.DRWData={VERSION:'0.43.1',sponsors,racers,opponentLooks,SCHEMA:1,slots,parts,models,facilities,equipment,crew,events,rigs,trailers,supplies,trailerComponents,cargoSizes,stock,streetBuild,elite,classes:['Unlimited','Ultimate Iron','Small Tire','Naturally Aspirated','Stick Shift','Street']};
 if(typeof module!=='undefined')module.exports=root.DRWData;
 })(typeof globalThis!=='undefined'?globalThis:window);

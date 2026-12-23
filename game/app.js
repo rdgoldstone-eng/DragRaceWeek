@@ -145,6 +145,8 @@ function vehicleArt(v){
  if(G.validPhoto(v.photo))return '<div class="vehicle-art custom-art"><img alt="'+esc(G.name(v))+'" src="'+esc(v.photo)+'"><span>Your photo</span></div>';
  const look=G.appearance(v);
  if(!v.reference&&window.DRWPaint?.supports(v.model)&&(look.paint!=='original'||look.graphic!=='none'||look.hood||look.door))return '<div class="vehicle-art painted-art">'+paintCanvas(v,look)+'<span>Custom paint</span><p class="paint-error">Artwork unavailable</p></div>';
+ const imageFile=G.M[v.model]?.image;
+ if(imageFile)return '<div class="vehicle-art custom-art" style="aspect-ratio:836/470"><img loading="lazy" decoding="async" width="836" height="470" alt="'+esc(G.name(v))+'" src="assets/cars/'+esc(imageFile)+'"><span>Model illustration</span></div>';
  const classic=['fox','nova','javelin','camaro','s10','chevelle','cobra','supra','unused','roller','mustang'];
  const expanded=['cutlass70','cutlass87','javelinPro','cutlassPro','camaro69','charger68','barracuda70','gn87','fairmont78','malibu80','c1069','corvette'];
  const key=v.model==='javelinProRoller'?'javelinPro':v.model==='cutlassProRoller'?'cutlassPro':v.model;

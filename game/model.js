@@ -640,7 +640,7 @@ function eventSchedule(eventId,year){
 }
 function eventEntrants(s,eventId=s.trip?.eventId,year=s.trip?.year,className=s.trip?.className,cid=s.trip?.car,modern=s.trip?.eventRules===31){
  if(s.trip?.fieldVersion===42)return championshipEntrants(s,eventId,year);
- const revised=s.trip?.paceVersion===411||s.trip?.paceVersion===412||(!s.trip&&['0.41.1','0.41.2','0.42','0.43'].includes(s.version));
+ const revised=s.trip?.paceVersion===411||s.trip?.paceVersion===412||(!s.trip&&['0.41.1','0.41.2','0.42','0.43','0.43.1'].includes(s.version));
  const all=D.racers.filter(d=>d.name.toLowerCase()!==s.driver.name.toLowerCase()).map((d,i)=>({id:d.id,name:d.name,carName:rivalCar(d),className:IRON_RACERS.includes(d.id)?'Ultimate Iron':'Unlimited',base:revised?rivalRatings(d.id,year).typical:(s.trip?.paceVersion===41||!s.trip&&s.version==='0.41')?(AI_PACE[d.id]??7):(AI_BASE[d.id]??(6.6+i%7*.32))}));
  let entrants=all;
  if(modern){
@@ -969,7 +969,7 @@ function finishRaceSession(s){const t=s.trip;need(t?.tech?.status==='approved'&&
 const COCKPIT_COLORS={red:'#a62b26',orange:'#bf581d',blue:'#1955a1',gold:'#a88b3f',black:'#24292d',gray:'#656c72',green:'#357445',white:'#dedfdc',silver:'#b0b6bb',burgundy:'#6e2436',teal:'#176b71',turquoise:'#278d8d',cherry:'#8f213a',purple:'#583c77',maroon:'#641e2a',yellow:'#d3bc63',graphite:'#40464b'};
 function cockpitAppearance(v){
  const model=v.model.replace(/Roller$/,''),look=appearance(v);
- const family=({corvette:'corvette',javelin:'javelin',javelinPro:'javelin',cutlass70:'cutlass',cutlass87:'gbody',cutlassPro:'gbody',fox:'fox',cobra:'fox',mustang:'mustang',mustang03:'mustang',mustang03Pro:'mustang',iroc87:'wedge',z2899:'modern',supra:'modern',viper13Pro:'viper',nova:'square',nova67Pro:'square',roller:'square',fairmont78:'square',falcon65:'square',s10:'truck',s10Pro:'truck',c1069:'truck',dakota89:'truck',chevy55:'tri5',gn87:'gbody',monte85:'gbody',malibu80:'gbody',caprice94:'gbody',camaro:'camaro',camaro69:'camaro',camaro69Pro:'camaro',firebird67:'camaro',transam79:'transam',charger68:'mopar',barracuda70:'mopar',dart71:'mopar',duster72:'mopar',chevelle:'chevelle',chevelle70Pro:'chevelle'})[model]||'square';
+ const family=({corvette:'corvette',javelin:'javelin',javelinPro:'javelin',cutlass70:'cutlass',cutlass70Pro:'cutlass',cutlass87:'gbody',cutlassPro:'gbody',fox:'fox',cobra:'fox',mustang:'mustang',mustang03:'mustang',mustang03Pro:'mustang',iroc87:'wedge',z2899:'modern',supra:'modern',viper13Pro:'viper',nova:'square',nova67Pro:'square',roller:'square',fairmont78:'square',falcon65:'square',s10:'truck',s10Pro:'truck',c1069:'truck',dakota89:'truck',chevy55:'tri5',gn87:'gbody',monte85:'gbody',malibu80:'gbody',caprice94:'gbody',camaro:'camaro',camaro69:'camaro',camaro69Pro:'camaro',firebird67:'camaro',transam79:'transam',charger68:'mopar',barracuda70:'mopar',dart71:'mopar',duster72:'mopar',chevelle:'chevelle',chevelle70Pro:'chevelle'})[model]||'square';
  const pro=model.includes('Pro')||model==='corvette';
  let paint=COCKPIT_COLORS[v.color]||'#34383d',panel=null,hood=null,flames=null;
  if(v.reference){
@@ -1528,7 +1528,7 @@ function championshipProfile(s,id,all=null){
  return {entries:results.length,finishes:averages.length,dnfs:results.length-averages.length,overallWins:results.filter(x=>x.overall===1).length,classWins:results.filter(x=>x.classRank===1).length,bestET:id==='__player__'?careerStats(s).bestET:valid.length?Math.min(...valid):null,bestAverage:averages.length?Math.min(...averages):null,titles:championshipHistory(s,events).filter(y=>y.awarded).flatMap(y=>y.champions.filter(x=>x.id===id).map(x=>({...x,year:y.year})))};
 }
 function validateWorld(s){
- if(s.worldResults===undefined){need(!['0.42','0.43'].includes(s.version),'Missing championship archive.');return;}
+ if(s.worldResults===undefined){need(!['0.42','0.43','0.43.1'].includes(s.version),'Missing championship archive.');return;}
  need(Array.isArray(s.worldResults),'Invalid championship archive.');
  const seen=new Set((s.eventResults||[]).map(eventKey));if(s.trip)seen.add(eventKey(s.trip));
  for(const e of s.worldResults){
@@ -1675,7 +1675,7 @@ function startNextSeason(s){
  return date(s.hour).year;
 }
 function validateOffseason(s){
- if(s.offseason===undefined){need(s.version!=='0.43','Missing offseason history.');return;}
+ if(s.offseason===undefined){need(!['0.43','0.43.1'].includes(s.version),'Missing offseason history.');return;}
  const q=s.offseason;need(q&&Array.isArray(q.visits)&&Array.isArray(q.plans),'Invalid offseason history.');
  const years=new Set(),current=date(s.hour).year;
  let active=0;
@@ -1706,7 +1706,7 @@ function hire(s,cid){homeOnly(s);const c=C[cid];need(c,'Unknown crew member.');l
 function fire(s,cid){homeOnly(s);const c=s.crew.find(x=>x.id===cid&&x.active);need(c,'Crew member not active.');c.active=false;if(s.coDriver===cid)s.coDriver=null}
 function setCo(s,cid){homeOnly(s);need(s.crew.some(c=>c.id===cid&&c.active),'Co-driver must be on active crew.');s.coDriver=cid}
 function refresh(s,w){s.market=s.market.filter(l=>l.source==='Previous owner');const used=new Set(s.cars.map(v=>v.model));for(const m of D.models){if(m.id==='corvette'&&s.mode==='goldstone')continue;
-  if((w+D.models.indexOf(m))%4===0&&m.id!=='fox')continue;
+  if((w+D.models.indexOf(m))%4===0&&m.id!=='fox'&&m.id!=='cutlass70Pro')continue;
   let car=vehicle(s,m,false,clamp(m.health+((w*13+D.models.indexOf(m)*7)%11)-5,50,98));s.market.push({id:id(s,'listing'),vehicle:car,price:Math.round(m.price*(.94+((w*7+D.models.indexOf(m)*3)%13)/100)/50)*50,source:'Dealer',status:'active'});
  }s.lastMarketWeek=w}
 function advance(s,hours){
@@ -1809,6 +1809,14 @@ function upgradeSave(s){
  if(s.version==='0.42'){
   s.version='0.43';s.offseason??={visits:[],plans:[]};
   s.notices.unshift('v0.43: Attend PRI, reveal awards, negotiate next-season sponsorships, preview new parts and plan your racing season.');
+ }
+ if(s.version==='0.43'){
+  const m=M.cutlass70Pro;
+  if(!s.cars.some(v=>v.model===m.id)&&!s.market.some(l=>l.vehicle.model===m.id)){
+   s.market.push({id:id(s,'listing'),vehicle:vehicle(s,m),price:m.price,source:'Dealer',status:'active'});
+  }
+  s.version='0.43.1';
+  s.notices.unshift('v0.43.1: The white 1970 Cutlass 442 Pro Mod is now in the car market. Existing cars and progress preserved.');
  }
  if(s.practice?.outing?.pending){s.practice.outing.pending=null;s.notices.unshift('Interrupted test attempt counted against the day.');}
  return validate(s);
