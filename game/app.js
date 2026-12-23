@@ -167,7 +167,7 @@ function eventIdentityCard(e,year,entry=null,live=false){
  return '<section class="panel r31-event '+esc(p.tier)+'" style="--event-color:'+p.accent+'"><div class="r31-event-heading"><div><small>'+esc(p.label)+' · '+esc(p.region)+'</small><h2>'+esc(e.name)+'</h2></div><div class="r31-event-size"><b>'+raceDays+'</b><small>race days</small></div></div>'+
  (legacy?'<p class="small">Your in-progress event keeps its original field, road distances, track prep and rewards.</p>':'<div class="r31-event-metrics">'+metric(entries?'Entered racers':'Target field',String(count))+metric('Street miles',total.toLocaleString()+' mi')+metric('Class win',money(p.classPrizes[0]))+'</div>')+
  (session&&modern?'<div class="r31-session"><span><b>Day '+day+' · '+esc(session.track)+'</b><small>'+esc(session.weather)+' · '+session.temperature+'°F'+(session.delay?' · racing begins after dry-out':'')+'</small></span><span><b>'+session.prep+'%</b><small>Track prep</small></span></div>':'')+
- '<details class="r31-schedule"><summary>Event schedule & route</summary>'+schedule.map((x,i)=>'<div class="r31-schedule-row '+(day===x.day?'current':day>x.day?'complete':'')+'"><span>'+ (day>x.day?'✓':x.day)+'</span><div><b>Day '+x.day+' · '+esc(x.track)+'</b>'+(modern?'<small>'+esc(x.session)+' · '+esc(x.weather)+' · '+x.temperature+'°F'+(x.miles?' · '+x.miles+' mi onward':' · Final day')+'</small>':'')+'</div></div>').join('')+(modern?'<p class="small">Race windows are simulated schedules, not enforced deadlines. Two checkpoint photos per street leg.</p>':'')+'</details>'+
+ '<details class="r31-schedule"><summary>Event schedule & route</summary>'+schedule.map((x,i)=>'<div class="r31-schedule-row '+(day===x.day?'current':day>x.day?'complete':'')+'"><span>'+ (day>x.day?'✓':x.day)+'</span><div><b>Day '+x.day+' · '+esc(x.track)+'</b>'+(modern?'<small>'+esc(x.session)+' · '+esc(x.weather)+' · '+x.temperature+'°F'+(x.miles?' · '+x.miles+' mi onward':' · Final day')+'</small>':'')+'</div></div>').join('')+(modern?'<p class="small">Race sessions have a closing time. Early departures leave more rest before the next track; two checkpoint photos per street leg.</p>':'')+'</details>'+
  (modern&&!live?'<div class="r31-rewards"><span>Entry: <b>'+money(entry?.fee??e.entryFee)+'</b></span><span>Overall win: <b>'+money(p.overallPrize)+'</b></span><span>Daily points: <b>'+p.dailyPoints+'</b></span><span>Completion: <b>'+p.completionPoints+' pts</b></span></div>':'')+
  (entries?'<details class="r31-schedule"><summary>Entry list · '+count+' racers</summary><div class="r31-entry"><div><b>'+esc(state.driver.name)+' · You</b><small>'+esc(G.name(G.car(state,entry.car)))+' · '+esc(entry.className)+'</small></div></div>'+entries.map(x=>'<div class="r31-entry"><div><b>'+esc(x.name)+'</b><small>'+esc(x.carName)+' · '+esc(x.className)+'</small></div>'+(x.retiredDay?pill('DNF','bad'):'')+'</div>').join('')+'</details>':'')+'</section>';
 }
@@ -561,6 +561,22 @@ function trackTunePanel(){
 }
 
 function sessionTime(minutes){let h=Math.floor(minutes/60),m=minutes%60;return (h%12||12)+':'+String(m).padStart(2,'0')+(h<12?' AM':' PM');}
+function roadTime(m){
+ const days=Math.floor(m/1440);return sessionTime(m%1440)+(days?' · next day'+(days>1?' +'+(days-1):''):'');
+}
+function overnightMarkup(q,estimated=true){
+ if(!q)return '';
+ return '<div class="metric-grid">'+metric('Depart',roadTime(q.departure))+metric(estimated?'Estimated arrival':'Arrival',roadTime(q.arrival))+metric('Rest window',sessionSpan(q.available))+metric('Overnight rest',sessionSpan(q.rest))+metric('Next-day fatigue',q.fatigue+' / 100')+'</div>'+
+ (q.late?'<p class="notice">Morning setup overlaps the next session by '+sessionSpan(q.late)+'. Track time will be lost.</p>':'')+
+ '<p class="small">'+(q.fatigue?'Long day or short rest: a little extra preparation time and reduced driver control tomorrow.':'Well rested for tomorrow.')+'</p>';
+}
+function departurePanel(r,q){
+ const estimate=G.roadDepartureQuote(state);if(!estimate)return '';
+ const valid=r.passes.some(p=>p.valid),oneDone=r.submitted!==null&&q.clock.attempts===1;
+ return '<div class="hr"></div><div class="row top"><div class="grow"><h3>'+(oneDone?'One and done':r.submitted!==null?'Ready for the street':'Leave early or make another pass')+'</h3><p class="small">'+(r.submitted!==null?'Your daily ET is locked.':'Submit a valid slip to leave when you choose.')+'</p></div>'+(estimate.saved?pill(sessionSpan(estimate.saved)+' early','good'):'')+'</div>'+
+ overnightMarkup(estimate,true)+(r.submitted===null&&valid&&q.ready?'<p class="small">Another attempt uses about '+sessionSpan(q.minutes)+' before you can leave. An early departure gives you more time to eat, sleep and prepare for tomorrow.</p>':'')+
+ '<p class="small">Includes '+estimate.packup+' min pack-up; arrival estimate includes typical fuel and checkpoint stops. Actual road delays change rest.</p>';
+}
 function sessionSpan(m){return m>=60?Math.floor(m/60)+'h '+(m%60?m%60+'m':''):m+' min';}
 function sessionPanel(r,q){
  const c=q.clock,elapsed=c.minute-c.start,total=c.end-c.start,available=q.ready&&!r.submitted,valid=r.passes.filter(x=>x.valid),best=valid.slice().sort((a,b)=>a.et-b.et)[0];
@@ -665,11 +681,20 @@ function racePanel(){
  const r=state.trip.race??{passes:[],submitted:null},m=G.metrics(G.car(state,state.trip.car)),day=G.currentDay(state),plan=G.roadPlan(state),open=r.submitted===null,ready=m.ready&&m.eligible.includes(state.trip.className);
  let top='<div class="row top"><div class="grow"><span class="caps orange">Day '+day+' · Quarter mile</span><h2>'+esc(G.currentTrack(state))+'</h2><p class="small">'+esc(state.trip.className)+' · Potential '+(m.et===null?'Needs service':m.et.toFixed(2)+' s')+'</p></div>'+pill(open?'Tech approved':'Slip submitted','good')+'</div>';
  const q=G.raceQuote(state);top+=sessionPanel(r,q);
+ if(day>1){const prev=G.roadTiming(state,state.trip.progress?.legs?.at(-1));if(prev)top+='<div class="r34-next"><div><small>Overnight rest</small><b>'+sessionSpan(prev.rest)+'</b></div><div><small>Fatigue</small><b>'+prev.fatigue+' / 100</b></div><div><small>Extra prep / pass</small><b>'+sessionSpan(q.fatigueMinutes)+'</b></div></div>'+(prev.fatigue?'<p class="small">A late night makes driving slightly less settled and preparation slower.</p>':'<p class="small green">Rested and ready for the day.</p>');}
+ if(plan&&r.passes.some(p=>p.valid))top+=departurePanel(r,q);
  if(open&&ready&&q.ready){const profile=G.raceProfile(state);top+=trackTunePanel()+'<div class="r27-session-grid">'+metric('Track prep',profile.prep+'%')+metric('Tires',P[G.car(state,state.trip.car).parts.tires?.sku]?.type||'Race')+metric('Other lane',profile.opponent.name,profile.opponent.carName)+'</div>'+cockpitPitControls(profile)+action('Enter racing cockpit','race-open',{},'','block')+'<p class="small race-panel-note">Hold gas for burnout. Release, tap Pre-stage, then hold Bump until fully staged. ' +(profile.transbrake&&!profile.manual&&profile.launchPreference!=='Conventional'?'Hold yellow (transbrake) and gas to start the tree. Watch all three ambers, then release yellow on green.':'Watch all three ambers, then press gas on green.')+' Pull chutes and brake after the stripe.</p>';}
  else if(open){if(!ready)top+='<p class="notice">Repair the car before entering the cockpit, or retire from the event.</p>';}
  else {const p=r.passes.find(x=>x.number===r.submitted);if(plan&&ready)top+=trackTunePanel();top+='<div class="r27-submitted"><small>Submitted daily ET</small><strong>'+fmtRace(p.et)+' s</strong><span>'+fmtRace(p.mph,2)+' mph</span></div>'+(plan?prepButton('Pack up & start street leg','road-start',{},!ready,'block')+'<p class="small">Next: '+esc(plan.to)+' · '+plan.miles+' simulated road miles · 2 checkpoints</p>':'<p class="notice">All scheduled race tracks completed. Event results are available.</p>');}
  let html='<section class="panel r27-race-panel">'+top+'</section>'+servicePanel();
- if(r.passes.length)html+=section('Timeslips',r.passes.slice().reverse().map(p=>slipCard(p,r)).join(''));
+ if(r.passes.length){
+ const rec=G.passRecords(state);
+ html+=section('Timeslips',r.passes.slice().reverse().map(p=>{
+  const key=state.trip.entryId+':'+day+':'+p.number;
+  const marks=[rec.best?.key===key?'Career best ET':'',rec.fastest?.key===key?'Career top speed':''].filter(Boolean);
+  return (marks.length?'<p class="small green"><b>'+marks.join(' · ')+'</b> · Saved to records</p>':'')+slipCard(p,r);
+ }).join('')+'<p class="small">Every valid official pass counts toward your records, even if you submit a different slip or DNF.</p>'+action('View career records','nav',{view:'results'},'secondary','block'));
+ }
  if(r.field&&r.submitted!==null)html+=section('Day '+day+' results',raceStandings(r));
  html+=weekStandings();
  const past=state.trip.progress?.history||[];if(past.length)html+=section('Previous race days',past.map(x=>{const p=x.race.passes.find(p=>p.number===x.race.submitted);return row('Day '+x.day+' · '+x.track,fmtRace(p.et)+' s @ '+fmtRace(p.mph,2)+' mph',pill('Submitted','good'));}).join('')+ (r.submitted!==null?'<p class="small"><b>Combined average:</b> '+((past.reduce((sum,x)=>sum+x.race.passes.find(p=>p.number===x.race.submitted).et,0)+r.passes.find(p=>p.number===r.submitted).et)/(past.length+1)).toFixed(3)+' s</p>':''));
@@ -765,6 +790,7 @@ function roadPage(){
  const stops=[r.from,'Checkpoint 1','Checkpoint 2',r.to];
  return heading('Day '+r.day+' · Street leg',r.from+' → '+r.to)+(t.eventRules===31?'<div class="r31-road-banner" style="--event-color:'+G.eventIdentity(t.eventId).accent+'"><b>'+esc(G.eventById(t.eventId).name)+'</b><span>'+esc(G.eventIdentity(t.eventId).label)+' · Leg '+r.day+' / '+(G.routeTracks(state).length-1)+'</span></div>':'')+servicePanel()+
  '<section class="panel r27-road-hero">'+vehicleArt(v)+'<div class="row top"><div class="grow"><h2>'+esc(r.arrival?'Arrived at '+r.to:'On the road to '+r.to)+'</h2><p class="small">'+esc(G.name(v))+' · '+esc(G.C[t.coDriver].name)+' · Competition trailer attached</p></div>'+pill(r.arrival?'Arrived':'On route',r.arrival?'good':'')+'</div><div class="r27-mileage"><strong>'+r.milesDone+' / '+r.miles+' mi</strong><span>'+Math.round(r.milesDone/r.miles*100)+'%</span></div><div class="bar"><span style="width:'+r.milesDone/r.miles*100+'%"></span></div><div class="r27-route-stops">'+stops.map((x,i)=>'<div class="'+(i<r.index?'done':i===r.index?'active':'')+'"><i>'+(i<r.index?'✓':i+1)+'</i><small>'+esc(x)+'</small></div>').join('')+'</div></section>'+
+ (r.departMinute!==undefined?section('Street schedule',overnightMarkup(G.roadTiming(state,r.arrival?r:{...r,minutes:r.minutes+Math.ceil((r.miles-r.milesDone)/48*60)+Math.max(0,2-r.photos.length)*8+(r.index<3?10:0)}),!r.arrival)+(r.arrival?'<p class="small">Rest is applied when you set up at the next track.</p>':'<p class="small">Fuel, checkpoint photos and repairs use road time.</p>')):'')+
  section('Road log','<div class="metric-grid">'+metric('Street fuel',r.fuel.toFixed(1)+' / '+r.capacity+' gal')+metric('Elapsed',Math.floor(r.minutes/60)+'h '+r.minutes%60+'m')+metric('Checkpoint photos',r.photos.length+' / 2')+metric('Fuel expenses',money(r.cost))+'</div><p class="small">'+esc(r.arrival?'Both checkpoints recorded. Set up your pits for the next race day.':waiting?'You are at '+stops[r.index]+'. Record your checkpoint photo before driving on.':'Next stop: '+next+' · '+r.segments[r.index]+' mi · '+need.toFixed(1)+' gal estimated.')+'</p>'+
  (r.arrival?prepButton('Set up pits for Day '+(r.day+1),'road-arrive',{},!ready,'block'): (waiting?action('Record checkpoint photo','road-photo',{},'','block'):prepButton('Drive to '+next+(fuelQuote.cost?' · includes fuel stop '+money(fuelQuote.cost):''),'road-drive',{},!ready||r.fuel+.00001<fuelQuote.start||state.cash<fuelQuote.cost,''))+ (r.fuel+.00001<fuelQuote.start?'<p class="orange small">Refuel before continuing.</p>':'')+(fuelQuote.cost?'<p class="small">This longer segment includes an en-route fuel stop costing '+money(fuelQuote.cost)+'.</p>':'')+prepButton('Fill street fuel tank · '+money(Math.ceil((r.capacity-r.fuel)*4.10)),'road-refuel',{},r.capacity-r.fuel<=.05||state.cash<Math.ceil((r.capacity-r.fuel)*4.10),'')))+
  '<p class="small">Simulated route distances and fuel costs. Checkpoint photos are in-game confirmations, not real photographs.</p>'+weekStandings();
@@ -799,12 +825,34 @@ function completedEventPage(){
 function returnQuoteMarkup(q){
  return '<div class="metric-grid">'+metric('Drive & rest time',duration(q.travelHours))+metric('Travel expenses',money(q.total))+metric('Crew payroll',money(q.wages))+metric('Total needed',money(q.required))+'</div><p class="small">Depart '+dayLabel(q.departAt)+' · Home '+dayLabel(q.arriveAt)+'</p>'+(!q.ready?'<p class="notice">Insufficient funds for the return trip and payroll.</p>':'')+'<p class="small">Simulated travel estimate. The career clock resumes on your way home and unused cargo is returned to inventory.</p>';
 }
+function recordLine(item,label){
+ const p=item.best,f=item.fastest;
+ return row(label,p.carName+' · '+p.track+' · Year '+p.year+' · Day '+p.day+' · '+item.count+' valid pass'+(item.count===1?'':'es'),'<div style="text-align:right"><b>'+fmtRace(p.et)+' s</b><div class="small">'+fmtRace(f.mph,2)+' mph best</div></div>');
+}
+function personalRecords(){
+ const q=G.passRecords(state);
+ if(!q.count)return section('Personal records',empty('No official passes','Make a valid event pass to set your first record.'));
+ const stats=G.careerStats(state);
+ return section('Personal records','<p class="small">Live official records, including unsubmitted passes and DNFs. Test & Tune and shop estimates are separate.</p>'+recordLine(q,'Career best')+
+ '<h3 style="margin-top:14px">Career milestones</h3>'+
+ [['First valid event pass',q.count>0],['Six-second or quicker pass',q.best.et<7],['Five-second or quicker pass',q.best.et<6],['First event finish',stats.finishes>0],['First class win',stats.classWins>0],['First overall win',stats.overallWins>0]].map(([label,done])=>row(label,'',pill(done?'Earned':'Not yet',done?'good':''))).join('')+
+ '<details class="r36-history"><summary>Personal bests by car · '+q.cars.length+'</summary>'+q.cars.map(x=>recordLine(x,x.best.carName)).join('')+'</details>'+
+ '<details class="r36-history"><summary>Personal bests by track · '+q.tracks.length+'</summary>'+q.tracks.map(x=>recordLine(x,x.key)).join('')+'</details>'+
+ '<details class="r36-history"><summary>Personal bests by track & class · '+q.classes.length+'</summary>'+q.classes.map(x=>recordLine(x,x.key)).join('')+'</details>');
+}
+function trackRecordPanel(){
+ const q=G.trackRecordBook(state);if(!q.tracks.length)return '';
+ const line=x=>row(x.key,x.best.driverName+' · '+x.best.carName+' · Year '+x.best.year,'<b class="'+(x.best.player?'green':'')+'">'+fmtRace(x.best.et)+' s</b>');
+ return section('Track records','<p class="small">Quickest player passes and submitted rival slips recorded in this career. Simulated records, not real-world track records.</p>'+
+ '<details class="r36-history"><summary>Overall track records · '+q.tracks.length+'</summary>'+q.tracks.map(line).join('')+'</details>'+
+ '<details class="r36-history"><summary>Class track records · '+q.classes.length+'</summary>'+q.classes.map(line).join('')+'</details>');
+}
 function careerResults(){
  const yr=G.date(state.hour).year,stats=G.careerStats(state),season=G.seasonPoints(state,yr),archive=state.eventResults||[];
  return heading('Career Results','Event history & season points')+
  section('Career totals','<div class="metric-grid">'+metric('Events finished',stats.finishes)+metric('DNFs',stats.dnfs)+metric('Class wins',stats.classWins)+metric('Overall wins',stats.overallWins)+metric('Class podiums',stats.podiums)+metric('Best ¼-mile ET',stats.bestET===null?'—':fmtRace(stats.bestET)+' s')+metric('Best ¼-mile MPH',stats.bestMPH===null?'—':fmtRace(stats.bestMPH,2))+metric('Prize money',money(stats.winnings))+metric('Street miles',stats.miles.toLocaleString())+'</div>')+
- section('Year '+yr+' championship points','<div class="r29-hero-metrics">'+metric('Counted points',season.counted)+metric('Events counted',Math.min(8,season.events.length)+' / 8')+metric('Total earned',season.earned)+'</div>'+season.events.map(r=>row(G.eventById(r.eventId).name,r.counted?'Counts toward championship':'Dropped score','<b>'+r.points+'</b>')).join('')+'<p class="small">Best eight scores of twelve scheduled events. Full rival season standings and PRI awards are not yet simulated.</p>')+
- section('Completed events',archive.length?archive.slice().reverse().map(r=>'<article class="r29-history-row">'+row(G.eventById(r.eventId).name+' · Year '+r.year,r.carName+' · '+r.className,pill(r.retired?'DNF':'Class #'+r.classRank,r.retired?'bad':'good'))+'<div class="row"><span class="small">'+fmtRace(r.average)+' s average · '+r.points+' pts</span>'+action('View results','archive-view',{id:r.entryId},'secondary','slim')+'</div>'+(r.returnTrip?'<p class="small">Home '+dayLabel(r.returnTrip.arriveAt)+' · '+money(r.returnTrip.total)+' return travel</p>':'')+'</article>').join(''):empty('No completed events','Finish your first event to build your career record.'));
+ personalRecords()+trackRecordPanel()+section('Year '+yr+' championship points','<div class="r29-hero-metrics">'+metric('Counted points',season.counted)+metric('Events counted',Math.min(8,season.events.length)+' / 8')+metric('Total earned',season.earned)+'</div>'+season.events.map(r=>row(G.eventById(r.eventId).name,r.counted?'Counts toward championship':'Dropped score','<b>'+r.points+'</b>')).join('')+'<p class="small">Best eight scores of twelve scheduled events. Full rival season standings and PRI awards are not yet simulated.</p>')+
+ section('Completed events',archive.length?archive.slice().reverse().map(r=>'<article class="r29-history-row">'+row(G.eventById(r.eventId).name+' · Year '+r.year,r.carName+' · '+r.className,pill(r.retired?'DNF':'Class #'+r.classRank,r.retired?'bad':'good'))+'<div class="row"><span class="small">'+fmtRace(r.average)+' s average · '+r.points+' pts</span>'+action('View results','archive-view',{id:r.entryId},'secondary','slim')+'</div>'+(r.returnTrip?'<p class="small">Home '+dayLabel(r.returnTrip.arriveAt)+' · '+money(r.returnTrip.total)+' return travel</p>':'')+'</article>').join(''):empty('No completed events','Event averages and points are recorded at completion. Individual pass records update immediately.'));
 }
 
 function arrivalPage(){
@@ -970,7 +1018,7 @@ document.addEventListener('click',e=>{
   case 'race-open':{const profile=G.raceProfile(state);if(!mutate(G.startRaceAttempt))break;window.DRWRace.open({profile,onResult:p=>mutate(s=>G.racePass(s,p),x=>x.valid?'Timeslip recorded: '+x.et.toFixed(3)+'s':x.reason+' — '+(x.reason==='Wreck'?'event DNF':'invalid pass')),onCancel:msg=>{mutate(G.cancelRaceAttempt,msg||'Attempt canceled. Session time used.');}});break;}
   case 'session-end':confirmAction('End the race day?','<p>There is not enough session time for another pass and no valid timeslip to submit. Recording a DNF is final for this event.</p>','Record DNF','session-retire-confirm',{});break;
   case 'session-retire-confirm':mutate(G.finishRaceSession,'Session ended without a valid slip. DNF recorded.');break;
-  case 'race-submit':confirmAction('Submit daily timeslip','<p>This locks your Day '+G.currentDay(state)+' ET and '+(G.roadPlan(state)?'opens the next street leg.':'completes the event.')+'</p>','Submit','race-confirm',{n:d.n});break;
+  case 'race-submit':confirmAction('Submit daily timeslip','<p>This locks your Day '+G.currentDay(state)+' ET and '+(G.roadPlan(state)?'opens the next street leg.':'completes the event.')+'</p>'+(G.roadPlan(state)?overnightMarkup(G.roadDepartureQuote(state)):'')+'<p class="small">All valid passes already count for individual records.</p>','Submit','race-confirm',{n:d.n});break;
   case 'race-confirm':mutate(s=>G.submitSlip(s,Number(d.n)),'Daily timeslip submitted.');break;
   case 'racer-week':weekDetail(d.key,d.entry);break;
   case 'support-shop':openSupportShop(d.slot,d.source);break;
@@ -984,7 +1032,7 @@ document.addEventListener('click',e=>{
   case 'return-review':{const q=G.returnQuote(state,Number(document.getElementById('return-miles').value));if(!q.ready)throw Error('Insufficient funds for the return trip.');confirmAction('Return to '+q.destination,returnQuoteMarkup(q),'Depart & return home','return-confirm',{miles:q.miles});break;}
   case 'return-confirm':if(mutate(s=>{const r=G.returnHome(s,Number(d.miles));view='garage';travelEntryId=null;prepEntryId=null;return r;},'You are back home. Your garage is unlocked.'))go('garage');break;
   case 'archive-view':{const r=G.eventResult(state,d.id);if(!r)throw Error('Event result not found.');showModal(G.eventById(r.eventId).name+' · Year '+r.year,eventSummary(r,true),action('Close','close-modal',{},'secondary'));break;}
-  case 'road-start':{const p=G.roadPlan(state);confirmAction('Leave for the next track','<p>'+esc(p.from)+' → '+esc(p.to)+' · '+p.miles+' simulated miles.</p><p>Change to street tires and fuel, attach the competition trailer and pass both photo checkpoints. Your race slip is locked.</p>','Start street leg','road-begin',{});break;}
+  case 'road-start':{const p=G.roadPlan(state);confirmAction('Leave for the next track','<p>'+esc(p.from)+' → '+esc(p.to)+' · '+p.miles+' simulated miles.</p>'+overnightMarkup(G.roadDepartureQuote(state))+'<p>Change to street tires and fuel, attach the competition trailer and pass both photo checkpoints. Your race slip is locked.</p>','Start street leg','road-begin',{});break;}
   case 'road-begin':if(mutate(s=>G.beginRoad(s),'Street leg started.'))window.scrollTo(0,0);break;
   case 'road-photo':mutate(s=>G.roadCheckpoint(s),'Checkpoint photo recorded.');break;
   case 'road-refuel':mutate(s=>G.refuelRoad(s),'Street fuel tank filled.');break;
