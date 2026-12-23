@@ -640,7 +640,7 @@ function eventSchedule(eventId,year){
 }
 function eventEntrants(s,eventId=s.trip?.eventId,year=s.trip?.year,className=s.trip?.className,cid=s.trip?.car,modern=s.trip?.eventRules===31){
  if(s.trip?.fieldVersion===42)return championshipEntrants(s,eventId,year);
- const revised=s.trip?.paceVersion===411||s.trip?.paceVersion===412||(!s.trip&&['0.41.1','0.41.2','0.42','0.43','0.43.1'].includes(s.version));
+ const revised=s.trip?.paceVersion===411||s.trip?.paceVersion===412||(!s.trip&&['0.41.1','0.41.2','0.42','0.43','0.43.1','0.44'].includes(s.version));
  const all=D.racers.filter(d=>d.name.toLowerCase()!==s.driver.name.toLowerCase()).map((d,i)=>({id:d.id,name:d.name,carName:rivalCar(d),className:IRON_RACERS.includes(d.id)?'Ultimate Iron':'Unlimited',base:revised?rivalRatings(d.id,year).typical:(s.trip?.paceVersion===41||!s.trip&&s.version==='0.41')?(AI_PACE[d.id]??7):(AI_BASE[d.id]??(6.6+i%7*.32))}));
  let entrants=all;
  if(modern){
@@ -1022,7 +1022,7 @@ function practiceHomeTrack(s){
 }
 function practiceDefaults(s){
  const q=s.practice??={nextPass:1,passes:[]};
- q.homeTrack??=practiceHomeTrack(s);q.outing??=null;q.lastDay??=null;q.outings??=[];return q;
+ q.homeTrack??=practiceHomeTrack(s);q.outing??=null;q.lastDay??=null;q.outings??=[];q.destination??={id:'home',miles:null};return q;
 }
 function practiceTrackConfig(s,track,miles){
  homeOnly(s);track=String(track||'').trim();
@@ -1030,7 +1030,43 @@ function practiceTrackConfig(s,track,miles){
  need(Number.isInteger(miles)&&miles>=1&&miles<=500,'Enter a simulated one-way towing distance of 1–500 miles.');
  s.practice.homeTrack={name:track,miles};return s.practice.homeTrack;
 }
+// The test schedule is a simplified game calendar, not actual venue hours.
+const PRACTICE_SEASONS={
+ north:{label:'April–October',months:[4,5,6,7,8,9,10],temps:[29,33,44,57,68,78,83,81,72,59,45,33]},
+ central:{label:'March–November',months:[3,4,5,6,7,8,9,10,11],temps:[43,48,59,68,77,85,90,88,80,70,58,46]},
+ warm:{label:'Year-round',months:[1,2,3,4,5,6,7,8,9,10,11,12],temps:[69,72,76,81,86,90,92,91,88,82,76,70]}
+};
+const isElkhart=s=>/^elkhart\b/i.test(s.driver.home||'');
+function practiceSeasonOpen(season,hour){return !!PRACTICE_SEASONS[season]?.months.includes(date(hour).month);}
+function practiceTemperature(season,hour){return PRACTICE_SEASONS[season]?.temps[date(hour).month-1]??75;}
+function practiceHomeSpec(s){
+ const h=s.practice.homeTrack,known=D.practiceTracks.find(t=>t.name.toLowerCase()===h.name.toLowerCase());
+ const warm=/,\s*(FL|GA|TX|AZ|AL|LA|MS|SC|HI)(?:\s|$)/i.test(s.driver.home||'');
+ const season=known?.season||(warm?'warm':'north');
+ return {id:'home',name:h.name,location:known?.location||'Home track',miles:h.miles,season,scenery:known?.scenery||'woods'};
+}
+function practiceTrackOptions(s){
+ const d=s.practice.destination||{id:'home',miles:null};
+ return [practiceHomeSpec(s),...D.practiceTracks.map(t=>({...t,miles:d.id===t.id&&d.miles!==null?d.miles:isElkhart(s)?t.miles:null}))].map(t=>({...t,open:practiceSeasonOpen(t.season,s.hour),seasonLabel:PRACTICE_SEASONS[t.season].label,temperature:practiceTemperature(t.season,s.hour)}));
+}
+function practiceDestination(s){
+ return practiceTrackOptions(s).find(t=>t.id===(s.practice.destination?.id||'home'))||practiceHomeSpec(s);
+}
+function setPracticeDestination(s,trackId,miles=undefined){
+ homeOnly(s);const t=D.practiceTracks.find(t=>t.id===trackId);
+ need(trackId==='home'||t,'Choose a valid test track.');
+ if(trackId==='home'){s.practice.destination={id:'home',miles:null};return practiceDestination(s);}
+ if(miles===undefined)miles=s.practice.destination?.id===trackId?s.practice.destination.miles:isElkhart(s)?t.miles:null;
+ need(miles===null||Number.isInteger(miles)&&miles>=1&&miles<=5000,'Enter a one-way towing distance of 1–5,000 miles.');
+ s.practice.destination={id:trackId,miles};return practiceDestination(s);
+}
+// Legacy outings used a continuous tow; new trips include rest for long hauls.
 function practiceTravelHours(miles){return Math.max(1,Math.ceil(miles/55))+1;}
+function practiceTravelPlan(s,miles){
+ const driveHours=Math.max(1,Math.ceil(miles/55)),nights=Math.max(0,Math.ceil(driveHours/10)-1),overnightCost=Math.round(100*(1-rig(s).lodging/100));
+ const travelHours=practiceTravelHours(miles)+nights*12,fuel=Math.round(miles/10*3.6),lodging=nights*overnightCost;
+ return {driveHours,nights,travelHours,fuel,lodging,overnightCost,oneWayCost:fuel+lodging};
+}
 function practiceCompetition(s){
  const registered=registeredEventStart(s),yr=date(s.hour).year;
  let target=registered?{e:registered.event,year:registered.r.year,hour:eventHour(registered.event,registered.r.year),registered:true}:null;
@@ -1067,15 +1103,24 @@ function practiceStatus(s,cid){
 }
 function practiceDepartureQuote(s,cid){
  need(!s.trip&&!s.practice?.outing,'Return home before starting another test outing.');
- const q=practiceStatus(s,cid),cfg=s.practice.homeTrack,travelHours=practiceTravelHours(cfg.miles),arriveAt=s.hour+travelHours,openAt=practiceOpenAt(s,arriveAt);
- const homeAt=openAt+PRACTICE_DAY.attemptHours+travelHours;
- const reasons=[...q.issues];const deadline=practiceDeadlineReason(s,homeAt);if(deadline)reasons.push(deadline);
- return {track:cfg.name,miles:cfg.miles,car:cid,carName:name(q.vehicle),departAt:s.hour,arriveAt,openAt,travelHours,homeAt,competition:practiceCompetition(s),reasons,ready:q.ready&&!reasons.length};
+ const q=practiceStatus(s,cid),cfg=practiceDestination(s),miles=cfg.miles,reasons=[...q.issues];
+ const validMiles=Number.isInteger(miles)&&miles>=1&&miles<=5000;
+ const plan=validMiles?practiceTravelPlan(s,miles):null;
+ const travelHours=plan?.travelHours??null,arriveAt=plan?s.hour+travelHours:null,openAt=plan?practiceOpenAt(s,arriveAt):null,homeAt=plan?openAt+PRACTICE_DAY.attemptHours+travelHours:null;
+ if(!plan)reasons.push('Enter the one-way towing distance from your home garage.');
+ const arrivalOpen=openAt!==null&&practiceSeasonOpen(cfg.season,openAt);
+ if(plan&&!arrivalOpen)reasons.push(cfg.name+' is closed for the season on '+date(openAt).label+'. Test season: '+cfg.seasonLabel+'. Choose another track.');
+ const waitNights=plan?Math.max(0,Math.floor(openAt/DAY)-Math.floor(arriveAt/DAY)):0;
+ const travelCost=plan?2*plan.oneWayCost+waitNights*plan.overnightCost:null;
+ if(plan){const deadline=practiceDeadlineReason(s,homeAt);if(deadline)reasons.push(deadline);if(s.cash<travelCost)reasons.push('Insufficient funds for the round-trip towing and lodging costs.');}
+ return {track:cfg.name,trackId:cfg.id,location:cfg.location,season:cfg.season,seasonLabel:cfg.seasonLabel,arrivalOpen,scenery:cfg.scenery,miles,car:cid,carName:name(q.vehicle),departAt:s.hour,arriveAt,openAt,travelHours,homeAt,travelCost,overnightCost:plan?.overnightCost??null,transitNights:plan?.nights??null,temperature:openAt!==null?practiceTemperature(cfg.season,openAt):cfg.temperature,competition:practiceCompetition(s),reasons,ready:q.ready&&!reasons.length};
 }
 function practiceDepart(s,cid){
+ homeOnly(s);
  const q=practiceDepartureQuote(s,cid);need(q.ready,q.reasons[0]||'Car is not ready to test.');
+ if(q.travelCost)post(s,-q.travelCost,'Test & Tune round-trip transport · '+q.track,'Travel');
  advanceClock(s,q.openAt-s.hour);
- s.practice.outing={id:id(s,'outing'),car:cid,carName:q.carName,track:q.track,miles:q.miles,travelHours:q.travelHours,departedAt:q.departAt,arrivedAt:q.arriveAt,firstOpenAt:q.openAt,days:1,attempts:0,slips:0,pending:null};
+ s.practice.outing={id:id(s,'outing'),car:cid,carName:q.carName,track:q.track,miles:q.miles,travelHours:q.travelHours,departedAt:q.departAt,arrivedAt:q.arriveAt,firstOpenAt:q.openAt,days:1,attempts:0,slips:0,pending:null,trackId:q.trackId,season:q.season,scenery:q.scenery,travelCost:q.travelCost,overnightCost:q.overnightCost,stayCost:0};
  s.selected=cid;s.notices.unshift('Arrived at '+q.track+' for Test & Tune.');return s.practice.outing;
 }
 function practiceReturnQuote(s){
@@ -1097,19 +1142,20 @@ function practiceReturn(s){
 function practiceStayQuote(s){
  const o=s.practice?.outing;need(o&&!s.trip,'You are not at the test track.');
  const openAt=(Math.floor(s.hour/DAY)+1)*DAY+PRACTICE_DAY.open,homeAt=openAt+PRACTICE_DAY.attemptHours+o.travelHours;
- const reason=o.pending?'Finish or cancel your current attempt first.':practiceDeadlineReason(s,homeAt);
- return {openAt,homeAt,hours:openAt-s.hour,reason,ready:!reason,competition:practiceCompetition(s)};
+ const cost=o.overnightCost??0,reason=o.pending?'Finish or cancel your current attempt first.':o.season&&!practiceSeasonOpen(o.season,openAt)?o.track+' closes for the season tomorrow. Return home.':s.cash<cost?'Insufficient funds for overnight lodging.':practiceDeadlineReason(s,homeAt);
+ return {openAt,homeAt,hours:openAt-s.hour,cost,reason,ready:!reason,competition:practiceCompetition(s)};
 }
 function practiceStay(s){
  const q=practiceStayQuote(s);need(q.ready,q.reason);
- advanceClock(s,q.hours);s.practice.outing.days++;return s.practice.outing;
+ const o=s.practice.outing;if(q.cost)post(s,-q.cost,'Test & Tune overnight lodging · '+o.track,'Travel');
+ advanceClock(s,q.hours);o.days++;if(o.season)o.stayCost+=q.cost;return o;
 }
 function practicePassQuote(s){
- const o=s.practice?.outing;need(o&&!s.trip,'Travel to your home test track first.');
+ const o=s.practice?.outing;need(o&&!s.trip,'Travel to your selected test track first.');
  const used=practiceUsed(s),e=practiceCompetition(s),deadlineSlots=e?.registered?Math.floor((e.leaveBy-s.hour-o.travelHours)/PRACTICE_DAY.attemptHours):PRACTICE_DAY.maxAttempts;
  const remaining=Math.min(PRACTICE_DAY.maxAttempts-used,Math.max(0,PRACTICE_DAY.close-date(s.hour).hour),deadlineSlots),homeAt=s.hour+PRACTICE_DAY.attemptHours+o.travelHours;
  const issue=practiceStatus(s,o.car).issues[0],h=date(s.hour).hour;
- const reason=o.pending?'A test attempt is already in progress.':used>=PRACTICE_DAY.maxAttempts?'Daily limit reached. Stay for tomorrow or return home.':h<PRACTICE_DAY.open||h+PRACTICE_DAY.attemptHours>PRACTICE_DAY.close?'The test session is closed. Stay for tomorrow or return home.':issue||practiceDeadlineReason(s,homeAt);
+ const reason=o.pending?'A test attempt is already in progress.':o.season&&!practiceSeasonOpen(o.season,s.hour)?'The track is closed for the season. Return home.':used>=PRACTICE_DAY.maxAttempts?'Daily limit reached. Stay for tomorrow or return home.':h<PRACTICE_DAY.open||h+PRACTICE_DAY.attemptHours>PRACTICE_DAY.close?'The test session is closed. Stay for tomorrow or return home.':issue||practiceDeadlineReason(s,homeAt);
  return {used,remaining:Math.max(0,remaining),homeAt,hour:s.hour,reason,ready:!reason};
 }
 function practiceTune(s,cid,t){
@@ -1141,9 +1187,10 @@ function practiceRival(s,cid,p,potential){
 }
 function practiceProfile(s,cid,surface='typical'){
  const q=practiceStatus(s,cid);need(q.ready,q.issues[0]||'Car is not ready to race.');
- const p=PRACTICE_SURFACES.find(x=>x.id===surface);need(p,'Invalid practice track conditions.');
+ const preset=PRACTICE_SURFACES.find(x=>x.id===surface);need(preset,'Invalid practice track conditions.');
+ const o=s.practice?.outing,p=o?.season?{...preset,temperature:practiceTemperature(o.season,s.hour)+(surface==='poor'?8:surface==='good'?-3:0)}:preset;
  const crew=s.crew.some(c=>c.id===s.coDriver&&c.active)?C[s.coDriver]:null;
- return buildRaceProfile(s,q.vehicle,q.metrics,crew,'home-practice:'+cid+':'+(s.practice?.nextPass||1),{practice:true,event:'Test & Tune',theme:'regional',scenery:'woods',weather:'Clear',temperature:p.temperature,prep:p.prep,opponent:practiceRival(s,cid,p,q.metrics.et),damageEnabled:true,incident:null,track:s.practice?.outing?.track||s.practice?.homeTrack?.name||'Home Test Track'});
+ return buildRaceProfile(s,q.vehicle,q.metrics,crew,'home-practice:'+cid+':'+(s.practice?.nextPass||1),{practice:true,event:'Test & Tune',theme:'regional',scenery:o?.scenery||'woods',weather:'Clear',temperature:p.temperature,prep:p.prep,opponent:practiceRival(s,cid,p,q.metrics.et),damageEnabled:true,incident:null,track:s.practice?.outing?.track||s.practice?.homeTrack?.name||'Home Test Track'});
 }
 function startPracticeAttempt(s,cid,surface='typical'){
  const o=s.practice?.outing,q=practicePassQuote(s);need(q.ready,q.reason);
@@ -1528,7 +1575,7 @@ function championshipProfile(s,id,all=null){
  return {entries:results.length,finishes:averages.length,dnfs:results.length-averages.length,overallWins:results.filter(x=>x.overall===1).length,classWins:results.filter(x=>x.classRank===1).length,bestET:id==='__player__'?careerStats(s).bestET:valid.length?Math.min(...valid):null,bestAverage:averages.length?Math.min(...averages):null,titles:championshipHistory(s,events).filter(y=>y.awarded).flatMap(y=>y.champions.filter(x=>x.id===id).map(x=>({...x,year:y.year})))};
 }
 function validateWorld(s){
- if(s.worldResults===undefined){need(!['0.42','0.43','0.43.1'].includes(s.version),'Missing championship archive.');return;}
+ if(s.worldResults===undefined){need(!['0.42','0.43','0.43.1','0.44'].includes(s.version),'Missing championship archive.');return;}
  need(Array.isArray(s.worldResults),'Invalid championship archive.');
  const seen=new Set((s.eventResults||[]).map(eventKey));if(s.trip)seen.add(eventKey(s.trip));
  for(const e of s.worldResults){
@@ -1675,7 +1722,7 @@ function startNextSeason(s){
  return date(s.hour).year;
 }
 function validateOffseason(s){
- if(s.offseason===undefined){need(!['0.43','0.43.1'].includes(s.version),'Missing offseason history.');return;}
+ if(s.offseason===undefined){need(!['0.43','0.43.1','0.44'].includes(s.version),'Missing offseason history.');return;}
  const q=s.offseason;need(q&&Array.isArray(q.visits)&&Array.isArray(q.plans),'Invalid offseason history.');
  const years=new Set(),current=date(s.hour).year;
  let active=0;
@@ -1818,6 +1865,10 @@ function upgradeSave(s){
   s.version='0.43.1';
   s.notices.unshift('v0.43.1: The white 1970 Cutlass 442 Pro Mod is now in the car market. Existing cars and progress preserved.');
  }
+ if(s.version==='0.43.1'){
+  practiceDefaults(s);s.version='0.44';
+  s.notices.unshift('v0.44: Select a seasonal test track and review towing time and costs before departure. Current outings and past slips remain intact.');
+ }
  if(s.practice?.outing?.pending){s.practice.outing.pending=null;s.notices.unshift('Interrupted test attempt counted against the day.');}
  return validate(s);
 }
@@ -1861,12 +1912,14 @@ function validate(s){
     need(validNewSlip(p)&&p.reason!=='Mechanical breakdown'&&p.number===q.nextPass-1-i&&p.number>=1&&typeof p.car==='string'&&typeof p.carName==='string'&&Number.isInteger(p.hour)&&p.hour>=0&&p.hour<=s.hour&&surface&&p.prep===surface.prep&&typeof p.tireType==='string'&&EVENT_TUNES.includes(p.tune)&&Number.isFinite(p.potential),'Invalid practice timeslip.');
     if(p.opponent!==undefined){const r=p.opponent;need(r&&typeof r.id==='string'&&typeof r.name==='string'&&typeof r.carName==='string'&&Number.isFinite(r.et)&&r.et>=4&&r.et<=45&&Number.isFinite(r.rt)&&r.rt>=0&&r.rt<=5&&Number.isFinite(r.mph)&&r.mph>=0&&r.mph<=350,'Invalid test opponent result.');}}
  }
- if(['0.38','0.38.1','0.39','0.39.1','0.39.2','0.39.3','0.39.4','0.39.4.1','0.39.5','0.39.5.1','0.40','0.41'].includes(s.version)){
+ if(['0.38','0.38.1','0.39','0.39.1','0.39.2','0.39.3','0.39.4','0.39.4.1','0.39.5','0.39.5.1','0.40','0.41','0.44'].includes(s.version)){
    const q=s.practice,cfg=q.homeTrack,validCfg=c=>c&&typeof c.name==='string'&&c.name.trim()===c.name&&c.name.length>=1&&c.name.length<=80&&Number.isInteger(c.miles)&&c.miles>=1&&c.miles<=500;
    need(validCfg(cfg)&&Array.isArray(q.outings)&&q.outings.length<=30,'Invalid home test track configuration.');
    const integer=n=>Number.isSafeInteger(n)&&n>=0;
    need(q.lastDay===null||(q.lastDay&&integer(q.lastDay.day)&&q.lastDay.day<=Math.floor(s.hour/DAY)&&integer(q.lastDay.attempts)&&q.lastDay.attempts<=PRACTICE_DAY.maxAttempts),'Invalid daily test count.');
-   const validOuting=o=>o&&typeof o.id==='string'&&typeof o.car==='string'&&typeof o.carName==='string'&&validCfg({name:o.track,miles:o.miles})&&o.travelHours===practiceTravelHours(o.miles)&&integer(o.departedAt)&&o.arrivedAt===o.departedAt+o.travelHours&&integer(o.firstOpenAt)&&o.firstOpenAt>=o.arrivedAt&&o.firstOpenAt<=s.hour&&integer(o.days)&&o.days>=1&&integer(o.attempts)&&o.attempts<=o.days*PRACTICE_DAY.maxAttempts&&integer(o.slips)&&o.slips<=o.attempts;
+   if(s.version==='0.44'){const d=q.destination;need(d&&(d.id==='home'||D.practiceTracks.some(t=>t.id===d.id))&&(d.miles===null||d.id!=='home'&&Number.isInteger(d.miles)&&d.miles>=1&&d.miles<=5000),'Invalid selected test track.');}
+   const validTravel=o=>o.season===undefined?validCfg({name:o.track,miles:o.miles})&&o.travelHours===practiceTravelHours(o.miles):typeof o.track==='string'&&o.track.trim()===o.track&&o.track.length>=1&&o.track.length<=80&&(o.trackId==='home'||D.practiceTracks.some(t=>t.id===o.trackId))&&PRACTICE_SEASONS[o.season]&&['woods','palms','plains','desert'].includes(o.scenery)&&Number.isInteger(o.miles)&&o.miles>=1&&o.miles<=5000&&o.travelHours===practiceTravelHours(o.miles)+Math.max(0,Math.ceil(Math.ceil(o.miles/55)/10)-1)*12&&integer(o.travelCost)&&integer(o.overnightCost)&&integer(o.stayCost);
+   const validOuting=o=>o&&typeof o.id==='string'&&typeof o.car==='string'&&typeof o.carName==='string'&&validTravel(o)&&integer(o.departedAt)&&o.arrivedAt===o.departedAt+o.travelHours&&integer(o.firstOpenAt)&&o.firstOpenAt>=o.arrivedAt&&o.firstOpenAt<=s.hour&&integer(o.days)&&o.days>=1&&integer(o.attempts)&&o.attempts<=o.days*PRACTICE_DAY.maxAttempts&&integer(o.slips)&&o.slips<=o.attempts;
    need(q.outings.every(o=>validOuting(o)&&integer(o.returnedAt)&&o.returnedAt>=o.firstOpenAt+o.travelHours&&o.returnedAt<=s.hour),'Invalid test outing history.');
    if(q.outing!==null){
     const o=q.outing;need(!s.trip&&validOuting(o)&&s.cars.some(c=>c.id===o.car)&&!activeJobs(s).some(j=>j.car===o.car)&&Math.floor(s.hour/DAY)===Math.floor(o.firstOpenAt/DAY)+o.days-1,'Invalid active test outing.');
@@ -1971,6 +2024,6 @@ function validate(s){
  need(new Set(ids).size===ids.length,'Duplicate identity in save.');need(s.cars.length<=caps(s).cars&&inventoryUsed(s)<=caps(s).storage&&activeJobs(s).length<=caps(s).bays,'Capacity exceeded.');need(s.ledger.length===0||s.ledger[0].balance===s.cash,'Ledger balance mismatch.');
  return s;
 }
-root.DRW={PRI_GOALS,priStatus,priVisit,activePRI,attendPRI,leavePRI,visitPRIHall,priAwards,revealPRIAward,priSponsorOffer,priSponsorReservations,reservePRISponsor,cancelPRISponsor,priProductPreviews,partAvailable,seasonPlan,saveSeasonPlan,startNextSeason,championshipEvents,championshipStandings,championshipHistory,championshipProfile,officialPasses,passRecords,trackRecordBook,careerBenchmark,isWeeklyEvent,rivalRatings,roadTiming,roadDepartureQuote,dayFatigue,reputation,reputationGain,sponsorOffers,sponsorOffer,signSponsor,sponsorContracts,sponsorSummary,sponsorEventQuote,partPurchaseQuote,D,P,M,C,E,T,S,ROOKIE_SKILLS,DRIVER_AVATARS,rookieProfile,money,date,eventHour,nextEvent,eventById,eventIdentity,eventSchedule,eventEntrants,activeEntrants,registration,registrationIssues,registerEvent,withdrawEvent,registeredEventStart,entryById,trailerValue,buyTrailer,sellTrailer,assignTrailer,unloadTrailer,customizeTrailer,serviceTrailer,cargoSize,isPacked,trailerLoad,spareReason,packPart,unpackPart,buyPackedPart,supplyOwned,supplyPacked,packSupply,unpackSupply,prepStatus,confirmPreparation,rig,upgradeRig,defaultTravelMiles,travelQuote,travelToEvent,setupPits,techStatus,inspectTech,racePass,submitSlip,raceClock,raceQuote,startRaceAttempt,cancelRaceAttempt,finishRaceSession,trackTuneOptions,trackTune,raceProfile,PRACTICE_SURFACES,PRACTICE_DAY,practiceTrackConfig,practiceCompetition,practiceDepartureQuote,practiceDepart,practiceReturnQuote,practiceReturn,practiceStayQuote,practiceStay,practicePassQuote,practiceTune,practiceStatus,practiceOpponents,setPracticeOpponent,practiceProfile,startPracticeAttempt,cancelPracticeAttempt,practicePass,raceField,currentDay,currentTrack,routeTracks,roadPlan,beginRoad,roadFuelNeeded,roadFuelQuote,refuelRoad,roadCheckpoint,driveRoad,arriveRoad,serviceOptions,servicePart,supportAvailable,supportSlots,supportStock,supportQuote,useSupport,activeService,activeRetirement,retireEvent,plannedFailure,eventFinished,eventResult,eventResultFor,previewEvent,completeEvent,packReturn,returnQuote,returnHome,careerStats,seasonPoints,name,copy,create,facility,hasEquip,caps,activeJobs,inventoryUsed,car,selected,buyCar,sellCar,valueCar,buyPart,sellPart,fit,installable,workTime,schedule,tune,metrics,upgradeGarage,buyEquipment,hire,fire,setCo,advance,testRun,cheat,validate,upgradeSave,setPhoto,validPhoto,DEFAULT_LOOK,GRAPHICS,HOOD_DECALS,appearance,paintQuote,applyAppearance};
+root.DRW={PRI_GOALS,priStatus,priVisit,activePRI,attendPRI,leavePRI,visitPRIHall,priAwards,revealPRIAward,priSponsorOffer,priSponsorReservations,reservePRISponsor,cancelPRISponsor,priProductPreviews,partAvailable,seasonPlan,saveSeasonPlan,startNextSeason,championshipEvents,championshipStandings,championshipHistory,championshipProfile,officialPasses,passRecords,trackRecordBook,careerBenchmark,isWeeklyEvent,rivalRatings,roadTiming,roadDepartureQuote,dayFatigue,reputation,reputationGain,sponsorOffers,sponsorOffer,signSponsor,sponsorContracts,sponsorSummary,sponsorEventQuote,partPurchaseQuote,D,P,M,C,E,T,S,ROOKIE_SKILLS,DRIVER_AVATARS,rookieProfile,money,date,eventHour,nextEvent,eventById,eventIdentity,eventSchedule,eventEntrants,activeEntrants,registration,registrationIssues,registerEvent,withdrawEvent,registeredEventStart,entryById,trailerValue,buyTrailer,sellTrailer,assignTrailer,unloadTrailer,customizeTrailer,serviceTrailer,cargoSize,isPacked,trailerLoad,spareReason,packPart,unpackPart,buyPackedPart,supplyOwned,supplyPacked,packSupply,unpackSupply,prepStatus,confirmPreparation,rig,upgradeRig,defaultTravelMiles,travelQuote,travelToEvent,setupPits,techStatus,inspectTech,racePass,submitSlip,raceClock,raceQuote,startRaceAttempt,cancelRaceAttempt,finishRaceSession,trackTuneOptions,trackTune,raceProfile,PRACTICE_SURFACES,PRACTICE_DAY,practiceTrackConfig,practiceTrackOptions,practiceDestination,setPracticeDestination,practiceCompetition,practiceDepartureQuote,practiceDepart,practiceReturnQuote,practiceReturn,practiceStayQuote,practiceStay,practicePassQuote,practiceTune,practiceStatus,practiceOpponents,setPracticeOpponent,practiceProfile,startPracticeAttempt,cancelPracticeAttempt,practicePass,raceField,currentDay,currentTrack,routeTracks,roadPlan,beginRoad,roadFuelNeeded,roadFuelQuote,refuelRoad,roadCheckpoint,driveRoad,arriveRoad,serviceOptions,servicePart,supportAvailable,supportSlots,supportStock,supportQuote,useSupport,activeService,activeRetirement,retireEvent,plannedFailure,eventFinished,eventResult,eventResultFor,previewEvent,completeEvent,packReturn,returnQuote,returnHome,careerStats,seasonPoints,name,copy,create,facility,hasEquip,caps,activeJobs,inventoryUsed,car,selected,buyCar,sellCar,valueCar,buyPart,sellPart,fit,installable,workTime,schedule,tune,metrics,upgradeGarage,buyEquipment,hire,fire,setCo,advance,testRun,cheat,validate,upgradeSave,setPhoto,validPhoto,DEFAULT_LOOK,GRAPHICS,HOOD_DECALS,appearance,paintQuote,applyAppearance};
 if(typeof module!=='undefined')module.exports=root.DRW;
 })(typeof globalThis!=='undefined'?globalThis:window);

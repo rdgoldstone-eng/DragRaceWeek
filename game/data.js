@@ -317,6 +317,22 @@ const eventArrivals=[
  ['SRCA Dragstrip','Great Bend, KS',850]
 ];
 events.filter(e=>e.race).forEach((e,i)=>{const [track,location,elkhartMiles]=eventArrivals[i];Object.assign(e,{track,location,elkhartMiles})});
+// Fictional Test & Tune calendar and approximate Elkhart towing distances.
+const practiceTracks=[
+ {id:'us131',name:'US 131 Motorsports Park',location:'Martin, MI',miles:75,season:'north',scenery:'woods'},
+ {id:'midmichigan',name:'Mid-Michigan Motorplex',location:'Stanton, MI',miles:150,season:'north',scenery:'woods'},
+ {id:'indy',name:'Indianapolis Raceway Park',location:'Clermont, IN',miles:165,season:'north',scenery:'woods'},
+ {id:'byron',name:'Byron Dragway',location:'Byron, IL',miles:205,season:'north',scenery:'plains'},
+ {id:'nationaltrail',name:'National Trail Raceway',location:'Hebron, OH',miles:250,season:'north',scenery:'woods'},
+ {id:'shadyside',name:'Shadyside Dragway',location:'Shelby, NC',miles:665,season:'central',scenery:'woods'},
+ {id:'tulsa',name:'Tulsa Raceway Park',location:'Tulsa, OK',miles:780,season:'central',scenery:'plains'},
+ {id:'southgeorgia',name:'South Georgia Motorsports Park',location:'Cecil, GA',miles:930,season:'warm',scenery:'woods'},
+ {id:'gainesville',name:'Gainesville Raceway',location:'Gainesville, FL',miles:1030,season:'warm',scenery:'palms'},
+ {id:'orlando',name:'Orlando Speed World',location:'Orlando, FL',miles:1140,season:'warm',scenery:'palms'},
+ {id:'bradenton',name:'Bradenton Motorsports Park',location:'Bradenton, FL',miles:1190,season:'warm',scenery:'palms'},
+ {id:'texas',name:'Texas Motorplex',location:'Ennis, TX',miles:1080,season:'warm',scenery:'plains'},
+ {id:'tucson',name:'Tucson Dragway',location:'Tucson, AZ',miles:1840,season:'warm',scenery:'desert'}
+];
 const cargoSizes={engine:[16,480],adder:[4,70],trans:[9,160],tires:[6,85],streetTires:[6,85],suspension:[4,75],fuel:[3,35],ecu:[1,8],dash:[1,8],rear:[8,145],cooling:[3,30],brakes:[3,35],oil:[2,16],headers:[3,35]};
 // Fictional contract terms for simulation; brand references are not endorsements.
 const sponsors=[
@@ -332,6 +348,6 @@ const sponsors=[
  {id:'steve-morris',name:'Steve Morris Engines',category:'Engine builder',rep:65,signing:4500,appearance:0,finish:750,win:1500,min:4,discount:10,brand:'Steve Morris Engines / Brian Robbins',requiredSlot:'engine'},
  {id:'title-partner',name:'National Performance Partners',category:'Title sponsor',rep:75,signing:6500,appearance:300,finish:1000,win:1500,min:5,discount:0}
 ];
-root.DRWData={VERSION:'0.43.1',sponsors,racers,opponentLooks,SCHEMA:1,slots,parts,models,facilities,equipment,crew,events,rigs,trailers,supplies,trailerComponents,cargoSizes,stock,streetBuild,elite,classes:['Unlimited','Ultimate Iron','Small Tire','Naturally Aspirated','Stick Shift','Street']};
+root.DRWData={VERSION:'0.44',practiceTracks,sponsors,racers,opponentLooks,SCHEMA:1,slots,parts,models,facilities,equipment,crew,events,rigs,trailers,supplies,trailerComponents,cargoSizes,stock,streetBuild,elite,classes:['Unlimited','Ultimate Iron','Small Tire','Naturally Aspirated','Stick Shift','Street']};
 if(typeof module!=='undefined')module.exports=root.DRWData;
 })(typeof globalThis!=='undefined'?globalThis:window);
