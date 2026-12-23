@@ -1,3 +1,21 @@
+# DragRaceWeek — v0.41
+**Live records, realistic rival pace & one-and-done**
+
+## Install
+Export your career from Save & Settings first. Install over v0.40. Replace index.html, README.md, game/data.js, game/model.js and game/app.js. Keep all other files, including game/race.js and existing assets. No new assets are required. Verify v0.41 after GitHub Pages deploys.
+
+## Changes
+- All 32 named racers now have individually estimated simulation pace targets, informed by the supplied 2025 and 2026 event standings where available. Other racers' targets are estimated. Daily variation, track prep, difficulty, mechanical trouble and retirements remain. Fast competitors no longer receive arbitrary roster-order pace penalties. Slower real-world combinations retain slower targets. Already-submitted fields and completed event results remain unchanged.
+- Valid official 1/4-mile timeslips immediately update personal best ET and MPH, pass counts, per-car / track / track-and-class records and milestones in Career Results. This includes unsubmitted valid passes and passes from events later retired. Red lights, incomplete passes, practice slips and shop estimates do not count as official records. Simulated overall and class track records also include the frozen rival daily submissions. Event averages, payouts, reputation and championship points still finalize at event completion.
+- The race-day session clock now determines street departure time. A daily slip may be submitted after the first good pass; a 30-minute pack-up is included. The at-track departure preview and street-leg page show departure, estimated or actual arrival, rest opportunity, up to eight hours of restorative rest, and next-morning fatigue. Checkpoints, fuel and repairs affect the actual arrival time.
+- Staying later, arriving in the evening and insufficient sleep raise fatigue. Next day's preparation takes modestly longer and steering control is slightly reduced. Arriving too late for morning setup can cut into the next session. No automatic DNF or arbitrary ET penalty from fatigue. Previous legs without timing receipts are left unchanged. Event-local timing is separate from the home calendar; final return dates and event payout logic are unchanged.
+- Career results can be viewed directly from the track's timeslips. Existing saves, sponsors and vehicles are retained.
+
+## Verification
+Passed automated model and simulated UI tests covering valid/invalid records, unsubmitted slips, DNF and archive deduplication, actual early/late street legs, late arrivals, persisted fatigue, career milestones, track records, and existing sponsorship economy. Sampled 12 simulated seasons to check named rival pace. Actual iPhone playtesting remains. Pace targets and fatigue effects are gameplay estimates, not exact real-life measurements.
+
+---
+
 # DragRaceWeek — v0.40
 **Sponsors & Reputation**
 
