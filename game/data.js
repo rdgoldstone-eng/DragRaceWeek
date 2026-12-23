@@ -323,6 +323,6 @@ const sponsors=[
  {id:'steve-morris',name:'Steve Morris Engines',category:'Engine builder',rep:65,signing:4500,appearance:0,finish:750,win:1500,min:4,discount:10,brand:'Steve Morris Engines / Brian Robbins',requiredSlot:'engine'},
  {id:'title-partner',name:'National Performance Partners',category:'Title sponsor',rep:75,signing:6500,appearance:300,finish:1000,win:1500,min:5,discount:0}
 ];
-root.DRWData={VERSION:'0.41.1',sponsors,racers,opponentLooks,SCHEMA:1,slots,parts,models,facilities,equipment,crew,events,rigs,trailers,supplies,trailerComponents,cargoSizes,stock,streetBuild,elite,classes:['Unlimited','Ultimate Iron','Small Tire','Naturally Aspirated','Stick Shift','Street']};
+root.DRWData={VERSION:'0.41.2',sponsors,racers,opponentLooks,SCHEMA:1,slots,parts,models,facilities,equipment,crew,events,rigs,trailers,supplies,trailerComponents,cargoSizes,stock,streetBuild,elite,classes:['Unlimited','Ultimate Iron','Small Tire','Naturally Aspirated','Stick Shift','Street']};
 if(typeof module!=='undefined')module.exports=root.DRWData;
 })(typeof globalThis!=='undefined'?globalThis:window);
