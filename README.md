@@ -1,3 +1,20 @@
+# DragRaceWeek — v0.39.5.1
+**Stable opponent viewpoint and lane positioning**
+
+## Install
+Export your career from Save & Settings first. Install over v0.39.5. Replace index.html, README.md, game/data.js, game/model.js and game/race.js. Keep game/app.js, all existing assets, and all other files. No new artwork or folders are needed. Verify v0.39.5.1 after GitHub Pages deploys.
+
+## Changes
+- In-cockpit opponent art now uses the camera-to-car bearing, not abrupt relative-distance thresholds. The recognizable rear-quarter angle persists throughout close racing; side views occur near or behind the driver, and straight rear views only well downtrack.
+- All sprite views share a projected rear axle anchor and smoothly evolving scale. Perspective transitions blend registered artwork rather than snapping the car to a different position or size. The blended body remains opaque.
+- Applies to the existing Bryant Goldstone Corvette, Tom Bailey Camaro and Ned Dunphy Viper. Generic opponent rendering is unchanged.
+- Practice opponent selection, race physics, ET, steering, career progress and event standings are unchanged.
+
+## Verification
+Rendered a sequence of close races and long leads; verified continuous scale, angle weights and axle registration, all three car identities, both renderers, unchanged simulation and existing save migration. Images remain discrete illustrated viewpoints blended in the 2D cockpit, not a true 3D model. Live iPhone playtesting remains.
+
+---
+
 # DragRaceWeek — v0.39.5
 **Choose your opponent at Test & Tune**
 
