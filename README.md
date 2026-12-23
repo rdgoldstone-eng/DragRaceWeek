@@ -1,3 +1,21 @@
+# DragRaceWeek — v0.41.2
+**Breakable pass and weekly-average benchmarks**
+
+## Install
+Export your career from Save & Settings first. Install over v0.41.1. Replace index.html, README.md, game/data.js, game/model.js and game/app.js. Keep game/race.js, style.css, paint.js and all other files and assets. No new artwork. Verify v0.41.2 after GitHub Pages deploys.
+
+## Changes
+- Career Results tracks the supplied 5.940 quickest event-pass benchmark and the supplied 6.030 quickest weekly-average benchmark separately. Both are beatable from Year 1, by the player or an AI rival. The records show the best documented result in the career and its driver, car, event or track, and year.
+- A weekly average requires a completed, finalized five- or six-day event. Shorter events still have their own sub-six event milestone; they do not qualify for the weekly benchmark. DNF or partial player averages don't qualify; valid individual passes still count immediately. The first qualifying sub-six weekly average is listed permanently in the career history.
+- Elite AI drivers now have persistent setup form across an event. Strong/exceptional setups may submit several quick passes, but track prep, temperature, wear, fallback slips and mechanical failure still apply. A saved career-specific seed keeps results stable on reload. Rare record-breaking weeks are possible from Year 1 without forcing a record or enforcing a 6.000, 6.030 or 5.940 time floor. Later years continue to allow gradual rival improvements.
+- Restores the original top-end player garage potential by removing the below-5.90 compression introduced in v0.41.1. Normal/slower vehicle estimates and cockpit controls are unchanged, and a quick potential is not a guaranteed timeslip. No new performance parts or player-specific technology progression.
+- Existing completed events and submitted rival fields remain unchanged, including unrealistic older results. Unsubmitted days use the new pace. All benchmarks and milestones are reconstructed from archived results. New competition simulations are fictional, not real racer performance claims.
+
+## Verification
+In 120 seeded Year 1 careers with normal AI failure frequency, 72 careers had at least one AI pass quicker than 5.940, only 118 out of 35,445 successful elite submissions beat the benchmark (0.33%), 11 careers had a weekly average quicker than 6.030 and 4 had a sub-six weekly average. The quickest early sample was 5.907. A later Year 15 sample reached the mid-fives. The actual cockpit physics were tested at Sick Week with a fully serviced 3,500 hp Camaro Pro Mod, assisted steering, successful launches, and normal road/race wear between all five passes: 5.998, 6.026, 5.908, 5.944 and 5.970 (5.9692 average). Tests also covered weekly vs short events, exact match vs break, DNF and live-pass handling, migration, one-and-done timing, sponsor economy, UI and opponent artwork. Live iPhone testing remains.
+
+---
+
 # DragRaceWeek — v0.41.1
 **Realistic rival pace & historic milestones**
 
