@@ -309,6 +309,20 @@ const eventArrivals=[
 ];
 events.filter(e=>e.race).forEach((e,i)=>{const [track,location,elkhartMiles]=eventArrivals[i];Object.assign(e,{track,location,elkhartMiles})});
 const cargoSizes={engine:[16,480],adder:[4,70],trans:[9,160],tires:[6,85],streetTires:[6,85],suspension:[4,75],fuel:[3,35],ecu:[1,8],dash:[1,8],rear:[8,145],cooling:[3,30],brakes:[3,35],oil:[2,16],headers:[3,35]};
-root.DRWData={VERSION:'0.39.5.1',racers,opponentLooks,SCHEMA:1,slots,parts,models,facilities,equipment,crew,events,rigs,trailers,supplies,trailerComponents,cargoSizes,stock,streetBuild,elite,classes:['Unlimited','Ultimate Iron','Small Tire','Naturally Aspirated','Stick Shift','Street']};
+// Fictional contract terms for simulation; brand references are not endorsements.
+const sponsors=[
+ {id:'local-garage',name:'Hometown Auto Service',category:'Local business',rep:0,signing:350,appearance:100,finish:150,win:200,min:2,discount:0},
+ {id:'local-fab',name:'Independent Fabrication Shop',category:'Fabrication',rep:5,signing:500,appearance:100,finish:200,win:300,min:2,discount:0},
+ {id:'driven',name:'Driven Racing Oil',category:'Lubricants',rep:0,signing:0,appearance:0,finish:75,win:150,min:2,discount:20,brand:'Driven',requiredSlot:'oil'},
+ {id:'summit',name:'Summit Racing',category:'Parts retailer',rep:10,signing:750,appearance:100,finish:250,win:400,min:3,discount:10,allParts:true},
+ {id:'mickey-thompson',name:'Mickey Thompson',category:'Race tires',rep:20,signing:1000,appearance:0,finish:200,win:500,min:3,discount:25,brand:'Mickey Thompson',requiredSlot:'tires'},
+ {id:'hoosier',name:'Hoosier Racing Tire',category:'Race tires',rep:20,signing:800,appearance:0,finish:250,win:600,min:3,discount:25,brand:'Hoosier',requiredSlot:'tires'},
+ {id:'fueltech',name:'FuelTech',category:'Engine management',rep:35,signing:2000,appearance:0,finish:350,win:750,min:4,discount:20,brand:'FuelTech',requiredSlot:'ecu'},
+ {id:'stainless-diesel',name:'Stainless Diesel',category:'Power adder',rep:45,signing:2500,appearance:0,finish:500,win:1000,min:3,discount:15,brand:'Stainless Diesel',requiredSlot:'adder'},
+ {id:'rossler',name:'Rossler Transmissions',category:'Transmission',rep:50,signing:3000,appearance:0,finish:500,win:1000,min:4,discount:15,brand:'Rossler',requiredSlot:'trans'},
+ {id:'steve-morris',name:'Steve Morris Engines',category:'Engine builder',rep:65,signing:4500,appearance:0,finish:750,win:1500,min:4,discount:10,brand:'Steve Morris Engines / Brian Robbins',requiredSlot:'engine'},
+ {id:'title-partner',name:'National Performance Partners',category:'Title sponsor',rep:75,signing:6500,appearance:300,finish:1000,win:1500,min:5,discount:0}
+];
+root.DRWData={VERSION:'0.40',sponsors,racers,opponentLooks,SCHEMA:1,slots,parts,models,facilities,equipment,crew,events,rigs,trailers,supplies,trailerComponents,cargoSizes,stock,streetBuild,elite,classes:['Unlimited','Ultimate Iron','Small Tire','Naturally Aspirated','Stick Shift','Street']};
 if(typeof module!=='undefined')module.exports=root.DRWData;
 })(typeof globalThis!=='undefined'?globalThis:window);

@@ -45,11 +45,107 @@ function rookieProfile(cfg={}){
  if(avatar==='photo'){need(validPhoto(cfg.photo),'Choose a valid driver photo.');profile.photo=cfg.photo;}
  return profile;
 }
+// Career reputation belongs to the official archive, not a player's cash,
+// car rating or practice session. A DNF retains a small participation credit.
+const SPONSORS=Object.fromEntries(D.sponsors.map(x=>[x.id,x]));
+const REP_TIERS=[{min:0,name:'Rookie',slots:2},{min:10,name:'Rising racer',slots:3},{min:25,name:'Established',slots:4},{min:50,name:'National contender',slots:5},{min:75,name:'Elite',slots:6}];
+function reputationGain(r){
+ const finished=!r.retired&&Number.isFinite(r.average);
+ return 1+(finished?(r.major?5:3)+(r.classRank===1?3:r.classRank<=3?1:0)+(r.overall===1?2:0):0);
+}
+function reputation(s){
+ const base=s.mode==='goldstone'?35:0,results=s.eventResults||[],earned=results.reduce((a,r)=>a+reputationGain(r),0),score=Math.min(100,base+earned);
+ const tier=REP_TIERS.filter(t=>score>=t.min).at(-1),next=REP_TIERS.find(t=>t.min>score)||null;
+ return {base,earned,score,tier:tier.name,slots:tier.slots,next:next?{...next}:null};
+}
+function sponsorDefaults(s){s.sponsorships??={contracts:[]};if(s.driver.profile)s.driver.profile.skills.reputation=reputation(s).score;}
+function sponsorContracts(s,year=date(s.hour).year){return (s.sponsorships?.contracts||[]).filter(c=>c.year===year);}
+function sponsorOffer(s,sid){
+ const spec=SPONSORS[sid];need(spec,'Unknown sponsor.');const year=date(s.hour).year,rep=reputation(s),active=sponsorContracts(s,year),own=active.find(c=>c.sponsorId===sid),prior=sponsorContracts(s,year-1).find(c=>c.sponsorId===sid);
+ const remaining=D.events.filter(e=>e.race&&eventHour(e,year)>=s.hour&&!eventResultFor(s,e.id,year)).length;
+ let reason='';
+ if(own)reason='Already contracted this season.';
+ else if(rep.score<spec.rep)reason='Requires '+spec.rep+' reputation.';
+ else if(prior&&prior.receipts.filter(x=>x.qualified).length<spec.min)reason='Previous season commitment missed. Eligible again next year.';
+ else if(active.some(c=>SPONSORS[c.sponsorId].category===spec.category))reason='Category already contracted this season.';
+ else if(active.length>=rep.slots)reason='All '+rep.slots+' sponsor slots are filled.';
+ else if(remaining<spec.min)reason='Only '+remaining+' eligible events remain; needs '+spec.min+'.';
+ else if(s.trip||s.practice?.outing)reason='Return home to sign.';
+ return {spec,year,remaining,reason,ready:!reason,contract:own||null};
+}
+function sponsorOffers(s){return D.sponsors.map(x=>sponsorOffer(s,x.id));}
+function sponsorSignLabel(spec,year){return 'Sponsor signing · '+spec.name+' · Year '+year;}
+function sponsorPaymentLabel(spec,r){return 'Sponsor payment · '+spec.name+' · '+eventById(r.eventId).name+' · Year '+r.year;}
+function signSponsor(s,sid){
+ homeOnly(s);const q=sponsorOffer(s,sid);need(q.ready,q.reason);
+ const c={sponsorId:sid,year:q.year,signedAt:s.hour,receipts:[],discountSaved:0};
+ s.sponsorships.contracts.push(c);
+ if(q.spec.signing)post(s,q.spec.signing,sponsorSignLabel(q.spec,q.year),'Sponsors');
+ s.notices.unshift(q.spec.name+' signed for Year '+q.year+'. '+q.spec.min+' qualifying appearances required.');
+ return c;
+}
+function sponsorPayment(spec,r,qualified){
+ const finished=qualified&&!r.retired&&Number.isFinite(r.average),won=finished&&r.classRank===1;
+ const appearance=qualified?spec.appearance:0,finish=finished?spec.finish:0,win=won?spec.win:0;
+ return {entryId:r.entryId,qualified,appearance,finish,win,amount:appearance+finish+win};
+}
+function sponsorEventQuote(s,r){
+ const archived=eventResult(s,r.entryId);
+ const vehicle=s.cars.find(v=>v.id===r.car);
+ return sponsorContracts(s,r.year).filter(c=>c.signedAt<=r.claimedAt).flatMap(c=>{
+  const spec=SPONSORS[c.sponsorId],paid=c.receipts.find(x=>x.entryId===r.entryId);
+  if(archived)return paid?[{...paid,sponsorId:c.sponsorId,name:spec.name,requirement:spec.requiredSlot?spec.brand:''}]:[];
+  const qualified=!spec.requiredSlot||P[vehicle?.parts?.[spec.requiredSlot]?.sku]?.brand===spec.brand;
+  return [{...sponsorPayment(spec,r,qualified),sponsorId:c.sponsorId,name:spec.name,requirement:spec.requiredSlot?spec.brand:''}];
+ });
+}
+function settleSponsors(s,r,quote){
+ for(const row of quote){
+  const c=sponsorContracts(s,r.year).find(x=>x.sponsorId===row.sponsorId),spec=SPONSORS[row.sponsorId];
+  need(c&&!c.receipts.some(x=>x.entryId===r.entryId),'Sponsor reward already settled.');
+  const {sponsorId,name,requirement,...receipt}=row;c.receipts.push(receipt);
+  if(row.amount)post(s,row.amount,sponsorPaymentLabel(spec,r),'Sponsors');
+ }
+ sponsorDefaults(s);
+ const amount=quote.reduce((a,x)=>a+x.amount,0);
+ if(amount)s.notices.unshift('Sponsor earnings · '+eventById(r.eventId).name+' · '+money(amount));
+}
+function sponsorSummary(s,year=date(s.hour).year){
+ const all=s.sponsorships?.contracts||[],active=all.filter(x=>x.year===year);
+ return {active,earned:active.reduce((a,c)=>a+SPONSORS[c.sponsorId].signing+c.receipts.reduce((n,r)=>n+r.amount,0),0),saved:active.reduce((n,c)=>n+c.discountSaved,0),lifetime:all.reduce((a,c)=>a+SPONSORS[c.sponsorId].signing+c.receipts.reduce((n,r)=>n+r.amount,0),0)};
+}
+function partPurchaseQuote(s,sku,used=false){
+ const p=P[sku];need(p&&p.price>0,'Item not offered for purchase.');
+ const base=Math.round(p.price*(used?.60:1));
+ const offered=used?[]:sponsorContracts(s).map(c=>SPONSORS[c.sponsorId]).filter(x=>x.discount&&(x.allParts||x.brand===p.brand)).sort((a,b)=>b.discount-a.discount||a.id.localeCompare(b.id)),spec=offered[0];
+ const price=spec?Math.round(base*(1-spec.discount/100)):base;
+ return {base,price,savings:base-price,sponsorId:spec?.id||null,sponsor:spec?.name||null,discount:spec?.discount||0};
+}
+function validateSponsors(s){
+ const q=s.sponsorships;need(q&&Array.isArray(q.contracts),'Invalid sponsorship history.');
+ const keys=new Set(),categories=new Set(),year=date(s.hour).year;
+ for(const c of q.contracts){
+  const spec=SPONSORS[c?.sponsorId];need(spec&&Number.isInteger(c.year)&&c.year>=1&&c.year<=year&&Number.isInteger(c.signedAt)&&c.signedAt>=0&&c.signedAt<=s.hour&&date(c.signedAt).year===c.year&&!keys.has(c.year+':'+c.sponsorId)&&!categories.has(c.year+':'+spec.category),'Invalid sponsorship contract.');
+  keys.add(c.year+':'+c.sponsorId);categories.add(c.year+':'+spec.category);
+  need(Array.isArray(c.receipts)&&Number.isSafeInteger(c.discountSaved)&&c.discountSaved>=0,'Invalid sponsor receipts.');
+  const signed=s.ledger.filter(l=>l.category==='Sponsors'&&l.label===sponsorSignLabel(spec,c.year));
+  need(spec.signing?signed.length===1&&signed[0].amount===spec.signing&&signed[0].hour===c.signedAt:signed.length===0,'Invalid signing payment.');
+  const seen=new Set();
+  for(const receipt of c.receipts){
+   const r=eventResult(s,receipt?.entryId);need(r&&r.year===c.year&&r.claimedAt>=c.signedAt&&!seen.has(r.entryId)&&typeof receipt.qualified==='boolean'&&(spec.requiredSlot||receipt.qualified),'Invalid sponsor event receipt.');
+   seen.add(r.entryId);
+   const expected=sponsorPayment(spec,r,receipt.qualified);need(Object.keys(expected).every(k=>receipt[k]===expected[k]),'Invalid sponsor event payment.');
+   const paid=s.ledger.filter(l=>l.category==='Sponsors'&&l.label===sponsorPaymentLabel(spec,r));
+   need(expected.amount?paid.length===1&&paid[0].amount===expected.amount:paid.length===0,'Invalid sponsor transaction.');
+  }
+ }
+}
 function create(cfg={}){
  const mode=cfg.mode==='goldstone'?'goldstone':'custom',level=clamp(Math.floor(+cfg.level||0),0,4),budget=clamp(Math.round(+cfg.budget||0),0,1e9),income=clamp(Math.round(+cfg.income||0),0,1e8);
  const s={schema:D.SCHEMA,version:D.VERSION,nextId:1,mode,driver:{name:String(cfg.name||'New Racer').trim().slice(0,60),team:String(cfg.team||'Independent Racing').trim().slice(0,60),home:String(cfg.home||'Elkhart, IN').trim().slice(0,60),background:mode==='goldstone'?'Veteran racer':'Rookie'},hour:0,cash:0,annualIncome:income,lastIncomeYear:1,garageLevel:mode==='goldstone'?2:level,equipment:[],cars:[],market:[],inventory:[],jobs:[],crew:[],coDriver:null,ledger:[],selected:null,tests:[],practice:{nextPass:1,passes:[]},registrations:[],eventResults:[],trailer:null,supplies:{},rigLevel:1,trip:null,settings:{difficulty:cfg.difficulty||'Normal',failure:cfg.failure||'Normal',steering:cfg.steering||'Tilt',tiltSensitivity:'Normal',drivingDifficulty:'Balanced',launchMethod:'Auto',launchRPM:null,launchBoost:null},lastMarketWeek:0,notices:[]};
  practiceDefaults(s);
  if(mode==='custom')s.driver.profile=rookieProfile(cfg.profile);
+ sponsorDefaults(s);
  need(s.driver.name.length>0,'Enter a driver name.');
  post(s,budget,'Starting racing funds','Opening');if(income>0)post(s,income,'Year 1 racing contribution','Income');
  if(mode==='goldstone'){
@@ -116,7 +212,7 @@ function applyAppearance(s,cid,look){homeOnly(s);
 }
 function valueCar(v){const m=M[v.model],installed=Object.values(v.parts).reduce((sum,p)=>sum+P[p.sku].price*(p.condition/100),0),base=Object.values(m?.build||{}).reduce((sum,sku)=>sum+(P[sku]?.price||0),0);return Math.max(1000,Math.round(((m?.price||10000)*.58+Math.max(0,installed-base*.5)*.35)/50)*50)}
 function sellCar(s,cid){homeOnly(s);let v=car(s,cid);need(!(s.registrations||[]).some(r=>r.status==='registered'&&r.car===cid),'This car is entered in an event. Change or withdraw the entry before selling.');need(!activeJobs(s).some(j=>j.car===cid),'Finish active work before selling this vehicle.');let val=valueCar(v);post(s,val,'Sold '+name(v),'Cars');record(s,v,'Sold for '+money(val));v.owner='Marketplace';s.cars=s.cars.filter(x=>x.id!==cid);s.market.push({id:id(s,'listing'),vehicle:v,price:Math.round(val*1.18/50)*50,source:'Previous owner',status:'active'});if(s.selected===cid)s.selected=s.cars[0]?.id||null}
-function buyPart(s,sku,used=false){homeOnly(s);const p=P[sku];need(p&&p.price>0,'Item not offered for purchase.');need(inventoryUsed(s)<caps(s).storage,'Parts storage is full.');const price=Math.round(p.price*(used?.60:1));post(s,-price,'Purchased '+p.brand+' '+p.name,'Parts');s.inventory.push(part(s,sku,used?65:100))}
+function buyPart(s,sku,used=false){homeOnly(s);const p=P[sku];need(p&&p.price>0,'Item not offered for purchase.');need(inventoryUsed(s)<caps(s).storage,'Parts storage is full.');const q=partPurchaseQuote(s,sku,used);post(s,-q.price,'Purchased '+p.brand+' '+p.name+(q.savings?' · '+q.sponsor+' discount':''),'Parts');if(q.savings)sponsorContracts(s).find(c=>c.sponsorId===q.sponsorId).discountSaved+=q.savings;s.inventory.push(part(s,sku,used?65:100));return q}
 function sellPart(s,pid){homeOnly(s);need(!isPacked(s,pid),'This part is packed in the competition trailer. Unpack it first.');const i=s.inventory.findIndex(p=>p.id===pid);need(i>=0,'Part is not in storage.');const item=s.inventory[i],p=P[item.sku],price=Math.max(0,Math.round(p.price*.55*(item.condition/100)));post(s,price,'Sold '+p.brand+' '+p.name,'Parts');s.inventory.splice(i,1)}
 function fit(v,slot,sku){
  const p=P[sku];if(!p||p.slot!==slot)return 'Wrong component category.';
@@ -1060,8 +1156,10 @@ function previewEvent(s){
 function completeEvent(s){
  need(eventFinished(s),'The event is not complete.');need(!eventResult(s,s.trip.entryId),'Event rewards have already been claimed.');
  const draft=copy(s),result=previewEvent(draft),e=eventById(result.eventId);
+ const sponsorQuote=sponsorEventQuote(draft,result);
  draft.eventResults??=[];draft.eventResults.push(result);
  if(result.prize)post(draft,result.prize,'Event prize money · '+e.name+' · Year '+result.year,'Prizes');
+ settleSponsors(draft,result,sponsorQuote);
  draft.notices.unshift(e.name+(result.retired?' DNF · '+result.retired.reason:' complete · '+result.average.toFixed(3)+'s average')+' · '+result.points+' points.');
  validate(draft);Object.assign(s,draft);return result;
 }
@@ -1122,7 +1220,7 @@ function advanceClock(s,hours){const end=s.hour+Math.floor(hours);
  while(s.hour<end){
    let next=Math.min(end, (Math.floor(s.hour/168)+1)*168, (Math.floor(s.hour/YEAR)+1)*YEAR,...activeJobs(s).map(j=>j.due));
    need(next>s.hour,'Invalid work schedule.');s.hour=next;
-   if(s.hour%YEAR===0){let year=date(s.hour).year;if(year>s.lastIncomeYear){if(s.annualIncome)post(s,s.annualIncome,'Year '+year+' racing contribution','Income');s.lastIncomeYear=year}}
+   if(s.hour%YEAR===0){let year=date(s.hour).year;if(year>s.lastIncomeYear){if(s.annualIncome)post(s,s.annualIncome,'Year '+year+' racing contribution','Income');s.lastIncomeYear=year}if(sponsorContracts(s,year-1).length)s.notices.unshift('Previous season sponsorships expired. Visit Sponsors & Reputation to review renewal offers.');}
    for(const j of activeJobs(s).filter(j=>j.due<=s.hour))complete(s,j);
    if(s.hour%168===0){let w=Math.floor(s.hour/168);if(w>s.lastMarketWeek){for(const c of s.crew.filter(c=>c.active)){const p=C[c.id];if(s.cash>=p.cost)post(s,-p.cost,'Weekly pay — '+p.name,'Crew');else{c.active=false;if(s.coDriver===c.id)s.coDriver=null;s.notices.unshift(p.name+' is unavailable: weekly pay could not be covered.')}}refresh(s,w)}}
  }
@@ -1190,6 +1288,7 @@ function upgradeSave(s){
  if(s.version==='0.39.4'){s.version='0.39.4.1';s.notices.unshift('v0.39.4.1: Bryant Goldstone Corvette artwork corrected from reference photos.');}
  if(s.version==='0.39.4.1'){s.version='0.39.5';s.notices.unshift('v0.39.5: Choose a simulated opponent at Test & Tune.');}
  if(s.version==='0.39.5'){s.version='0.39.5.1';s.notices.unshift('v0.39.5.1: Opponent viewpoint transitions are now tied to camera geometry.');}
+ if(s.version==='0.39.5.1'){s.version='0.40';sponsorDefaults(s);s.notices.unshift('v0.40: Sponsors and reputation. Official career history preserved; contracts begin when signed.');}
  if(s.practice?.outing?.pending){s.practice.outing.pending=null;s.notices.unshift('Interrupted test attempt counted against the day.');}
  return validate(s);
 }
@@ -1225,14 +1324,14 @@ function validate(s){
  }
  need(Number.isFinite(s.cash)&&s.cash>=0&&Number.isInteger(s.hour)&&s.hour>=0&&Number.isInteger(s.nextId)&&s.nextId>0&&Number.isInteger(s.garageLevel)&&s.garageLevel>=0&&s.garageLevel<D.facilities.length,'Invalid career values.');
  need(['cars','market','inventory','jobs','crew','ledger','equipment','notices','tests'].every(k=>Array.isArray(s[k])),'Incomplete career save.');
- if(['0.36','0.36.1','0.36.2','0.37','0.37.1','0.38','0.38.1','0.39','0.39.1','0.39.2','0.39.3','0.39.4','0.39.4.1','0.39.5','0.39.5.1'].includes(s.version)||s.practice!==undefined){
+ if(['0.36','0.36.1','0.36.2','0.37','0.37.1','0.38','0.38.1','0.39','0.39.1','0.39.2','0.39.3','0.39.4','0.39.4.1','0.39.5','0.39.5.1','0.40'].includes(s.version)||s.practice!==undefined){
    const q=s.practice;need(q&&Number.isSafeInteger(q.nextPass)&&q.nextPass>=1&&Array.isArray(q.passes)&&q.passes.length<=100,'Invalid practice history.');
    need(q.opponentId===undefined||validPracticeOpponent(q.opponentId),'Invalid test opponent.');
    for(let i=0;i<q.passes.length;i++){const p=q.passes[i],surface=PRACTICE_SURFACES.find(x=>x.id===p.surface);
     need(validNewSlip(p)&&p.reason!=='Mechanical breakdown'&&p.number===q.nextPass-1-i&&p.number>=1&&typeof p.car==='string'&&typeof p.carName==='string'&&Number.isInteger(p.hour)&&p.hour>=0&&p.hour<=s.hour&&surface&&p.prep===surface.prep&&typeof p.tireType==='string'&&EVENT_TUNES.includes(p.tune)&&Number.isFinite(p.potential),'Invalid practice timeslip.');
     if(p.opponent!==undefined){const r=p.opponent;need(r&&typeof r.id==='string'&&typeof r.name==='string'&&typeof r.carName==='string'&&Number.isFinite(r.et)&&r.et>=4&&r.et<=45&&Number.isFinite(r.rt)&&r.rt>=0&&r.rt<=5&&Number.isFinite(r.mph)&&r.mph>=0&&r.mph<=350,'Invalid test opponent result.');}}
  }
- if(['0.38','0.38.1','0.39','0.39.1','0.39.2','0.39.3','0.39.4','0.39.4.1','0.39.5','0.39.5.1'].includes(s.version)){
+ if(['0.38','0.38.1','0.39','0.39.1','0.39.2','0.39.3','0.39.4','0.39.4.1','0.39.5','0.39.5.1','0.40'].includes(s.version)){
    const q=s.practice,cfg=q.homeTrack,validCfg=c=>c&&typeof c.name==='string'&&c.name.trim()===c.name&&c.name.length>=1&&c.name.length<=80&&Number.isInteger(c.miles)&&c.miles>=1&&c.miles<=500;
    need(validCfg(cfg)&&Array.isArray(q.outings)&&q.outings.length<=30,'Invalid home test track configuration.');
    const integer=n=>Number.isSafeInteger(n)&&n>=0;
@@ -1308,7 +1407,7 @@ function validate(s){
 
    }
  }
- if(['0.29','0.30','0.31','0.32','0.33','0.33.1','0.34','0.35','0.35.1','0.36','0.36.1','0.36.2','0.37','0.37.1','0.38','0.38.1','0.39','0.39.1','0.39.2','0.39.3','0.39.4','0.39.4.1','0.39.5','0.39.5.1'].includes(s.version)||s.eventResults!==undefined){
+ if(['0.29','0.30','0.31','0.32','0.33','0.33.1','0.34','0.35','0.35.1','0.36','0.36.1','0.36.2','0.37','0.37.1','0.38','0.38.1','0.39','0.39.1','0.39.2','0.39.3','0.39.4','0.39.4.1','0.39.5','0.39.5.1','0.40'].includes(s.version)||s.eventResults!==undefined){
   need(Array.isArray(s.eventResults),'Invalid event archive.');
   const entries=new Set(),eventKeys=new Set();
   s.eventResults.forEach((r,i)=>{
@@ -1336,9 +1435,10 @@ function validate(s){
    need(r.prize?payouts.length===1&&payouts[0].amount===r.prize:payouts.length===0,'Invalid event prize transaction.');
   });
  }
+ if(s.version==='0.40'||s.sponsorships!==undefined)validateSponsors(s);
  need(new Set(ids).size===ids.length,'Duplicate identity in save.');need(s.cars.length<=caps(s).cars&&inventoryUsed(s)<=caps(s).storage&&activeJobs(s).length<=caps(s).bays,'Capacity exceeded.');need(s.ledger.length===0||s.ledger[0].balance===s.cash,'Ledger balance mismatch.');
  return s;
 }
-root.DRW={D,P,M,C,E,T,S,ROOKIE_SKILLS,DRIVER_AVATARS,rookieProfile,money,date,eventHour,nextEvent,eventById,eventIdentity,eventSchedule,eventEntrants,activeEntrants,registration,registrationIssues,registerEvent,withdrawEvent,registeredEventStart,entryById,trailerValue,buyTrailer,sellTrailer,assignTrailer,unloadTrailer,customizeTrailer,serviceTrailer,cargoSize,isPacked,trailerLoad,spareReason,packPart,unpackPart,buyPackedPart,supplyOwned,supplyPacked,packSupply,unpackSupply,prepStatus,confirmPreparation,rig,upgradeRig,defaultTravelMiles,travelQuote,travelToEvent,setupPits,techStatus,inspectTech,racePass,submitSlip,raceClock,raceQuote,startRaceAttempt,cancelRaceAttempt,finishRaceSession,trackTuneOptions,trackTune,raceProfile,PRACTICE_SURFACES,PRACTICE_DAY,practiceTrackConfig,practiceCompetition,practiceDepartureQuote,practiceDepart,practiceReturnQuote,practiceReturn,practiceStayQuote,practiceStay,practicePassQuote,practiceTune,practiceStatus,practiceOpponents,setPracticeOpponent,practiceProfile,startPracticeAttempt,cancelPracticeAttempt,practicePass,raceField,currentDay,currentTrack,routeTracks,roadPlan,beginRoad,roadFuelNeeded,roadFuelQuote,refuelRoad,roadCheckpoint,driveRoad,arriveRoad,serviceOptions,servicePart,supportAvailable,supportSlots,supportStock,supportQuote,useSupport,activeService,activeRetirement,retireEvent,plannedFailure,eventFinished,eventResult,eventResultFor,previewEvent,completeEvent,packReturn,returnQuote,returnHome,careerStats,seasonPoints,name,copy,create,facility,hasEquip,caps,activeJobs,inventoryUsed,car,selected,buyCar,sellCar,valueCar,buyPart,sellPart,fit,installable,workTime,schedule,tune,metrics,upgradeGarage,buyEquipment,hire,fire,setCo,advance,testRun,cheat,validate,upgradeSave,setPhoto,validPhoto,DEFAULT_LOOK,GRAPHICS,HOOD_DECALS,appearance,paintQuote,applyAppearance};
+root.DRW={reputation,reputationGain,sponsorOffers,sponsorOffer,signSponsor,sponsorContracts,sponsorSummary,sponsorEventQuote,partPurchaseQuote,D,P,M,C,E,T,S,ROOKIE_SKILLS,DRIVER_AVATARS,rookieProfile,money,date,eventHour,nextEvent,eventById,eventIdentity,eventSchedule,eventEntrants,activeEntrants,registration,registrationIssues,registerEvent,withdrawEvent,registeredEventStart,entryById,trailerValue,buyTrailer,sellTrailer,assignTrailer,unloadTrailer,customizeTrailer,serviceTrailer,cargoSize,isPacked,trailerLoad,spareReason,packPart,unpackPart,buyPackedPart,supplyOwned,supplyPacked,packSupply,unpackSupply,prepStatus,confirmPreparation,rig,upgradeRig,defaultTravelMiles,travelQuote,travelToEvent,setupPits,techStatus,inspectTech,racePass,submitSlip,raceClock,raceQuote,startRaceAttempt,cancelRaceAttempt,finishRaceSession,trackTuneOptions,trackTune,raceProfile,PRACTICE_SURFACES,PRACTICE_DAY,practiceTrackConfig,practiceCompetition,practiceDepartureQuote,practiceDepart,practiceReturnQuote,practiceReturn,practiceStayQuote,practiceStay,practicePassQuote,practiceTune,practiceStatus,practiceOpponents,setPracticeOpponent,practiceProfile,startPracticeAttempt,cancelPracticeAttempt,practicePass,raceField,currentDay,currentTrack,routeTracks,roadPlan,beginRoad,roadFuelNeeded,roadFuelQuote,refuelRoad,roadCheckpoint,driveRoad,arriveRoad,serviceOptions,servicePart,supportAvailable,supportSlots,supportStock,supportQuote,useSupport,activeService,activeRetirement,retireEvent,plannedFailure,eventFinished,eventResult,eventResultFor,previewEvent,completeEvent,packReturn,returnQuote,returnHome,careerStats,seasonPoints,name,copy,create,facility,hasEquip,caps,activeJobs,inventoryUsed,car,selected,buyCar,sellCar,valueCar,buyPart,sellPart,fit,installable,workTime,schedule,tune,metrics,upgradeGarage,buyEquipment,hire,fire,setCo,advance,testRun,cheat,validate,upgradeSave,setPhoto,validPhoto,DEFAULT_LOOK,GRAPHICS,HOOD_DECALS,appearance,paintQuote,applyAppearance};
 if(typeof module!=='undefined')module.exports=root.DRW;
 })(typeof globalThis!=='undefined'?globalThis:window);
