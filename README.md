@@ -1,3 +1,25 @@
+# DragRaceWeek — v0.40
+**Sponsors & Reputation**
+
+## Install
+Export your career from Save & Settings first. Install over v0.39.5.1. Replace index.html, README.md, game/data.js, game/model.js and game/app.js, keeping all other existing files and assets. No new artwork or folders are required. Verify v0.40 after GitHub Pages deploys.
+
+## How to use
+- In the garage, open Sponsors (also available under More) to see your reputation, unlocked offers, active contracts, commitments, earnings and parts savings.
+- Rookies start at 0 reputation; the established Goldstone Racing career starts at 35. Existing official event results contribute to reputation on migration, without retroactive sponsor payments. Reputation progresses through five ranks and unlocks additional offers and contract slots.
+- Review and sign eligible season-long contracts at home. There are 11 initial offers. Some provide signing money, appearance or finishing bonuses, class-win bonuses and/or parts discounts. Product sponsors can require their equipment on the event car. One sponsor per category keeps contracts exclusive.
+- New parts and newly purchased trailer spares receive the best eligible discount; discounts do not stack, and used or trackside parts are excluded.
+- Official event completion settles the earned rewards once. Qualifying DNFs can count as appearances but cannot earn finish or class-win bonuses. Practice runs do not earn reputation or sponsor rewards.
+- Contracts expire at the end of the year and are renewed manually. Failure to meet the minimum event commitment prevents renewal with that sponsor for the following season.
+- Your event summary and finance ledger show sponsor payouts. Your driver profile reflects career reputation. Saved cars, event standings, prior cash and race gameplay are retained.
+
+All sponsorship terms and amounts are fictional game mechanics, not actual offers or endorsements. Negotiation, free parts deliveries and visible sponsor decals are not included in this first sponsorship release.
+
+## Verification
+Passed sponsorship economy and save migration tests, simulated UI interaction tests, and existing practice opponent and cockpit view regressions. An older v0.32 test hits the same race-session time limit on both the previous release and this one. Live iPhone playtesting remains.
+
+---
+
 # DragRaceWeek — v0.39.5.1
 **Stable opponent viewpoint and lane positioning**
 
