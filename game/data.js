@@ -67,7 +67,14 @@ const parts=[
  P('driven','oil','Driven','Race oil service kit',120,{quality:86}),
  P('vpoil','oil','VP Racing','Race oil service kit',140,{quality:89}),
  P('stockHead','headers','OEM','Stock exhaust assembly',250,{quality:60}),
- P('raceHead','headers','Performance','Race headers package',1200,{quality:88})
+ P('raceHead','headers','Performance','Race headers package',1200,{quality:88}),
+ // In-game PRI product developments; not announcements of real manufacturer products.
+ P('priCool2','cooling','Performance','Endurance cooling package',2850,{quality:96,releaseYear:2,announcement:'More cooling capacity for long street legs.'}),
+ P('priRadial2','tires','Hoosier','Endurance small radial set',1850,{size:'Small',type:'Radial',quality:90,releaseYear:2,announcement:'Improved small-tire traction rating.'}),
+ P('priTrans3','trans','Rossler','Endurance TH400 3-speed',18500,{fit:['SBC','BBC','LS','SMX','OLDS','BUICK','PONTIAC'],limit:4000,quality:98,transbrake:true,releaseYear:3,announcement:'A higher-rated race transmission at the same 4,000 hp capacity.'}),
+ P('priStreet3','streetTires','Performance','Endurance street wheel & tire set',1550,{quality:92,releaseYear:3,announcement:'Higher streetability rating for the highway legs.'}),
+ P('priSusp4','suspension','Menscer','Endurance race suspension package',8200,{quality:99,releaseYear:4,announcement:'A modest improvement in suspension quality and car control.'}),
+ P('priBrake4','brakes','Wilwood','Endurance race brake package',2900,{quality:96,releaseYear:4,announcement:'Higher brake quality for shutdown.'})
 ];
 const stock={adder:'na',tires:'radial',streetTires:'street',suspension:'stockSusp',fuel:'streetFuel',ecu:'stockEcu',dash:'stockDash',rear:'stockRear',cooling:'stockCool',brakes:'stockBrake',oil:'driven',headers:'stockHead'};
 const streetBuild={...stock,suspension:'qa1',fuel:'aero',ecu:'holley',rear:'mos',cooling:'raceCool',headers:'raceHead'};
@@ -323,6 +330,6 @@ const sponsors=[
  {id:'steve-morris',name:'Steve Morris Engines',category:'Engine builder',rep:65,signing:4500,appearance:0,finish:750,win:1500,min:4,discount:10,brand:'Steve Morris Engines / Brian Robbins',requiredSlot:'engine'},
  {id:'title-partner',name:'National Performance Partners',category:'Title sponsor',rep:75,signing:6500,appearance:300,finish:1000,win:1500,min:5,discount:0}
 ];
-root.DRWData={VERSION:'0.42',sponsors,racers,opponentLooks,SCHEMA:1,slots,parts,models,facilities,equipment,crew,events,rigs,trailers,supplies,trailerComponents,cargoSizes,stock,streetBuild,elite,classes:['Unlimited','Ultimate Iron','Small Tire','Naturally Aspirated','Stick Shift','Street']};
+root.DRWData={VERSION:'0.43',sponsors,racers,opponentLooks,SCHEMA:1,slots,parts,models,facilities,equipment,crew,events,rigs,trailers,supplies,trailerComponents,cargoSizes,stock,streetBuild,elite,classes:['Unlimited','Ultimate Iron','Small Tire','Naturally Aspirated','Stick Shift','Street']};
 if(typeof module!=='undefined')module.exports=root.DRWData;
 })(typeof globalThis!=='undefined'?globalThis:window);
