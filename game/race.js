@@ -598,48 +598,91 @@ function shadeCar(color,f){
  const n=parseInt(color.slice(1),16),v=[n>>16&255,n>>8&255,n&255].map(x=>clamp(Math.round(f>=1?x+(255-x)*(f-1):x*f),0,255));
  return '#'+v.map(x=>x.toString(16).padStart(2,'0')).join('');
 }
-// Artist-rendered car-specific sprites. Every atlas supplies the same exact car
-// at 90°, 60°, 30°, and 0° measured away from the rear. Only the selected
-// opponent's atlas is loaded; other racers retain the low-cost geometry fallback.
+// The four atlas views represent a car pointing straight down the track. Use
+// the camera-to-car bearing, not the race lead alone, to choose the viewpoint.
+// Rear axle contact points are calibrated in each crop (including the long
+// wheelie bars); every view is registered to one projected ground anchor.
 const OPPONENT_SPRITES={
- 'ned-dunphy-viper':{file:'ned-dunphy-viper.webp',carId:'drw-006-ned-dunphy',frames:[[10,10,580,196],[610,10,580,245],[10,330,573,300],[610,330,431,300]]},
- 'tom-bailey-sick-seconds-20':{file:'tom-bailey-sick-seconds-20.webp',carId:'drw-004-tom-bailey',frames:[[10,10,580,175],[610,10,580,209],[10,330,580,264],[610,330,577,300]]},
- 'bryant-goldstone-corvette':{file:'bryant-goldstone-corvette.webp',carId:'drw-001-bryant-goldstone-corvette',frames:[[10,10,580,135],[610,10,580,205],[10,330,580,276],[610,330,382,300]],bodyBounds:[[.917,.987],[1,.928],[.98,.82],[1,.78]]}
+ 'ned-dunphy-viper':{file:'ned-dunphy-viper.webp',carId:'drw-006-ned-dunphy',frames:[[10,10,580,196],[610,10,580,245],[10,330,573,300],[610,330,431,300]],anchors:[[.81,.98],[.67,.96],[.59,.98],[.50,.98]]},
+ 'tom-bailey-sick-seconds-20':{file:'tom-bailey-sick-seconds-20.webp',carId:'drw-004-tom-bailey',frames:[[10,10,580,175],[610,10,580,209],[10,330,580,264],[610,330,577,300]],anchors:[[.84,.96],[.67,.96],[.60,.96],[.58,.98]]},
+ 'bryant-goldstone-corvette':{file:'bryant-goldstone-corvette.webp',carId:'drw-001-bryant-goldstone-corvette',frames:[[10,10,580,135],[610,10,580,205],[10,330,580,276],[610,330,382,300]],bodyBounds:[[.917,.987],[1,.928],[.98,.82],[1,.78]],anchors:[[.72,.97],[.64,.90],[.62,.79],[.50,.78]]}
 };
-function opponentSpriteFrame(position){
- const angle=Math.atan2(15,Math.max(.1,position.delta+7.5))*180/Math.PI;
- return angle>=75?0:angle>=45?1:angle>=15?2:3;
+function opponentSpriteView(position,{cx=47,cameraX=0,near=16,eyeOffset=45,length=16.5}={}){
+ const angle=Math.atan2(Math.abs(cx-cameraX),Math.max(.01,position.delta+eyeOffset-length*.5+near))*180/Math.PI;
+ // Keep the recognizable rear-quarter view through the main part of the pass.
+ // A side view is appropriate only beside/behind the driver, and a straight
+ // rear view only once the rival is well downtrack. Blend in the intervening
+ // bearing bands (rather than flipping crops at arbitrary lead thresholds).
+ const smooth=(lo,hi)=>{const t=clamp((angle-lo)/(hi-lo),0,1);return t*t*(3-2*t);};
+ let from,to,t;
+ if(angle>=74){from=1;to=0;t=smooth(74,88);}
+ else if(angle>=48){from=2;to=1;t=smooth(48,70);}
+ else if(angle<=14){from=3;to=2;t=smooth(6,14);}
+ else{from=2;to=2;t=0;}
+ return {angle,from,to,t};
 }
-function drawOpponentSprite(c,w,h,project,rival,position,image,{cx,lateral,vertical,eyeOffset}){
- const appearance=rival?.appearance,sprite=OPPONENT_SPRITES[appearance?.raceArt];
- if(!position||!sprite||appearance.carId!==sprite.carId||!image?.complete||!image.naturalWidth)return false;
- const [length,width,,roof]=OPP_BODIES[appearance.family||'viper'],front=position.delta+eyeOffset,rear=front-length;
- if(front<1||rear>700)return true;
+function opponentSpriteFrame(position,camera){const v=opponentSpriteView(position,camera);return v.t<.5?v.from:v.to;}
+function opponentSpriteLayout(project,sprite,position,{cx,lateral,vertical,eyeOffset,cameraX=0,near=16},length,width,roof){
+ const front=position.delta+eyeOffset,rear=front-length;
+ if(front<1||rear>700)return null;
  const hw=width*lateral/2;
  const ground=[project(cx-hw,rear),project(cx+hw,rear),project(cx-hw,front),project(cx+hw,front)];
- const left=Math.min(...ground.map(p=>p.x)),right=Math.max(...ground.map(p=>p.x)),span=right-left;
- const center=project(cx,rear+length*.5),bottom=Math.max(...ground.map(p=>p.y)),angleIndex=opponentSpriteFrame(position),frame=sprite.frames[angleIndex],body=sprite.bodyBounds?.[angleIndex]||[1,1],aspect=frame[2]*body[0]/(frame[3]*body[1]);
- // Ground anchor comes from the same projected footprint as the old mesh.
- // Preserve the artwork's proportions; use the projected silhouette width
- // for scale, with a height cap so the change of view doesn't balloon the car.
- const projectedHeight=roof*vertical*center.s;
- const height=Math.max(.5,Math.min(span/aspect,projectedHeight*1.45));
- // Keep tires anchored on the track: long wheelie bars extend beyond the body footprint.
- const sw=height*aspect/body[0],sh=height/body[1],x=left+(span-sw*body[0])*.25,y=bottom-height;
- if(x>w+5||x+sw<0||y>h||bottom<0)return true;
- c.save();c.beginPath();
- c.moveTo(ground[0].x,ground[0].y);
+ const span=Math.max(...ground.map(p=>p.x))-Math.min(...ground.map(p=>p.x));
+ const center=project(cx,rear+length*.5),anchor=project(cx,rear+length*.22);
+ const view=opponentSpriteView(position,{cx,cameraX,near,eyeOffset,length});
+ const aspect=i=>{const f=sprite.frames[i],b=sprite.bodyBounds?.[i]||[1,1];return f[2]*b[0]/(f[3]*b[1]);};
+ // One continuous size and ground point shared by all views. Never resize
+ // or move the whole car at a sprite boundary.
+ const ratio=aspect(view.from)+(aspect(view.to)-aspect(view.from))*view.t;
+ const bh=Math.max(.5,Math.min(span/ratio,roof*vertical*center.s*1.45)),bw=bh*ratio;
+ const layers=(view.from===view.to||view.t===0?[[view.from,1]]:view.t===1?[[view.to,1]]:[[view.from,1-view.t],[view.to,view.t]]).map(([i,alpha])=>{
+  const [bx,by]=sprite.bodyBounds?.[i]||[1,1],sw=bw/bx,sh=bh/by,[ax,ay]=sprite.anchors[i];
+  return {i,alpha,x:anchor.x-sw*ax,y:anchor.y-sh*ay,sw,sh};
+ });
+ return {ground,anchor,view,layers,bw,bh};
+}
+let opponentBlendCanvas=null;
+function drawOpponentSprite(c,w,h,project,rival,position,image,options){
+ const appearance=rival?.appearance,sprite=OPPONENT_SPRITES[appearance?.raceArt];
+ if(!position||!sprite||appearance.carId!==sprite.carId||!image?.complete||!image.naturalWidth)return false;
+ const [length,width,,roof]=OPP_BODIES[appearance.family||'viper'];
+ const layout=opponentSpriteLayout(project,sprite,position,options,length,width,roof);
+ if(!layout||layout.layers.every(l=>l.x>w+5||l.x+l.sw<0||l.y>h||l.y+l.sh<0))return true;
+ const {ground,layers}=layout;
+ c.save();c.beginPath();c.moveTo(ground[0].x,ground[0].y);
  for(const i of [1,3,2])c.lineTo(ground[i].x,ground[i].y);
  c.closePath();c.fillStyle='rgba(11,15,18,.23)';c.fill();c.restore();
- c.drawImage(image,...frame,x,y,sw,sh);
+ // Blend only while crossing a genuine viewpoint band. Composite the two
+ // registered images before placing them on the road: overlapping body pixels
+ // stay opaque rather than revealing asphalt through the car.
+ if(layers.length===2&&root.document?.createElement){
+  const x=Math.floor(Math.min(...layers.map(l=>l.x))),y=Math.floor(Math.min(...layers.map(l=>l.y)));
+  const bw=Math.max(1,Math.ceil(Math.max(...layers.map(l=>l.x+l.sw)))-x),bh=Math.max(1,Math.ceil(Math.max(...layers.map(l=>l.y+l.sh)))-y);
+  if(bw<=w*2&&bh<=h*2){
+   opponentBlendCanvas??=root.document.createElement('canvas');
+   if(opponentBlendCanvas.width!==bw)opponentBlendCanvas.width=bw;
+   if(opponentBlendCanvas.height!==bh)opponentBlendCanvas.height=bh;
+   const b=opponentBlendCanvas.getContext('2d');
+   b.globalCompositeOperation='source-over';b.globalAlpha=1;b.clearRect(0,0,bw,bh);
+   b.globalCompositeOperation='lighter';
+   for(const l of layers){b.globalAlpha=l.alpha;b.drawImage(image,...sprite.frames[l.i],l.x-x,l.y-y,l.sw,l.sh);}
+   b.globalCompositeOperation='source-over';b.globalAlpha=1;c.drawImage(opponentBlendCanvas,x,y);
+   return true;
+  }
+ }
+ c.save();
+ // In a non-browser renderer (or oversized offscreen sprite), use the same
+ // registered geometry with the ordinary alpha fallback.
+ for(const l of layers){c.globalAlpha=l.alpha;c.drawImage(image,...sprite.frames[l.i],l.x,l.y,l.sw,l.sh);}
+ c.restore();
  return true;
 }
 // Side + rear surfaces are re-projected each frame, rather than billboarded
 // toward the camera. When the other car is level with yours you'll see its
 // near-side nose at the windshield edge, and its rear only as it moves ahead.
-function drawOpponent(c,w,h,project,rival,position,{cx=47,lateral=1,vertical=h*.068,eyeOffset=45,spriteImage=null}={}){
+function drawOpponent(c,w,h,project,rival,position,{cx=47,lateral=1,vertical=h*.068,eyeOffset=45,cameraX=0,near=16,spriteImage=null}={}){
  if(!position)return;
- if(drawOpponentSprite(c,w,h,project,rival,position,spriteImage,{cx,lateral,vertical,eyeOffset}))return;
+ if(drawOpponentSprite(c,w,h,project,rival,position,spriteImage,{cx,lateral,vertical,eyeOffset,cameraX,near}))return;
  const look=opponentLook(rival),b=OPP_BODIES[look.family],family=look.family;
  const [length,width,belt,roof,glassStart,roofStart,glassEnd,tailW,noseW,tailStyle]=b;
  const front=position.delta+eyeOffset,rear=front-length;
@@ -878,7 +921,7 @@ function drawPhoto(c,w,h,run,phase,now,greenAt,p,burnout,stagePos,assets,shutdow
  }
  drawTimingBlocks(c,w,h,project,d,26,1.06,2.15,h*.041);
  const rival=p.opponent||{solo:true};
- drawOpponent(c,w,h,project,rival,opponentPosition(rival,run,phase,now,greenAt,d,shutdown),{spriteImage:assets.opponentSprite});
+ drawOpponent(c,w,h,project,rival,opponentPosition(rival,run,phase,now,greenAt,d,shutdown),{cameraX:lat*2.65,near:16,spriteImage:assets.opponentSprite});
  drawStarterTree(c,w,h,project,d,treeLights);
  if(phase==='burnout'&&burnout.smoke>.01){for(let i=0;i<12;i++){const px=w*(.18+i*.063),py=h*(.43+Math.sin(i+now*.004)*.021),r=w*(.11+.04*Math.sin(i*3)**2);const smoke=c.createRadialGradient(px,py,0,px,py,r);smoke.addColorStop(0,'rgba(230,235,238,'+burnout.smoke*.30+')');smoke.addColorStop(1,'rgba(230,235,238,0)');c.fillStyle=smoke;c.fillRect(px-r,py-r,r*2,r*2);}}
  c.restore();
@@ -954,7 +997,7 @@ function draw(c,w,h,run,phase,now,greenAt,p,burnout,shutdown,stagePos=0,treeLigh
  for(let i=0;i<2;i++){const z=1340-distance;if(z>8&&z<550){const a=project(i?27:-11,z),sw=8.0*a.s,sh=3.9*a.s;c.fillStyle='#30383d';c.fillRect(a.x-a.s*.22,a.y-12*a.s,a.s*.44,12*a.s);c.fillStyle='#10191e';c.fillRect(a.x-sw/2,a.y-12*a.s,sw,sh);c.strokeStyle='#a2aaae';c.lineWidth=Math.max(1,a.s*.13);c.strokeRect(a.x-sw/2,a.y-12*a.s,sw,sh);const value=i?(greenAt&&(now-greenAt)/1000>=p.opponent.rt+p.opponent.et?p.opponent.et.toFixed(3):'— —'):(run?.splits?.et?run.splits.et.toFixed(3):'— —');c.fillStyle='#ffc05c';c.font='bold '+clamp(a.s*1.65,5,23)+'px monospace';c.textAlign='center';c.fillText(value,a.x,a.y-9.4*a.s,sw*.92);}}
  drawTimingBlocks(c,w,h,project,distance,7.3,.38,.78,.42);
  const rival=p.opponent||{solo:true};
- drawOpponent(c,w,h,project,rival,opponentPosition(rival,run,phase,now,greenAt,distance,shutdown),{cx:15.5,lateral:.365,vertical:1,eyeOffset:17,spriteImage:assets.opponentSprite});
+ drawOpponent(c,w,h,project,rival,opponentPosition(rival,run,phase,now,greenAt,distance,shutdown),{cx:15.5,lateral:.365,vertical:1,eyeOffset:17,cameraX:lat,near,spriteImage:assets.opponentSprite});
  drawStarterTree(c,w,h,project,distance,treeLights,7.3,12/focal);
  if(phase==='burnout-active'&&burnout?.smoke>0){for(let i=0;i<24;i++){const x=w*(.03+i*.041),y=h*.64+Math.sin(now*.006+i)*22;c.beginPath();c.ellipse(x,y,30+Math.sin(i+now*.001)*10,23,0,0,Math.PI*2);c.fillStyle='rgba(230,232,232,'+(.15*burnout.smoke)+')';c.fill();}}
  c.restore();
