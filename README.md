@@ -1,3 +1,24 @@
+# DragRaceWeek — v0.42
+**World championship standings & PRI awards**
+
+## Install
+Export your career from Save & Settings first. Install over v0.41.2. Replace index.html, README.md, game/data.js, game/model.js and game/app.js. Keep game/race.js, game/style.css, game/paint.js and all existing assets. No new artwork. Verify v0.42 after GitHub Pages deploys.
+
+## Championships
+Open Championship from the Garage, Calendar, Career Results, More, or the Points tab at the track. Choose Overall or any of the six classes, and switch between career years.
+- The best eight of twelve event scores count. Major, endurance and regional events retain their existing weighted points. The overall title uses all event points (including class podium bonuses); a class title counts only events entered in that specific class. Points ties use counted-event wins, podiums, finishes, then alphabetical driver name. Changing cars or classes does not reset a driver's overall score.
+- All AI racers run on the scheduled calendar, even if the player skips a race. When the scheduled end date passes, the event uses the same seeded v0.41.2 daily pace, weather, reliability and attrition simulation as a new attended race. Previously completed races are never regenerated. DNF racers retain earned daily points but receive no completion or class-podium bonus. A skipped event gives the player zero points; practice does not count.
+- Click a driver to see their car, season-by-season results, counted/dropped points, starts, finishes, DNFs, wins, best ET, best event average and championship titles. Click individual events to see the complete finishing order and daily slips, including red DNF rows.
+- The PRI / World Championship Awards panel shows the overall and six class champions after all twelve races settle; titles are formally recorded once the in-game date reaches December 10. Earlier seasons remain available. This is a standings/awards screen, not a separate ceremony minigame or cash payout.
+- New attended and skipped events use a consistent named field plus fictional supporting drivers in Small Tire, Naturally Aspirated, Stick Shift and Street. Regional events have fewer entries than majors. Fictional support cars and simulated results are not claims about real racers.
+- Background event slips and complete averages participate in the pass/weekly benchmark and track record books. New official event record bonuses compare with previous settled background results as well as official archives. Earlier player points and results stay intact.
+- Existing v0.41.2 saves import automatically. Earlier skipped races are reconstructed using the saved pace seed and current difficulty/failure settings (exact historical settings cannot be recovered). Previously submitted days, active event fields, cash, contracts and cars are unchanged. Background results are frozen once saved. No new vehicle or cockpit artwork.
+
+## Verification
+Automated tests passed for calendar-triggered simulation, matching attended/skipped rival results, all six classes, player archive and point preservation, record points after a skipped race, DNF scoring, best-eight selection, stable results after setting changes, old save migration, PRI awards, year rollover, day-by-day results, year/class filters, driver profiles, and UI navigation. Browser-based mobile layout and live GitHub deployment have not been tested.
+
+---
+
 # DragRaceWeek — v0.41.2
 **Breakable pass and weekly-average benchmarks**
 
