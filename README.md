@@ -1,3 +1,24 @@
+# DragRaceWeek — v0.43
+**PRI Show & offseason**
+
+## Install
+Export a career backup from Save & Settings first. Install over v0.42. Replace exactly these five files: index.html, README.md, game/data.js, game/model.js and game/app.js. Keep all other game files and assets. No new artwork. Verify v0.43 after GitHub Pages deploys.
+
+## Attend PRI
+Finish or settle all twelve scheduled racing events and return home. Open PRI & Offseason from the Garage, More, Calendar or Championship. The Indianapolis show is December 10–12. Travel to PRI automatically advances the clock to show opening if necessary, then adds two simulated travel hours. There is no admission or travel charge in this version; regular clock-based crew expenses, jobs and market updates continue. Return home after the show; attendance is optional. Skipping does not erase titles or results.
+
+- Review the season: overall position, counted points, starts, finishes, DNFs, wins and class standings. The existing best-eight scoring, competition difficulty and archived results remain unchanged.
+- Attend the ten-award ceremony. Reveal the six class champions, quickest pass, quickest completed weekly average, endurance award (most completed events, then counted points), and the overall World Champion. Awards use the game's recorded results. No extra cash or repeated award payouts.
+- Visit sponsor booths. Current reputation, category exclusivity, available slots and prior-year contract commitments determine eligibility. Reserve next year's contracts; cancel before leaving PRI. Contracts and signing payments activate on January 1, not at the show. Existing sponsor deals expire normally.
+- Visit the product showcase. Six fictional in-game parts are introduced in pairs on January 1 of Years 2, 3 and 4. Preview them at the previous PRI, then buy through the regular marketplace when released. They have modest quality improvements rather than new engine power. Real brands are used as references; these are not actual product announcements or offers.
+- Plan the next season: choose an owned (or future) project, target class, goal and planned events. Planning is free and does not register or pay for entries. A planned owned, operational car is preselected for planned events when eligible. Normal registration still applies. The plan remains saved after rollover.
+- Return home, finish garage preparation and explicitly start the next year. Normal annual income, weekly expenses, workshop orders and sponsor activation are processed during the time advance. Prior results, championship titles, cars and saved progress carry forward.
+
+## Verification
+Automated model and UI tests passed for v0.42 migration, frozen results, eligibility, ceremony, time progression, contract review/reserve/cancel, sponsor restrictions, save/resume at PRI, scheduled parts releases, season planning, January 1 activation, optional skipping and next-season registration defaults. Previous championship and sponsor regression checks passed. The live iPhone layout and GitHub Pages deployment were not tested.
+
+---
+
 # DragRaceWeek — v0.42
 **World championship standings & PRI awards**
 
