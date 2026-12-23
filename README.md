@@ -1,3 +1,23 @@
+# DragRaceWeek — v0.41.1
+**Realistic rival pace & historic milestones**
+
+## Install
+Export your career from Save & Settings first. Install over v0.41. Replace index.html, README.md, game/data.js, game/model.js and game/app.js. Keep game/race.js, style.css, paint.js, and all other existing files and assets. No new assets. Verify v0.41.1 after GitHub Pages deploys.
+
+## Changes
+- The supplied 5.940-second fastest event pass is the starting simulation benchmark, not an enforced speed limit. Seven elite rivals (Bailey, Bryant Goldstone, Dunphy, Larson, Miller, LaSala and Schroeder) have separate normal pace, exceptional-pass potential and consistency ratings. Normal daily submissions are generally low-to-mid sixes. High fives are rare when prep, condition, tune and luck align.
+- Conservative and fallback slips, daily car condition and existing attrition make endurance matter. Racer week details show the new simulated strategy and condition, where recorded. New pace applies to Test & Tune opponents as well.
+- Rival progress begins in Year 4 and is gradual, with bounded improvements to typical pace and exceptional potential. Mid-five-second passes are not part of early-career typical performance. There is no artificial 6.000 average floor. The first completed sub-six average is a historic milestone, not a guaranteed result on a specific date.
+- Career Results now shows the starting 5.940 benchmark, the quickest logged player or rival pass, and the first finalized sub-six event average (all achievers at that event). Individual passes still count immediately, even after a DNF; a partial event average does not qualify. Earlier results and already-submitted fields are preserved even if they used old pace assumptions.
+- Only exceptionally fast player garage ET estimates below 5.90 are slightly compressed; ordinary build estimates, launch/steering controls and existing slips are unchanged. Rival progression is simulated; new player performance parts and technology progression are not included.
+
+All rival pace and progression ratings are gameplay estimates, not real drivers’ confirmed records. The 5.940 benchmark was supplied by the user.
+
+## Verification
+Automated tests sampled 24 simulated seasons: during Years 1–3 each of the seven elite rivals recorded occasional high-five-second submissions, with no completed sub-six event averages. Later seasons produced sub-six averages without a hard floor. Tested immediate records, finalized milestones, DNF exclusion from personal average milestones, old v0.41 save and submitted field preservation, day clocks, fatigue, sponsor payments, simulated UI and cockpit artwork regressions. Live iPhone testing remains.
+
+---
+
 # DragRaceWeek — v0.41
 **Live records, realistic rival pace & one-and-done**
 
