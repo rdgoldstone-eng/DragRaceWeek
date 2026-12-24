@@ -1,3 +1,20 @@
+# DragRaceWeek — v0.46
+**Parts expansion & organized marketplace**
+
+## Install
+Export a career backup in Save & Settings. Install over v0.45. Replace these seven files: index.html, README.md, game/data.js, game/model.js, game/app.js, game/race.js and game/style.css. Keep all other files and assets. Wait for GitHub Pages to deploy; confirm the v0.46 banner. No new artwork or other assets are required.
+
+## Marketplace
+Car Market and Parts Store have separate, compact navigation. Car categories scroll horizontally, with a search field, optional filters, sort, budget toggle and existing list/gallery views. The inventory and garage-space summaries remain visible. The Parts Store has five departments: All parts, Powertrain, Chassis & tires, Fuel & electronics, and Cooling & service. Search by brand, model, category or specification, filter by category or brand, sort by price, quality, power rating or name, and optionally hide unaffordable new parts. Nine parts per page. Select any owned car for fit checks without changing your active garage car. Fits only hides incompatible parts and power-rating warnings. Part detail shows current vs projected output, ET and reliability for a new part, plus fit and power ratings, new/used prices and available inventory space. Purchases still go into inventory and must be installed separately.
+
+## Expanded parts catalog
+67 new items (136 total including the naturally aspirated placeholder, 129 purchasable in Year 1). More short-block and complete engine choices, nitrous, single and twin turbos, centrifugal and positive-displacement superchargers, automatic and manual transmissions including Powerglide, race and street tires, suspension and brakes, rear axle/gear combinations, fuel systems, cooling, ECU/dash and service components. New parts have simulated ratings and prices. New engine power ceilings, transmission capacity, and rear axle and fuel system ratings constrain builds. New transmissions supply their gear count, new rear ends influence effective gearing, and new power adders influence early power delivery. Existing parts and stock preset physics are preserved; no automatic upgrades or price changes to existing saved parts. The specifications are illustrative game balance, not verified real-world product specs.
+
+## Verification
+Automated save migration, original-car metrics, existing race tuning/data logs, new-part fit checks, new and used purchases, installation, gear count/ratio, simulated passes, market navigation/search/filter/sort/detail/fit/pagination and builder shortcut tests passed. PRI, championship and sponsor regression tests passed. Live iPhone rendering and GitHub deployment have not been verified.
+
+---
+
 # DragRaceWeek — v0.45
 **Advanced tuning & pass data logs**
 
