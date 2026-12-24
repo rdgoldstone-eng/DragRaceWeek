@@ -1,3 +1,15 @@
+# DragRaceWeek — v0.47.3
+
+## Candy red ghost flames
+
+Install over v0.47.2. Export a career backup first. Replace the six included files (index.html, README.md, game/app.js, game/data.js, game/model.js and game/paint.js). Retain existing game/style.css, game/race.js and all assets. Verify v0.47.3 on the header after publishing.
+
+In the Paint Shop, select Black paint, Ghost flames, and the new Candy red swatch (#b91e30). The translucent colored pigment preserves the black clear coat's highlights, follows the existing flame shape and fades toward the doors. Custom saturated colors on dark paint use the same blending. Neutral ghost flames, ghost flames on lighter paint, all classic decals, pricing and car sales are unchanged. Stored designs use the new renderer automatically without another charge. Cockpit tint follows the selected ghost color; no new artwork or racing assets.
+
+Automated checks passed for all distinct paintable models: red hue, subdued contrast, protected areas, unchanged gray ghost flames and other decal styles, save migration, UI select/preview/apply/reload, and car sale regression. Visual preview rendered using actual game assets; phone/GitHub deployment not verified.
+
+---
+
 # DragRaceWeek — v0.47.2
 
 ## Body-line decals & car sales
