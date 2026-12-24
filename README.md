@@ -1,3 +1,15 @@
+# DragRaceWeek — v0.47.4
+
+## Solid repaint / original paint bleed-through fix
+
+Install over v0.47.3. Export a career backup from Save & Settings first. Replace the five included files: index.html, README.md, game/data.js, game/model.js and game/paint.js. Keep game/app.js, game/style.css, game/race.js and all existing assets. Verify v0.47.4 on the header after GitHub Pages deploys.
+
+Solid repaint now replaces the underlying paint color across the full painted panel, keeping the captured lighting and narrow specular highlights. Updated legacy body masks include missed painted edges, while protected lights, glass, wheels and trim remain outside the measured masks. Contrasting factory paint on selected older cars is neutralized before applying a custom repaint; detectable donor-color floor reflections are also corrected. Original factory artwork remains unchanged when the factory finish is selected. Saved custom finishes render automatically with no extra charge, and existing decals, including candy-red ghost flames, remain supported.
+
+Verified with automated checks on all distinct paintable models, protected apertures, original factory artwork, decal visibility, previous save migration, candy red paint shop UI, and vehicle sales. Visual comparisons rendered with actual game assets. iPhone and GitHub deployment not verified. Older baked-in factory graphics, reflections, and approximate early vehicle masks can still require per-car refinement. This update is appearance-only; it changes neither performance nor paint prices.
+
+---
+
 # DragRaceWeek — v0.47.3
 
 ## Candy red ghost flames
