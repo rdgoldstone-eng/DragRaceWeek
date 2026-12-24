@@ -1,4 +1,4 @@
-/* DragRaceWeek v0.45 — original dependency-free quarter-mile simulation and canvas cockpit. */
+/* DragRaceWeek v0.46 — original dependency-free quarter-mile simulation and canvas cockpit. */
 (function(root){
 'use strict';
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)), MPH=3600/5280, DIST=1320, K=2.45;
@@ -41,7 +41,7 @@ function createLaunch(profile,rpm=4000,boost=60){return {rpm:[3000,4000,5000].in
 function stepLaunch(l,dt,held,pedal){const x=held?clamp(pedal,0,1):0;l.charge+=(x-l.charge)*Math.min(1,clamp(dt,0,.12)*(x>l.charge?5:8));return l;}
 function launchPower(l){return l?.method==='Transbrake'?clamp(.94+(l.rpm-4000)/17000+((l.boost??60)-60)*.0018,.73,1.10)*(.76+.24*l.charge/100):1;}
 function create(profile,rt=0){
- const et=clamp(profile.et,5.3,30),base=curve(et),ratio=profile.calibration?.gearing==='Short'?.975:profile.calibration?.gearing==='Tall'?1.025:1;
+ const et=clamp(profile.et,5.3,30),base=curve(et),ratio=(profile.calibration?.gearing==='Short'?.975:profile.calibration?.gearing==='Tall'?1.025:1)*(profile.axleRatio?clamp(3.5/profile.axleRatio,.96,1.04):1);
  const vmax=base.vmax*ratio,rate=base.rate/(ratio*ratio);
  return {profile:{...profile,et},rt,rate,vmax,time:0,distance:0,speed:0,x:0,sideSpeed:0,spin:0,wheelie:0,throttle:0,steer:0,steerFiltered:0,peakSpeed:0,gear:1,shiftTime:0,bogTime:0,shifts:0,spinSeconds:0,wheelieSeconds:0,liftSeconds:0,maxOffset:0,launchThrottle:null,samples:[],mode:'Unknown',done:false,reason:null,splits:{sixty:null,threeThirty:null,eighth:null,eighthMph:null,thousand:null,et:null,mph:null}};
 }
@@ -91,7 +91,7 @@ function step(r,dt,pedal,steering,assisted=false){
   // A high launch setting/aggressive tune still allows over-demand and wasted grip.
   const extra=casual?.015:p.tune==='Aggressive'?.048:p.tune==='Conservative'?.018:.027;
   const allowance=extra+(l?.method==='Transbrake'?Math.max(-.02,(lp-.95)*.13)*launchFade:0);
-  const power=tunePower(p,r.distance),requested=throttle*power*(l?.method==='Transbrake'?1+(lp-1)*launchFade:1);
+  const power=tunePower(p,r.distance),delivery=1-(1-(p.powerResponse??1))*clamp(1-speedRatio/.45,0,1),requested=throttle*power*delivery*(l?.method==='Transbrake'?1+(lp-1)*launchFade:1);
   const delivered=sim?clamp(requested,0,1):clamp(Math.min(requested,cap+Math.max(0,allowance)),0,1);
   const excess=Math.max(0,delivered-cap),spinTarget=clamp(excess/(p.tireType==='Radial'?.22:.27),0,1);
   r.spin+=(spinTarget-r.spin)*Math.min(1,h*(spinTarget>r.spin?11:delivered<cap-.03?16:sim?4.5:9));

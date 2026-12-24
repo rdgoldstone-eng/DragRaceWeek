@@ -1,7 +1,7 @@
-/* DRAGRACEWEEK 0.32 — prototype catalog. Names are references; costs and performance are game values. */
+/* DRAGRACEWEEK 0.46 — prototype catalog. Names are references; costs and performance are game values. */
 (function(root){
 const slots=[
- ['engine','Engine assembly'],['adder','Power adder'],['trans','Transmission'],['tires','Race tires'],['streetTires','Street tires'],['suspension','Suspension'],['fuel','Dual fuel system'],['ecu','Engine management'],['dash','Race dash'],['rear','Rear end'],['cooling','Cooling'],['brakes','Brakes'],['oil','Engine oil'],['headers','Headers']
+ ['engine','Engine assembly'],['adder','Power adder'],['trans','Transmission'],['tires','Race tires'],['streetTires','Street tires'],['suspension','Suspension'],['fuel','Fuel system'],['ecu','Engine management'],['dash','Race dash'],['rear','Rear end'],['cooling','Cooling'],['brakes','Brakes'],['oil','Engine oil'],['headers','Headers']
 ];
 const P=(id,slot,brand,name,price,extra={})=>({id,slot,brand,name,price,quality:75,...extra});
 const parts=[
@@ -68,6 +68,74 @@ const parts=[
  P('vpoil','oil','VP Racing','Race oil service kit',140,{quality:89}),
  P('stockHead','headers','OEM','Stock exhaust assembly',250,{quality:60}),
  P('raceHead','headers','Performance','Race headers package',1200,{quality:88}),
+ // v0.46 expanded catalog: assembly names, capacity, pricing and ratings are simulated.
+ P('sbf347','engine','Ford Performance','347 small-block stroker',5400,{family:'SBF',hp:440,powerLimit:800,quality:79}),
+ P('sbc383','engine','Chevrolet Performance','383 stroker',5700,{family:'SBC',hp:470,powerLimit:850,quality:80}),
+ P('sbc427','engine','Ultra Tech','427 race small block',17800,{family:'SBC',hp:740,powerLimit:1600,quality:89}),
+ P('ls53','engine','GM','5.3L iron LS',2600,{family:'LS',hp:355,powerLimit:750,quality:74}),
+ P('ls427','engine','Ultra Tech','427 forged LS race package',15800,{family:'LS',hp:750,powerLimit:2000,quality:90}),
+ P('bbc540','engine','Chevrolet Performance','540 big-block assembly',14500,{family:'BBC',hp:780,powerLimit:1500,quality:85}),
+ P('bbc632','engine','Pat Musi','632 cu in race big block',39500,{family:'BBC',hp:1180,powerLimit:2700,quality:94}),
+ P('hemi426','engine','Mopar','426 Hemi street/strip',18500,{family:'HEMI',hp:600,powerLimit:1150,quality:87}),
+ P('hemi572','engine','Aftermarket','572 race Hemi',46500,{family:'HEMI',hp:1240,powerLimit:3300,quality:94}),
+ P('coyote302F','engine','Ford Performance','302 forged Coyote',21500,{family:'COYOTE',hp:610,powerLimit:1650,quality:91}),
+ P('2jzStage2','engine','Aftermarket','3.0L forged 2JZ',22000,{family:'2JZ',hp:760,powerLimit:1900,quality:91}),
+ P('smxPro','engine','Steve Morris Engines / Brian Robbins','SMX Pro race assembly',112000,{family:'SMX',hp:1570,powerLimit:3900,quality:97}),
+ P('nitrousPlate','adder','Nitrous Express','Progressive plate kit',1050,{powerType:'Nitrous',mult:1.19,response:.99,quality:75,fit:['SBF','SBC','LS','BBC','OLDS','MOPAR','HEMI','PONTIAC','AMC']}),
+ P('nitrousMulti','adder','Nitrous Express','Multi-stage direct-port kit',5400,{powerType:'Nitrous',mult:1.6,response:.97,quality:89,fit:['SBC','BBC','LS','HEMI','SMX','OLDS','MOPAR']}),
+ P('turbo62','adder','BorgWarner','Single 62 mm street turbo',3400,{powerType:'Turbo',boosted:true,mult:1.48,response:.98,quality:80,fit:['SBF','SBC','LS','COYOTE','2JZ','MODULAR','BUICK']}),
+ P('turbo80','adder','Precision','Single 80 mm race turbo',7600,{powerType:'Turbo',boosted:true,mult:1.84,response:.91,quality:89,fit:['SBF','SBC','LS','BBC','COYOTE','2JZ','HEMI']}),
+ P('turbo88','adder','Precision','Single 88 mm race turbo',9400,{powerType:'Turbo',boosted:true,mult:1.98,response:.86,quality:90,fit:['LS','BBC','SMX','HEMI','2JZ']}),
+ P('twin68','adder','Stainless Diesel','Twin 68 mm turbo kit',10200,{powerType:'Turbo',boosted:true,mult:1.9,response:.96,quality:88,fit:['SBF','SBC','LS','COYOTE','2JZ','BBC']}),
+ P('twin88','adder','Precision','Twin 88 mm race turbos',17900,{powerType:'Turbo',boosted:true,mult:2.2,response:.91,quality:94,fit:['LS','BBC','SMX','HEMI']}),
+ P('twin106','adder','Stainless Diesel','Twin 106 mm Pro race kit',28500,{powerType:'Turbo',boosted:true,mult:2.44,response:.86,quality:96,fit:['BBC','SMX','HEMI']}),
+ P('proD1','adder','ProCharger','D-1X street/strip kit',6400,{powerType:'Centrifugal',boosted:true,mult:1.52,response:.93,quality:83,fit:['SBF','SBC','LS','BBC','COYOTE','MODULAR','HEMI']}),
+ P('proF3','adder','ProCharger','F-3 race kit',17500,{powerType:'Centrifugal',boosted:true,mult:2.17,response:.91,quality:94,fit:['BBC','SMX','LS','HEMI']}),
+ P('roots671','adder','Aftermarket','6-71 Roots blower kit',9200,{powerType:'Roots',boosted:true,mult:1.67,response:1,quality:83,fit:['SBC','BBC','HEMI','OLDS','MOPAR','PONTIAC']}),
+ P('screwRace','adder','Aftermarket','Screw blower race kit',29500,{powerType:'Screw',boosted:true,mult:2.35,response:1,quality:94,fit:['HEMI','BBC','SMX']}),
+ P('glideStreet','trans','ATI','Powerglide street/strip 2-speed',4200,{fit:['SBC','LS','BBC','OLDS','SBF'],limit:1000,quality:82,gears:2,transbrake:true}),
+ P('glideRace','trans','Rossler','Powerglide race 2-speed',12600,{fit:['SBC','BBC','LS','SMX','HEMI','SBF','COYOTE','2JZ'],limit:2500,quality:94,gears:2,transbrake:true}),
+ P('th350Built','trans','Aftermarket','Built TH350 3-speed',3300,{fit:['SBC','BBC','LS','OLDS','BUICK','PONTIAC'],limit:900,quality:78,gears:3}),
+ P('th400Stage2','trans','ATI','TH400 Stage 2 3-speed',10200,{fit:['SBC','BBC','LS','SMX','OLDS','BUICK','PONTIAC','HEMI','SBF','COYOTE','2JZ','MOPAR','AMC'],limit:2700,quality:93,gears:3,transbrake:true}),
+ P('th400Pro','trans','Rossler','TH400 Pro 3-speed',21500,{fit:['SBC','BBC','LS','SMX','HEMI','SBF','COYOTE','2JZ'],limit:4400,quality:98,gears:3,transbrake:true}),
+ P('c4Built','trans','Ford','Built C4 3-speed',3600,{fit:['SBF','MODULAR','COYOTE'],limit:950,quality:80,gears:3,transbrake:true}),
+ P('727Race','trans','TorqueFlite','Race 727 3-speed',5700,{fit:['AMC','MOPAR','HEMI'],limit:1500,quality:88,gears:3,transbrake:true}),
+ P('t56Mag','trans','TREMEC','Magnum 6-speed manual',6100,{fit:['SBF','SBC','LS','BBC','MOPAR','HEMI','COYOTE','MODULAR'],limit:1150,quality:86,gears:6,manual:true}),
+ P('liberty5','trans','Liberty’s Gears','5-speed race manual',18400,{fit:['SBF','SBC','BBC','LS','SMX','COYOTE','2JZ','HEMI','MOPAR','AMC','OLDS'],limit:3200,quality:96,gears:5,manual:true}),
+ P('radial235','tires','Mickey Thompson','235/60R15 drag radial set',860,{size:'Small',type:'Radial',quality:73}),
+ P('radial275','tires','Mickey Thompson','275/60R15 race radial set',1550,{size:'Small',type:'Radial',quality:89}),
+ P('radial315','tires','Hoosier','315 race radial set',2050,{size:'Big',type:'Radial',quality:93}),
+ P('slick28','tires','Hoosier','28×10.5 slick set',1350,{size:'Small',type:'Slick',quality:84}),
+ P('slick29','tires','Mickey Thompson','29.5×10.5 slick set',1490,{size:'Small',type:'Slick',quality:87}),
+ P('slick34','tires','Hoosier','34.5×17 slick set',2400,{size:'Big',type:'Slick',quality:95}),
+ P('streetBudget','streetTires','All-season','Budget highway tire set',480,{quality:64}),
+ P('streetTour','streetTires','Performance','Touring wheel & tire set',1480,{quality:89}),
+ P('leafBars','suspension','CalTracs','Leaf spring traction package',1450,{quality:70}),
+ P('adjShocks','suspension','QA1','Adjustable drag shocks & springs',3300,{quality:82}),
+ P('ladder','suspension','Aftermarket','Ladder-bar suspension package',4200,{quality:87}),
+ P('fourlink','suspension','Menscer','Adjustable race four-link package',8800,{quality:98}),
+ P('rear373','rear','Moser','8.8-inch axle · 3.73 gear',1900,{quality:78,ratio:3.73,limit:950}),
+ P('rear325','rear','Strange','9-inch race axle · 3.25 gear',4100,{quality:92,ratio:3.25,limit:2400}),
+ P('rear411','rear','Moser','9-inch race axle · 4.11 gear',4250,{quality:92,ratio:4.11,limit:2400}),
+ P('rear350Pro','rear','Strange','Pro race rear end · 3.50 gear',7800,{quality:98,ratio:3.50,limit:4400}),
+ P('fuelGas','fuel','Aeromotive','Gasoline street/strip EFI',1150,{quality:76,dual:false,fuels:'Gasoline',limit:700}),
+ P('fuelE85','fuel','Aeromotive','E85 high-flow EFI',2400,{quality:86,dual:false,fuels:'E85',limit:1500,streetBonus:11}),
+ P('fuelMeth','fuel','FuelTech','Methanol race fuel system',4300,{quality:91,dual:false,fuels:'Methanol',limit:3000,streetBonus:-5}),
+ P('fuelDualE85','fuel','Aeromotive','Dual gasoline / E85 setup',3500,{quality:90,dual:true,fuels:'Gasoline / E85',limit:2100}),
+ P('fuelDualMeth','fuel','FuelTech','Dual gasoline / methanol race setup',7600,{quality:98,dual:true,fuels:'Gasoline / Methanol',limit:4400}),
+ P('holleyTerm','ecu','Holley','Terminator EFI package',1450,{quality:79}),
+ P('holleyDom','ecu','Holley','Dominator race EFI package',3850,{quality:93}),
+ P('ftPro','ecu','FuelTech','Advanced race ECU package',6700,{quality:98}),
+ P('holleyDash','dash','Holley','Digital race dash',950,{quality:84}),
+ P('racepakPro','dash','Racepak','Pro dash and logger package',2900,{quality:97}),
+ P('coolAlum','cooling','Performance','Aluminum radiator & fans',950,{quality:77}),
+ P('coolEndurance','cooling','Performance','Dual-pass endurance cooling',2450,{quality:95}),
+ P('brakeFront','brakes','Strange','Lightweight drag brake package',1750,{quality:87}),
+ P('brakeHD','brakes','Wilwood','Heavy-duty street/strip brakes',2850,{quality:95}),
+ P('oilBudget','oil','Conventional','Street oil service kit',65,{quality:68}),
+ P('oilSyn','oil','Driven','Synthetic race oil service kit',195,{quality:94}),
+ P('headLong','headers','Performance','Long-tube header package',680,{quality:77}),
+ P('headRacePro','headers','Performance','High-flow race header package',2200,{quality:94}),
  // In-game PRI product developments; not announcements of real manufacturer products.
  P('priCool2','cooling','Performance','Endurance cooling package',2850,{quality:96,releaseYear:2,announcement:'More cooling capacity for long street legs.'}),
  P('priRadial2','tires','Hoosier','Endurance small radial set',1850,{size:'Small',type:'Radial',quality:90,releaseYear:2,announcement:'Improved small-tire traction rating.'}),
@@ -348,6 +416,6 @@ const sponsors=[
  {id:'steve-morris',name:'Steve Morris Engines',category:'Engine builder',rep:65,signing:4500,appearance:0,finish:750,win:1500,min:4,discount:10,brand:'Steve Morris Engines / Brian Robbins',requiredSlot:'engine'},
  {id:'title-partner',name:'National Performance Partners',category:'Title sponsor',rep:75,signing:6500,appearance:300,finish:1000,win:1500,min:5,discount:0}
 ];
-root.DRWData={VERSION:'0.45',practiceTracks,sponsors,racers,opponentLooks,SCHEMA:1,slots,parts,models,facilities,equipment,crew,events,rigs,trailers,supplies,trailerComponents,cargoSizes,stock,streetBuild,elite,classes:['Unlimited','Ultimate Iron','Small Tire','Naturally Aspirated','Stick Shift','Street']};
+root.DRWData={VERSION:'0.46',practiceTracks,sponsors,racers,opponentLooks,SCHEMA:1,slots,parts,models,facilities,equipment,crew,events,rigs,trailers,supplies,trailerComponents,cargoSizes,stock,streetBuild,elite,classes:['Unlimited','Ultimate Iron','Small Tire','Naturally Aspirated','Stick Shift','Street']};
 if(typeof module!=='undefined')module.exports=root.DRWData;
 })(typeof globalThis!=='undefined'?globalThis:window);
