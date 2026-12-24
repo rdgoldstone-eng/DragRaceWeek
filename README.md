@@ -1,3 +1,20 @@
+# DragRaceWeek — v0.47
+**Manufacturers, branding & 1953 Studebaker Pro Mod**
+
+## Install
+Export a career backup in Save & Settings. Install over v0.46. Replace these eight files: index.html, README.md, game/data.js, game/model.js, game/app.js, game/paint.js, game/race.js and game/style.css. Upload the new assets/brands folder and assets/cars/studebaker53-pro.webp, merging into your existing assets folder (do not delete other assets). Wait for GitHub Pages to deploy and confirm v0.47. The update contains no previously released vehicle artwork.
+
+## Manufacturers & branding
+Marketplace > Parts store > Shop by brand opens a compact manufacturer directory with logos and counts of available items. Choose a manufacturer to view its catalog across departments, then use existing category, price, compatibility and sorting controls. Clear the active brand to return to all parts. The search and filter dropdown still work. Manufacturer marks also appear on part listings, details, installed assemblies, inventory, installation selections, sponsor offers and current agreements, and PRI booths/product previews. A single lightweight local WebP asset is shared wherever a manufacturer appears. 22 distinct marks; brands without suitable images remain text-only, including Rossler and Stainless Diesel. Real brand names and artwork are reference use; contracts, part specifications, prices and sponsorships are fictional gameplay. See assets/brands/SOURCES.md for logo provenance; verify permission before distributing publicly. Sponsor decals and vehicle graphics are not automatically changed.
+
+## 1953 Studebaker Pro Mod
+Marketplace > Car market > Pro Mod, or search Studebaker. White 1953 Studebaker body, shaved/chopped drag-racing silhouette, closed hood, integrated rear wing and big rear slicks. Fully built, 3,500 HP rated SMX/twin-turbo/TH400 preset, 2,675 lb, Unlimited class, $305,000 nominal dealer price (weekly prices vary). These are game-balance values, not real-car specifications. Includes a dedicated paint/graphics mask and cockpit hood profile. Existing Cutlass and other car artwork are unchanged. Older saves receive a new Studebaker dealer listing without spending money or replacing any owned cars.
+
+## Verification
+Automated model tests and simulated UI flows passed: save migration including an active test outing, new listing and purchase, reload, weekly stock, paint/default art and cockpit, a simulated pass, brand directory and filtering, part details and purchase, installed assembly marks, sponsor menus and terms, PRI, championship and prior tuning/parts regressions. Actual iPhone rendering and live GitHub Pages deployment have not been verified.
+
+---
+
 # DragRaceWeek — v0.46
 **Parts expansion & organized marketplace**
 
