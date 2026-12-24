@@ -1,3 +1,17 @@
+# DragRaceWeek — v0.47.1
+**Classic flames & ghost flames**
+
+## Install
+Export a career backup in Save & Settings. Install over v0.47. Replace seven files: index.html, README.md, game/data.js, game/model.js, game/app.js, game/paint.js and game/style.css. Keep game/race.js and all your existing assets. No new artwork or assets are required. Verify the v0.47.1 banner after GitHub Pages deploys.
+
+## Paint shop
+In Paint & Graphics, select a paintable owned car. Choose Black, then Body graphics > Ghost flames ($750 simulated cost); the default smoky charcoal tint is applied automatically. Choose any custom tint to vary the ghost color. The translucent effect follows the existing body and its highlights, with a fade toward the trailing flame tips. Classic flames ($600) uses the same flowing geometry at full color. Existing purchased flames remain selected and receive the updated shape without a charge. The Studebaker uses dedicated curves fitting its nose, hood, front fender and door, and other cars use adjustable existing surface guides. Dark paint no longer inherits the broad diffuse brightness of the white donor image; narrow highlights and trim are retained. Existing unpainted vehicle artwork is unchanged. You can combine flames with existing hood decals and lettering. The cockpit reflects the selected flame tint in its simplified hood renderer. The effect is appearance-only; there is no performance change.
+
+## Verification
+Automated v0.47 save migration, price, save/reload, original artwork, unchanged performance, contrast limits, all current paintable models, live preview, tint selection, compare, apply, marketplace and PRI regression checks passed. Real iPhone and GitHub deployment not verified. Legacy body contours can still need individual refinement; the in-game renderer approximates the reference design rather than reproducing its separate photorealistic image.
+
+---
+
 # DragRaceWeek — v0.47
 **Manufacturers, branding & 1953 Studebaker Pro Mod**
 
