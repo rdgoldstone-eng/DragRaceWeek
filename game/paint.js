@@ -654,17 +654,30 @@ function graphicMask(p,style,options={}){
  if(style==='ghost-flames')ghostFade(ctx,a);
  return g;
 }
+function darkColorPigment(c,hi,lo){
+ const range=hi-lo,weight=smooth(range,9,65);
+ // Keep the reflected black lacquer intact. Only the chromatic part of the
+ // selected color contributes the candy tint. Scale all channels together.
+ const strength=Math.min(52,range*.31),lift=Math.min(4,lo*.065);
+ return {weight,delta:c.map(n=>lift+(range?(n-lo)/range*strength:0))};
+}
 function draw(canvas,p,look={}){
  const {source,body,shade,shine,darkShine,coverage,a}=p,[,,w,h]=a.crop;
  if(canvas.width!==w)canvas.width=w;if(canvas.height!==h)canvas.height=h;
  const ctx=canvas.getContext('2d'),baseColor=rgb(look.paint);
  const layers=[];
- const add=(style,color,options={})=>{const c=rgb(color)||[232,232,232];layers.push({c,ghost:style==='ghost-flames',glint:.65+.35*clamp(Math.max(...c)/180,0,1),mask:graphicMask(p,style,options).getContext('2d').getImageData(0,0,w,h).data});};
+ const add=(style,color,options={})=>{
+   const c=rgb(color)||[232,232,232],hi=Math.max(...c),lo=Math.min(...c);
+   layers.push({c,ghost:style==='ghost-flames',glint:.65+.35*clamp(hi/180,0,1),
+     // Fade between the existing neutral ghost effect and transparent colored
+     // candy pigment. A shared chroma factor avoids independent RGB clipping.
+     pigment:darkColorPigment(c,hi,lo),mask:graphicMask(p,style,options).getContext('2d').getImageData(0,0,w,h).data});};
  if(look.graphic&&look.graphic!=='none')add(look.graphic,look.accent);
  if(look.hood)add('hood-'+look.hood.style,look.hood.color);
  if(look.door)add('door-text',look.door.color,{text:look.door.text});
  if(!baseColor&&!layers.length){ctx.drawImage(p.base,0,0);return;}
  const darkPaint=baseColor&&Math.max(...baseColor)<80;
+ const bodyDark=darkPaint?1-smooth(Math.max(...baseColor),32,80):0;
  const baseGlint=baseColor ? .65+.35*clamp(Math.max(...baseColor)/180,0,1):1;
  const out=ctx.createImageData(w,h);out.data.set(source.data);
  for(let i=0;i<out.data.length;i+=4){
@@ -680,7 +693,19 @@ function draw(canvas,p,look={}){
        // Bound the change relative to the underlying paint. Preserve the same
        // local shadows and specular reflections, even when a bright tint is chosen.
        const delta=clamp(graphic-transformed,-46,46)*(.40+.18*clamp(light,0,1));
-       transformed+=delta*ga;
+       // Candy ghost colors on dark paint must retain hue. The former
+       // channel-by-channel cap made saturated red highlights turn gray.
+       // Tint is translucent, modified by local lighting and the existing
+       // front-to-rear flame fade, and nearly absent in bright reflections.
+       const pigment=layer.pigment;
+       if(darkPaint&&pigment.weight>0){
+         const mix=pigment.weight*bodyDark;
+         const lacquer=clamp(light,0,1.15)*(.44+glint*.90)*(1-glint*.40);
+         const candy=pigment.delta[k]*lacquer;
+         // A translucent pigment falls away faster toward the tips than an
+         // opaque decal. Keep the old neutral effect and antialias intact.
+         transformed+=delta*(1-mix)*ga+candy*mix*Math.pow(ga,1.55);
+       }else transformed+=delta*ga;
       }else transformed=transformed*(1-ga)+graphic*ga;}
      out.data[i+k]=Math.round(original+(transformed-original)*alpha);
    }
