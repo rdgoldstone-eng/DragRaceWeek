@@ -301,6 +301,24 @@ function prepare(id,image,factory=canvasFactory){
    for(let i=0;i<body.length;i+=4){if(area[i+3]&&luma[i/4]>.34){body[i]=body[i+1]=body[i+2]=255;body[i+3]=Math.max(body[i+3],area[i+3]);}}
    const image=mc.createImageData(w,h);image.data.set(body);mc.putImageData(image,0,0);
  }
+ // Cutlass 442: the grille and lamp cutouts used to include their painted
+ // surrounds, and the early sill/roof silhouette missed some of the gold metal.
+ // Recover only the gold material inside measured bands, not the lenses,
+ // chrome bumper, wheels, glass, or the turn signals.
+ if(a===map.cutlass70){
+   const bands='19,190 51,185 182,187 186,223 173,224 142,224 93,224 83,223 21,222|124,169 155,137 171,132 246,132 273,135 293,144 317,164 329,172 315,176 294,154 273,141 250,138 174,139 158,144 133,169|174,220 190,221 204,215 212,203 226,196 238,202 247,216 245,241 253,245 307,228 314,212 322,195 334,194 340,212 340,224 310,234 251,251 243,251 240,221 233,209 223,207 215,213 209,232 201,248 183,247|246,137 255,137 255,172 247,173|135,164 250,165 263,172 133,172|293,146 316,162 339,172 351,180 354,193 354,214 344,225 339,221 351,211 352,193 345,181 317,170 300,155|181,240 202,237 202,248 181,249|245,241 310,227 310,234 245,251';
+   const zone=factory(w,h),zc=zone.getContext('2d');
+   maskPolys(zc,bands.split('|').map(poly=>pts(poly).map(([u,v])=>[u+x,v+y])),[x,y]);
+   zc.globalCompositeOperation='destination-out';
+   maskPolys(zc,['189,220 202,220 202,225 189,225','191,228 203,228 203,235 191,235'].map(poly=>pts(poly).map(([u,v])=>[u+x,v+y])),[x,y]);
+   const gate=zc.getImageData(0,0,w,h).data;
+   for(let i=0;i<body.length;i+=4){
+     if(!gate[i+3])continue;
+     const r=source.data[i],g=source.data[i+1],b=source.data[i+2],gold=smooth(r-b,4,17)*smooth(g-b,1,7)*(1-smooth(r-g,55,95));
+     if(gold>.003){body[i]=body[i+1]=body[i+2]=255;body[i+3]=Math.max(body[i+3],Math.round(gate[i+3]*gold));}
+   }
+   const image=mc.createImageData(w,h);image.data.set(body);mc.putImageData(image,0,0);
+ }
  const shade=new Float32Array(w*h),shine=new Float32Array(w*h),darkShine=new Float32Array(w*h),coverage=new Float32Array(w*h);
  const box=(arr,x0,y0,x1,y1)=>arr[y1*stride+x1]-arr[y1*stride+x0]-arr[y0*stride+x1]+arr[y0*stride+x0];
  const radius=Math.max(4,Math.round(w*.018));
@@ -327,6 +345,35 @@ function prepare(id,image,factory=canvasFactory){
  // source is no longer mixed into fully painted pixels; only antialiased
  // silhouette boundaries retain fractional coverage.
  const repaint=neutralizeFactoryMaterial(a,source,body,shade,shine,darkShine,w,h,factory);
+ // Older source tiles have few pixels across the hood and strong baked-in
+ // reflections. The former high-pass threshold amplified these into white
+ // outlines. Map the entire lighting range continuously, then gently filter
+ // specular energy within the body mask (never across glass/trim). Dedicated
+ // new high-resolution illustrations keep their already-approved finish.
+ let softDark=null;
+ if(w<=700){
+   const raw=new Float32Array(w*h);softDark=new Float32Array(w*h);
+   for(let j=0;j<raw.length;j++){
+     if(!body[j*4+3])continue;
+     const l=luma[j],normalized=clamp(l*clamp(.43/median,.62,1.20),0,1);
+     const tone=.145*Math.pow(normalized,1.45)+.235*Math.pow(normalized,3.4);
+     // The material correction removes factory-stripe brightness; don't
+     // restore it as a specular highlight.
+     const correction=repaint?clamp(repaint.shade[j]/Math.max(.1,shade[j]),.56,1.45):1;
+     raw[j]=clamp(tone*Math.pow(correction,.35),0,.40);
+   }
+   const kernel=[1,2,1];
+   for(let py=0;py<h;py++)for(let px=0;px<w;px++){
+     const j=py*w+px;if(!body[j*4+3])continue;
+     let t=0,weight=0;
+     for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+       const xx=px+dx,yy=py+dy;if(xx<0||xx>=w||yy<0||yy>=h)continue;
+       const k=yy*w+xx,aw=body[k*4+3]/255*kernel[dx+1]*kernel[dy+1];
+       if(!aw)continue;t+=raw[k]*aw;weight+=aw;
+     }
+     softDark[j]=raw[j]*.55+(weight?t/weight:raw[j])*.45;
+   }
+ }
  const reflection=new Float32Array(w*h);
  // Correct the colored light reflected by the donor car on the floor. This
  // is restricted to the actual floor under its silhouette and only clear
@@ -339,7 +386,7 @@ function prepare(id,image,factory=canvasFactory){
      if(!body[i+3]&&ss>.13&&dh<.9&&range>8)reflection[j]=smooth(range,8,23)*(1-smooth(dh,.38,.9));
    }
  }
- return {a,base,source,body,bodyCanvas:mask,side,hood,shade,shine,darkShine,coverage,repaint,reflection,factory};
+ return {a,base,source,body,bodyCanvas:mask,side,hood,shade,shine,darkShine,coverage,repaint,softDark,reflection,factory};
 }
 // Separate material brightness from paint color. Reconstruct the diffuse
 // brightness of a former stripe or contrasting panel from nearby main paint,
@@ -522,6 +569,24 @@ const studebakerFlames=[
   ['C',555,299,524,302,500,298],['C',470,292,458,306,447,319],
   ['C',433,335,412,326,393,315],['C',378,306,360,309,344,320],
   ['C',323,334,308,335,282,338],['L',242,315],['L',226,283],['Z']]
+];
+// Cutlass 442 flames are hand projected onto the hood and the near flank.
+// Long, staggered licks sweep behind the front tire onto the door.
+const cutlass442Flames=[
+ [['M',21,194],['C',34,186,52,183,77,179],['C',91,177,106,174,123,172],
+ ['C',108,180,94,181,89,184],['C',82,189,93,190,106,185],
+ ['C',126,176,144,172,163,169],['C',151,176,134,178,129,184],
+ ['C',123,191,135,191,151,185],['C',172,177,184,177,209,172],
+ ['C',195,181,176,183,168,190],['C',161,196,170,198,178,198],
+ ['L',178,204],['L',21,204],['Z']],
+ [['M',176,196],['C',192,189,207,184,224,181],
+ ['C',250,175,272,180,298,174],['C',286,184,268,188,251,185],
+ ['C',236,183,225,191,237,196],['C',251,201,264,190,280,193],
+ ['C',294,196,305,190,323,183],['C',312,198,294,203,279,201],
+ ['C',260,198,250,207,258,214],['C',268,221,283,207,297,209],
+ ['C',308,211,320,205,338,199],['C',326,214,310,221,295,219],
+ ['C',280,217,272,225,264,230],['C',253,237,245,234,236,230],
+ ['C',226,220,215,227,203,237],['L',181,243],['L',174,221],['Z']]
 ];
 // Body-line atlas: each row is [x, center of the crease, half stripe width]
 // in the artwork cell. The stripe runs along the shoulder/character line, not
@@ -709,8 +774,8 @@ function ghostFade(ctx,a){
  const gradient=ctx.createLinearGradient(lo,0,hi,0);
  gradient.addColorStop(0,'rgba(255,255,255,1)');
  gradient.addColorStop(.30,'rgba(255,255,255,1)');
- gradient.addColorStop(.55,'rgba(255,255,255,.84)');
- gradient.addColorStop(.82,'rgba(255,255,255,.28)');
+ gradient.addColorStop(.55,a===map.cutlass70?'rgba(255,255,255,1)':'rgba(255,255,255,.84)');
+ gradient.addColorStop(.82,a===map.cutlass70?'rgba(255,255,255,.73)':'rgba(255,255,255,.28)');
  gradient.addColorStop(1,'rgba(255,255,255,.15)');
  ctx.globalCompositeOperation='destination-in';ctx.fillStyle=gradient;ctx.fillRect(0,0,w,h);ctx.globalCompositeOperation='source-over';
 }
@@ -718,8 +783,8 @@ function graphicMask(p,style,options={}){
  const {a,factory}=p,[ox,oy,w,h]=a.crop,g=factory(w,h),ctx=g.getContext('2d',{willReadFrequently:true}),origin=[ox,oy];
  ctx.fillStyle='#fff';if(!style||style==='none')return g;
  const flame=style==='flames'||style==='ghost-flames';
- if(flame&&a===map.studebaker53Pro){
-   for(const commands of studebakerFlames)traceGraphic(ctx,(x,y)=>[x+ox,y+oy],origin,commands);
+ if(flame&&(a===map.studebaker53Pro||a===map.cutlass70)){
+   for(const commands of (a===map.cutlass70?cutlass442Flames:studebakerFlames))traceGraphic(ctx,(x,y)=>[x+ox,y+oy],origin,commands);
    ctx.globalCompositeOperation='destination-in';ctx.drawImage(p.bodyCanvas,0,0);ctx.globalCompositeOperation='source-over';
    if(style==='ghost-flames')ghostFade(ctx,a);
    return g;
@@ -814,7 +879,10 @@ function draw(canvas,p,look={}){
      continue;
    }
    const corrected=baseColor&&p.repaint;
-   const light=corrected?corrected.shade[j]:shade[j],glint=darkPaint?(corrected?corrected.darkShine[j]:darkShine[j]):(corrected?corrected.shine[j]:shine[j]),denom=Math.max(1,body[i+3]);
+   const light=corrected?corrected.shade[j]:shade[j];
+   let glint=darkPaint?(corrected?corrected.darkShine[j]:darkShine[j]):(corrected?corrected.shine[j]:shine[j]);
+   if(darkPaint&&p.softDark)glint=p.softDark[j];
+   const denom=Math.max(1,body[i+3]);
    for(let k=0;k<3;k++){
      const original=source.data[i+k];
      let transformed=baseColor?clamp((baseColor[k]*.97+3)*light,0,255):original;
@@ -832,7 +900,7 @@ function draw(canvas,p,look={}){
        const pigment=layer.pigment;
        if(darkPaint&&pigment.weight>0){
          const mix=pigment.weight*bodyDark;
-         const lacquer=clamp(light,0,1.15)*(.44+glint*.90)*(1-glint*.40);
+         const lacquer=clamp(light,0,1.15)*(p.softDark&&a===map.cutlass70 ? .27+glint*1.9 : .44+glint*.90)*(1-glint*.40);
          const candy=pigment.delta[k]*lacquer;
          // A translucent pigment falls away faster toward the tips than an
          // opaque decal. Keep the old neutral effect and antialias intact.

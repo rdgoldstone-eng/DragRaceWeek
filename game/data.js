@@ -1,4 +1,4 @@
-/* DRAGRACEWEEK 0.47.4 — prototype catalog. Names are references; costs and performance are game values. */
+/* DRAGRACEWEEK 0.47.5 — prototype catalog. Names are references; costs and performance are game values. */
 (function(root){
 const slots=[
  ['engine','Engine assembly'],['adder','Power adder'],['trans','Transmission'],['tires','Race tires'],['streetTires','Street tires'],['suspension','Suspension'],['fuel','Fuel system'],['ecu','Engine management'],['dash','Race dash'],['rear','Rear end'],['cooling','Cooling'],['brakes','Brakes'],['oil','Engine oil'],['headers','Headers']
@@ -418,6 +418,6 @@ const sponsors=[
  {id:'title-partner',name:'National Performance Partners',category:'Title sponsor',rep:75,signing:6500,appearance:300,finish:1000,win:1500,min:5,discount:0}
 ];
 const brandLogos=Object.freeze({"driven":"driven.webp","fueltech":"fueltech.webp","summit racing":"summit.webp","haltech":"haltech.webp","borgwarner":"borgwarner.webp","procharger":"procharger.webp","precision":"precision.webp","holley":"holley.webp","tremec":"tremec.webp","racepak":"racepak.webp","ati":"ati.webp","vp racing":"vp.webp","hoosier":"hoosier.webp","mickey thompson":"mickey-thompson.webp","steve morris engines":"steve-morris.webp","pat musi":"musi.webp","wilwood":"wilwood.webp","aeromotive":"aeromotive.webp","strange":"strange.webp","qa1":"qa1.webp","moser":"moser.webp","nitrous express":"nitrous-express.webp","driven racing oil":"driven.webp","hoosier racing tire":"hoosier.webp","vp racing fuels":"vp.webp"});
-root.DRWData={brandLogos,VERSION:'0.47.4',practiceTracks,sponsors,racers,opponentLooks,SCHEMA:1,slots,parts,models,facilities,equipment,crew,events,rigs,trailers,supplies,trailerComponents,cargoSizes,stock,streetBuild,elite,classes:['Unlimited','Ultimate Iron','Small Tire','Naturally Aspirated','Stick Shift','Street']};
+root.DRWData={brandLogos,VERSION:'0.47.5',practiceTracks,sponsors,racers,opponentLooks,SCHEMA:1,slots,parts,models,facilities,equipment,crew,events,rigs,trailers,supplies,trailerComponents,cargoSizes,stock,streetBuild,elite,classes:['Unlimited','Ultimate Iron','Small Tire','Naturally Aspirated','Stick Shift','Street']};
 if(typeof module!=='undefined')module.exports=root.DRWData;
 })(typeof globalThis!=='undefined'?globalThis:window);
