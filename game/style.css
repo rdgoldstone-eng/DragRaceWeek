@@ -467,3 +467,16 @@
 .r36-history{margin-bottom:9px;padding:8px 0;border-bottom:1px solid #333b43;}
 .r36-history summary{cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:13px;}
 .r36-history .r27-slip{margin-top:10px;}
+
+/* v0.45 — optional advanced tuning and mobile-scrollable data comparisons */
+.calibration-wrap{border-top:1px solid var(--line,#343b45);padding-top:14px;margin-top:14px}
+.calibration-editor{border:1px solid var(--line,#343b45);border-radius:12px;padding:12px;margin-top:10px;background:rgba(0,0,0,.10)}
+.calibration-editor summary{font-weight:700;cursor:pointer;padding:4px 0;color:var(--text,#e9edf2)}
+.calibration-editor[open] summary{margin-bottom:14px}
+.cal-grid{margin-top:10px}.cal-scroll{max-width:100%;overflow-x:auto;border:1px solid var(--line,#343b45);border-radius:10px;margin:10px 0}
+.cal-table{border-collapse:collapse;width:100%;font-size:12px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.cal-table th,.cal-table td{text-align:right;padding:9px 10px;border-bottom:1px solid var(--line,#343b45)}
+.cal-table th:first-child,.cal-table td:first-child{text-align:left}
+.cal-table th{background:#242b34;color:#b4beca;font-size:10px}
+.cal-table tr:last-child td{border-bottom:0}
+.cal-log-summary{margin-top:10px}.cal-log-summary p{margin-top:7px}
