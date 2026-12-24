@@ -1,3 +1,17 @@
+# DragRaceWeek — v0.47.5
+
+## Black paint and Cutlass 442 finish refinement
+
+Install over v0.47.4. Export a career backup in Save & Settings first. Replace the five included files: index.html, README.md, game/data.js, game/model.js and game/paint.js. Keep game/app.js, game/style.css, game/race.js and all existing assets. Wait for Pages deployment and verify v0.47.5 on the header.
+
+- Dark paint on older vehicle illustrations uses a continuous lighting curve and a small, mask-limited reflection filter rather than an aggressive high-pass highlight. Smooth reflections keep panel shape instead of creating bright, pixelated outlines.
+- The 1970 Cutlass 442 receives targeted gold paint recovery around its headlight surrounds, roof, wheel arches and lower panels. Protected lamps, grilles, glass and chrome stay in place.
+- Hand-fitted hood and side flames extend onto the door and taper rearward. The colored ghost finish on this car is more responsive to captured reflections. All existing paint designs and prices remain unchanged. High-resolution new illustrations, including the Studebaker and 1970 Cutlass Pro Mod, retain their previous finish.
+- Verified with actual canvas renders of 42 distinct models, original-view pixel equality, protected pixels, neutral solid resprays, visible decal styles, prior-save migration, unchanged vehicle metrics, paint-shop interaction and car-sale regression. The mobile browser could not be launched here; iPhone/GitHub deployment not tested.
+- Original Cutlass 442 art is a 362-pixel tile; the renderer improves it but cannot recreate missing photographic detail. A few original trim/reflection color artifacts can remain. No new assets are required.
+
+---
+
 # DragRaceWeek — v0.47.4
 
 ## Solid repaint / original paint bleed-through fix
