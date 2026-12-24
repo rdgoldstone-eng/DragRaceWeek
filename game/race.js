@@ -1,4 +1,4 @@
-/* DragRaceWeek v0.46 — original dependency-free quarter-mile simulation and canvas cockpit. */
+/* DragRaceWeek v0.47 — original dependency-free quarter-mile simulation and canvas cockpit. */
 (function(root){
 'use strict';
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)), MPH=3600/5280, DIST=1320, K=2.45;
@@ -350,6 +350,7 @@ function drawWheelRim(c,w,h,art,steer){
 // normalized windshield coordinates; the car does not move independently of
 // the cockpit. Body profiles are approximated from the garage artwork.
 const HOOD_FORMS={
+ studebaker:{front:.501,fender:.471,edge:.530,round:.29,detail:'ridge'},
  corvette:{front:.499,fender:.475,edge:.530,round:.28,detail:'round'},
  javelin:{front:.479,fender:.492,edge:.529,round:.14,detail:'cowl'},
  cutlass:{front:.493,fender:.486,edge:.518,round:.10,detail:'twin'},

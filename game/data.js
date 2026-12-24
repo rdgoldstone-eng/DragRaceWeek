@@ -1,4 +1,4 @@
-/* DRAGRACEWEEK 0.46 — prototype catalog. Names are references; costs and performance are game values. */
+/* DRAGRACEWEEK 0.47 — prototype catalog. Names are references; costs and performance are game values. */
 (function(root){
 const slots=[
  ['engine','Engine assembly'],['adder','Power adder'],['trans','Transmission'],['tires','Race tires'],['streetTires','Street tires'],['suspension','Suspension'],['fuel','Fuel system'],['ecu','Engine management'],['dash','Race dash'],['rear','Rear end'],['cooling','Cooling'],['brakes','Brakes'],['oil','Engine oil'],['headers','Headers']
@@ -206,6 +206,7 @@ for(const [i,[key,year,make,model,price,weight,color]] of moreProMods.entries())
 }
 // v0.43.1: original 1970 Oldsmobile 442 Pro Mod with hidden twin turbos.
 models.push({id:'cutlass70Pro',year:1970,make:'Oldsmobile',model:'Cutlass 442 Pro Mod',price:295000,weight:2700,body:'Big',health:96,kind:'Pro Mod',build:proModBuild,color:'white',image:'cutlass70-pro.webp',introduced:'0.43.1'});
+models.push({id:'studebaker53Pro',year:1953,make:'Studebaker',model:'Pro Mod',price:305000,weight:2675,body:'Big',health:96,kind:'Pro Mod',build:proModBuild,color:'white',image:'studebaker53-pro.webp',introduced:'0.47'});
 const facilities=[
  {name:'Home Garage',cost:0,bays:1,capacity:2,storage:20,equipment:[]},
  {name:'Workshop',cost:25000,bays:2,capacity:4,storage:35,equipment:['toolbox','lift','welding']},
@@ -416,6 +417,7 @@ const sponsors=[
  {id:'steve-morris',name:'Steve Morris Engines',category:'Engine builder',rep:65,signing:4500,appearance:0,finish:750,win:1500,min:4,discount:10,brand:'Steve Morris Engines / Brian Robbins',requiredSlot:'engine'},
  {id:'title-partner',name:'National Performance Partners',category:'Title sponsor',rep:75,signing:6500,appearance:300,finish:1000,win:1500,min:5,discount:0}
 ];
-root.DRWData={VERSION:'0.46',practiceTracks,sponsors,racers,opponentLooks,SCHEMA:1,slots,parts,models,facilities,equipment,crew,events,rigs,trailers,supplies,trailerComponents,cargoSizes,stock,streetBuild,elite,classes:['Unlimited','Ultimate Iron','Small Tire','Naturally Aspirated','Stick Shift','Street']};
+const brandLogos=Object.freeze({"driven":"driven.webp","fueltech":"fueltech.webp","summit racing":"summit.webp","haltech":"haltech.webp","borgwarner":"borgwarner.webp","procharger":"procharger.webp","precision":"precision.webp","holley":"holley.webp","tremec":"tremec.webp","racepak":"racepak.webp","ati":"ati.webp","vp racing":"vp.webp","hoosier":"hoosier.webp","mickey thompson":"mickey-thompson.webp","steve morris engines":"steve-morris.webp","pat musi":"musi.webp","wilwood":"wilwood.webp","aeromotive":"aeromotive.webp","strange":"strange.webp","qa1":"qa1.webp","moser":"moser.webp","nitrous express":"nitrous-express.webp","driven racing oil":"driven.webp","hoosier racing tire":"hoosier.webp","vp racing fuels":"vp.webp"});
+root.DRWData={brandLogos,VERSION:'0.47',practiceTracks,sponsors,racers,opponentLooks,SCHEMA:1,slots,parts,models,facilities,equipment,crew,events,rigs,trailers,supplies,trailerComponents,cargoSizes,stock,streetBuild,elite,classes:['Unlimited','Ultimate Iron','Small Tire','Naturally Aspirated','Stick Shift','Street']};
 if(typeof module!=='undefined')module.exports=root.DRWData;
 })(typeof globalThis!=='undefined'?globalThis:window);

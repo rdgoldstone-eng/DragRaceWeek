@@ -505,3 +505,23 @@
 @media(max-width:750px){.market-clean-tools{padding:10px}.market-compact-summary{gap:7px;padding:9px}.market-compact-summary b{font-size:14px}.market-compact-summary .btn{font-size:10px;padding:9px 7px}.market-part-card{padding:12px 10px}.market-part-buy .price{font-size:16px}.market-fit-toggle{font-size:12px;padding:11px 9px}.market-pair select{font-size:13px}.market-chips button{font-size:11px}.market-results.list .market-card{grid-template-columns:42% minmax(0,1fr)}}
 
 .market-chips .market-category{display:inline-flex;align-items:center;min-height:38px;min-width:0;width:auto}
+
+/* v0.47 — reusable local manufacturer marks, accessible names, compact brand browser */
+.brand-mark{display:flex;align-items:center;gap:8px;min-width:0;line-height:1.3;color:inherit;overflow-wrap:anywhere}
+.brand-mark .brand-name{min-width:0;font-weight:700;font-size:.85em;overflow-wrap:anywhere}
+.brand-logo{display:block;width:76px;height:34px;object-fit:contain;background:#fff;border:1px solid #e0e0e0;border-radius:5px;padding:3px;flex:none;box-sizing:border-box}
+.brand-logo[hidden]{display:none}
+.brand-product-name{display:block;margin-top:4px;overflow-wrap:anywhere}
+.market-part-brand .brand-name{font-size:11px;color:var(--muted)}
+.market-brand-nav{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.brand-directory-toggle{flex:none;min-height:40px}
+.active-brand{display:flex;align-items:center;gap:6px;min-width:0;flex:1;justify-content:space-between}
+.active-brand .brand-logo{width:52px;height:29px}
+.brand-directory{display:grid;grid-template-columns:repeat(auto-fill,minmax(115px,1fr));gap:8px;max-height:370px;overflow:auto;overscroll-behavior:contain;padding:3px 3px 8px;scrollbar-width:thin}
+.brand-directory-card{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-width:0;min-height:95px;background:var(--panel);color:inherit;border:1px solid var(--line);border-radius:9px;padding:8px 5px;cursor:pointer;text-align:center}
+.brand-directory-card[aria-pressed="true"]{border-color:#ffa83d;background:#362b1f}
+.brand-directory-card:focus-visible{outline:2px solid #ffa83d;outline-offset:2px}
+.brand-directory-card .brand-logo{width:90px;height:40px}
+.brand-directory-card strong{font-size:12px;overflow-wrap:anywhere;line-height:1.2}
+.brand-directory-card .small{font-size:11px}
+@media(max-width:400px){.brand-logo{width:64px;height:30px}.brand-directory{grid-template-columns:repeat(3,minmax(0,1fr));max-height:320px}.brand-directory-card .brand-logo{max-width:100%}.brand-directory-card strong{font-size:11px}.market-part-brand .brand-mark{flex-wrap:wrap;gap:4px}}
