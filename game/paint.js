@@ -401,13 +401,64 @@ const studebakerFlames=[
   ['C',433,335,412,326,393,315],['C',378,306,360,309,344,320],
   ['C',323,334,308,335,282,338],['L',242,315],['L',226,283],['Z']]
 ];
+// Body-line atlas: each row is [x, center of the crease, half stripe width]
+// in the artwork cell. The stripe runs along the shoulder/character line, not
+// through the fender opening or through an arbitrary screen-space rectangle.
+const bodyLines={
+ studebaker53Pro:[[282,256,5],[348,242,5.5],[424,230,6],[496,223,6],[629,215,6],[690,203,5],[759,191,4],[815,182,3]],
+ cutlass70Pro:[[334,272,6],[398,243,6],[470,222,6.5],[535,209,6],[620,195,5.5],[690,173,5],[752,165,4],[810,177,3]],
+ javelinPro:[[278,375,5],[332,354,5],[414,341,5.5],[486,333,5],[550,323,4.5],[614,309,4],[672,326,3]],
+ cutlassPro:[[301,370,5],[350,349,5.5],[421,337,6],[487,329,5],[563,314,4],[615,306,4],[668,327,3]],
+ cutlass70:[[178,204,2],[203,196,2.5],[244,184,2.7],[287,184,2.4],[318,180,2],[350,188,1.8]],
+ fox:[[159,216,3],[188,206,3],[237,190,3],[278,185,2.8],[319,183,2.5],[353,193,2]],
+ iroc87:[[213,291,3.5],[260,278,3.5],[329,261,4],[389,257,3.8],[440,254,3.4],[492,259,2.5]]
+};
+for(const [id,rows] of Object.entries(bodyLines)){
+ const a=map[id],[ox,oy]=a.crop;
+ a.bodyLine=rows.map(([x,y,r])=>[x+ox,y+oy,r]);
+}
+// Preserve the measured contours above. Older images already have an individually
+// authored side polygon; read its top edge and projected door depth, rather than
+// sharing one stretchable decal template. Ignore the lower wheel arch vertices.
+function bodyLineFor(a){
+ if(a.bodyLine)return a.bodyLine;
+ const s=a.side[0],b=bounds(a.side),[,,w]=a.crop;
+ const top=[s[0]];
+ for(let i=1;i<s.length;i++){
+   if(s[i][0]<top[top.length-1][0])break;
+   if(s[i][0]===top[top.length-1][0])continue;
+   top.push(s[i]);
+ }
+ if(top.length<2)top.push([b.r,s[0][1]]);
+ const start=top[0][0],end=top[top.length-1][0],span=Math.max(1,end-start);
+ const height=Math.max(w*.065,Math.min(w*.20,b.b-top[0][1]+w*.02));
+ const rows=top.map(([x,y])=>{
+   const u=(x-start)/span;
+   return [x,y+height*(.23-.07*u),Math.max(1.25,w*.0058*(1-.30*u))];
+ });
+ return rows;
+}
+function bodyLineProjection(a){
+ const rows=bodyLineFor(a),start=rows[0][0],end=rows[rows.length-1][0];
+ const sb=bounds(a.side),depth=Math.max(12,sb.b-rows[0][1]);
+ return (u,v)=>{
+   const x=start+(end-start)*u;
+   const y=interpGuide(rows,x,1),width=interpGuide(rows,x,2);
+   // Width scales with the panel's foreshortening; positive values go down the
+   // panel, and the sweep tapers back into the character line.
+   return [x,y+v*Math.max(width*2,depth*(1-.42*u))];
+ };
+}
+function sideLineStripe(ctx,a){
+ const rows=bodyLineFor(a),start=rows[0][0],end=rows[rows.length-1][0];
+ const project=(u,v)=>{const x=start+(end-start)*u;return [x,interpGuide(rows,x,1)+v*interpGuide(rows,x,2)]};
+ traceGraphic(ctx,project,a.crop,[['M',0,0],['L',.025,-1],['L',.98,-1],['L',1,0],['L',.98,1],['L',.025,1],['Z']]);
+}
 const sweepSide=[
- ['M',0,.45],['C',.18,.39,.33,.45,.48,.39],['C',.69,.30,.81,.12,1,.10],
- ['C',.84,.24,.82,.48,.66,.65],['C',.44,.83,.24,.61,0,.60],['Z']
-];
-const stripeSide=[
- ['M',0,.33],['C',.25,.31,.47,.35,.69,.31],['C',.83,.28,.93,.21,1,.18],
- ['L',1,.28],['C',.92,.31,.85,.38,.69,.42],['C',.47,.46,.25,.42,0,.44],['Z']
+ ['M',0,0],['C',.10,-.06,.40,.015,.58,.04],
+ ['C',.73,.055,.88,-.02,1,-.10],
+ ['C',.91,.16,.76,.49,.59,.65],
+ ['C',.39,.74,.17,.35,0,0],['Z']
 ];
 // Hood centerlines measured from the actual nose/grille center and cowl, not
 // the bounding box of the visible (foreshortened) hood. Coordinates are % of the
@@ -424,8 +475,8 @@ const decalGuides={
  supra:[[22.2,63,49.6,49,8,6.5,0.2,0.28],[75,60,16,5,-.14]],
  roller:[[23,54.7,49.3,46.9,8.4,6.8,0.15,0.28],[73,61,18,5,-.13]],
  mustang:[[17.6,55.6,49.6,46.7,8,6.5,0.2,0.23],[75,59,18,5,-.13]],
- studebaker53Pro:[[15.5,63.5,46.5,41.2,5.6,6.4,0.45,0.2],[67.2,56,15,6,-.13]],
- cutlass70Pro:[[19.1,53.5,47.9,37.0,9.2,7.5,1.2,0.85],[70.5,49.5,15,7,-.29]],
+ studebaker53Pro:[[15.5,63.5,46.5,41.2,5.6,6.4,0.45,0.2],[67.5,57,13.8,5.4,-.13]],
+ cutlass70Pro:[[19.1,53.5,47.9,37.0,9.2,7.5,1.2,0.85],[71,51.5,13,5.8,-.29]],
  cutlass70:[[25.1,53.5,51.4,46.5,8.5,7,0.35,0.19],[77,58.5,16,5,-.12]],
  cutlass87:[[25.5,53.7,50.8,46.2,8.5,6.8,0.15,0.12],[74,58.5,20,5,-.12]],
  camaro69:[[25.3,55.5,49.9,46.7,8.5,6.7,0.13,0.15],[76,61,17,5,-.13]],
@@ -435,8 +486,8 @@ const decalGuides={
  fairmont78:[[26,56.6,51.3,48.5,8.7,7,0.25,0.08],[76,60,18,5,-.12]],
  malibu80:[[26,55.8,49.5,47.6,8.5,6.7,0.05,0.25],[78,59,16,5,-.12]],
  c1069:[[23.4,53.9,47.3,46.2,8.5,7,0.16,0.25],[68,61,13,5,-.10]],
- javelinPro:[[20.1,53.45,49.1,44.65,8.3,6.8,0.18,0.29],[71,56,22,5,-.18]],
- cutlassPro:[[23,52.3,47,45.0,8.8,6.8,0.32,0.21],[71,56,17,5,-.16]],
+ javelinPro:[[20.1,53.45,49.1,44.65,8.3,6.8,0.18,0.29],[71.3,54.6,14,4.3,-.18]],
+ cutlassPro:[[23,52.3,47,45.0,8.8,6.8,0.32,0.21],[71.3,54.8,15,4.4,-.16]],
  corvette:[[21.7,56.4,48.1,44.3,5.8,5.9,0.03,0.55],[68,58,18,5,-.13]],
  monte85:[[19.5,53.9,51.9,46.8,7.5,6.3,0.08,0.32],[72,61,17,5,-.12]],
  iroc87:[[20.8,55.0,48.2,47.7,8,6.7,0.14,0.08],[73,58,17,5,-.14]],
@@ -474,6 +525,15 @@ const scoopStripeGuides={
  viper13Pro:{rows:[[20.6,56.8,7.8,-.65],[26.1,50.4,6.1,-.25],[30.9,45.4,5.7,.14],[32.9,42.8,5.7,-.15],[46.0,41.2,5.5,.2]],cut:[[25.9,45.2],[27.6,43.6],[29.7,42.9],[34.9,42.8],[36.6,43.6],[35.6,45.3]]}
 };
 for(const [id,guide] of Object.entries(scoopStripeGuides))map[id].scoopStripe=guide;
+// Re-measured curved hood centerlines. A row describes the center and
+// projected half-width/vertical rise of one transverse section of the metal.
+const curvedHoods={
+ studebaker53Pro:[[129,330,40,1],[145,282,48,3],[181,246,55,3],[236,221,57,3],[310,204,57,2],[389,195,53,2]],
+ cutlass70Pro:[[160,255,69,9],[200,231,65,7],[258,210,64,7],[324,193,62,6],[401,174,58,5]],
+ javelinPro:[[140,365,57,1],[166,350,54,2],[216,328,52,2],[270,309,49,2],[344,304,46,2]],
+ cutlassPro:[[171,361,58,4],[214,345,55,4],[256,323,51,3],[329,306,46,3]]
+};
+for(const [id,rows] of Object.entries(curvedHoods))map[id].hoodRows=rows;
 function hoodCenterProjection(a){
  const [ox,oy,w,h]=a.crop,[nx,ny,cx,cy,fw,rw,fy,ry]=a.decal.stripe;
  // Extend the same longitudinal lines a short distance beyond the panel edges.
@@ -481,6 +541,11 @@ function hoodCenterProjection(a){
  // the starting point inward or onto the side fender.
  return (u,v)=>{
    const q=2*v-1;
+   if(a.hoodRows){
+     const rows=a.hoodRows,pos=u*(rows.length-1),i=clamp(Math.floor(pos),0,rows.length-2),t=pos-i;
+     const [px,py,hx,hy]=rows[i].map((n,j)=>n+(rows[i+1][j]-n)*t);
+     return [ox+px+hx*q,oy+py+hy*q];
+   }
    let x=nx+(cx-nx)*u,y=ny+(cy-ny)*u,halfX=fw+(rw-fw)*u,halfY=fy+(ry-fy)*u;
    if(a.scoopStripe){
      const rows=a.scoopStripe.rows,position=u*(rows.length-1),i=clamp(Math.floor(position),0,rows.length-2),t=position-i;
@@ -491,7 +556,7 @@ function hoodCenterProjection(a){
 }
 function stripeDecal(ctx,a,style){
  const project=hoodCenterProjection(a),origin=a.crop;
- const ranges=style==='hood-single'?[[.29,.71]]:style==='hood-pinstripe'?[[.12,.19],[.81,.88]]:[[.06,.43],[.57,.94]];
+ const ranges=style==='hood-single'?[[.32,.68]]:style==='hood-pinstripe'?[[.20,.25],[.75,.80]]:[[.12,.42],[.58,.88]];
  for(const [l,r] of ranges)traceGraphic(ctx,project,origin,rectUV(-.06,l,1.03,r));
  if(a.scoopStripe){
    const [ox,oy,w,h]=origin;
@@ -503,8 +568,11 @@ function stripeDecal(ctx,a,style){
 function letteringDecal(ctx,a,text,scale=1,shift=0){
  const [,,w,h]=a.crop,[x,y,width,height,tilt]=a.decal.door;
  // Lettering is transparent around the glyphs. No large rectangular background.
- ctx.save();ctx.translate((x+shift)*w/100,y*h/100);ctx.transform(1,tilt,-.16,1,0,0);ctx.scale(scale,scale);
- const size=h*height/100,maxWidth=w*width/100;
+ const [ox,oy]=a.crop,rows=bodyLineFor(a),centerX=ox+(x+shift)*w/100;
+ const step=w*.035,drift=(interpGuide(rows,centerX+step,1)-interpGuide(rows,centerX-step,1))/(2*step);
+ const angle=clamp(tilt*.40+drift*.60,-.48,.15);
+ ctx.save();ctx.translate(centerX-ox,y*h/100);ctx.transform(1,angle,-.075,1,0,0);ctx.scale(scale,scale);
+ const size=h*height/100,maxWidth=w*width/100*.91;
  ctx.textAlign='center';ctx.textBaseline='middle';
  const str=String(text||'RACING').trim().slice(0,24).toUpperCase()||'RACING';
  const font=n=>'900 '+n+'px "Arial Black", "DejaVu Sans", Arial, sans-serif';
@@ -537,17 +605,21 @@ function graphicMask(p,style,options={}){
  const sf=surfaceFor(a),sp=sideProjection(sf),hp=hoodProjection(sf);
  const sideLayer=factory(w,h),sc=sideLayer.getContext('2d');sc.fillStyle='#fff';
  if(style==='two-tone'){
-   const bb=bounds(a.outline||[...a.hood,...a.side,...a.extra]),rows=a.belt;
-   const belt=rows?rows.map(([x,y])=>[x,y]):[[bb.x,sf.side[0][1]+(sf.side[0][2]-sf.side[0][1])*.49],...sf.side.map(([x,t,b])=>[x,t+(b-t)*.49])];
-   ctx.beginPath();ctx.moveTo(bb.x-2-ox,belt[0][1]-oy);
+   const bb=bounds(a.outline||[...a.hood,...a.side,...a.extra]),rows=bodyLineFor(a);
+   // Carry the color break round the nose, then follow the same side crease.
+   // Use the painted nose contour for its angle so the join is continuous.
+   const [x0,y0]=rows[0],front=a.belt?.[0]||[bb.x,y0];
+   const noseEnd=front[1],noseY=clamp(noseEnd,y0-w*.018,y0+w*.035);
+   const belt=[[bb.x-3,noseY],...rows.map(([x,y])=>[x,y]),[bb.r+3,rows[rows.length-1][1]]].filter((r,i,a)=>i===0||r[0]>a[i-1][0]);
+   ctx.beginPath();ctx.moveTo(belt[0][0]-ox,belt[0][1]-oy);
    for(let i=0;i<belt.length-1;i++){const x0=belt[i][0],x1=belt[i+1][0];for(let k=0;k<=16;k++){const x=x0+(x1-x0)*k/16;ctx.lineTo(x-ox,interpGuide(belt,x,1)-oy);}}
-   ctx.lineTo(bb.r+2-ox,belt[belt.length-1][1]-oy);ctx.lineTo(bb.r+2-ox,bb.b+2-oy);ctx.lineTo(bb.x-2-ox,bb.b+2-oy);ctx.closePath();ctx.fill();
+   ctx.lineTo(bb.r+3-ox,bb.b+3-oy);ctx.lineTo(bb.x-3-ox,bb.b+3-oy);ctx.closePath();ctx.fill();
  }else if(flame){
    traceGraphic(sc,sp,origin,flameSide);
  }else if(style==='sweep'){
-   traceGraphic(sc,sp,origin,sweepSide);
+   traceGraphic(sc,bodyLineProjection(a),origin,sweepSide);
  }else if(style==='side-stripe'){
-   traceGraphic(sc,sp,origin,stripeSide);
+   sideLineStripe(sc,a);
  }else if(style==='sponsor-panel'||style==='door-text'){
    // Keep the complete decal clear of wheel openings and door boundaries.
    // Start with the measured guide; if a large name would be clipped, fit it

@@ -528,3 +528,7 @@
 
 /* v0.47.1 paint shop: classic and subtle ghost flame swatches. */
 .graphic-flames,.graphic-ghost-flames{position:relative;background:#30343b}.graphic-ghost-flames{background:#0f1114}.graphic-ghost-flames::before{content:"";position:absolute;inset:0;background:linear-gradient(100deg,#4b4e54,#1a1c20);clip-path:polygon(0 0,17% 0,30% 13%,47% 5%,72% 3%,58% 24%,37% 18%,24% 32%,39% 44%,61% 31%,78% 38%,100% 25%,85% 55%,67% 53%,52% 45%,39% 66%,56% 76%,71% 66%,95% 69%,77% 90%,51% 88%,30% 96%,0 100%)}
+
+/* My Cars: resale offer and confirmation entry point */
+.car-sale{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:12px;margin-top:12px;border-top:1px solid var(--line,#303741)}
+.car-sale strong,.car-sale .small{display:block}.car-sale strong{color:var(--text,#f4f5f7);font-size:18px;margin-top:3px}.car-sale .btn{flex-shrink:0}
