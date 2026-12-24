@@ -1,3 +1,26 @@
+# DragRaceWeek — v0.45
+**Advanced tuning & pass data logs**
+
+## Install
+Export a career backup in Save & Settings first. Install over v0.44. Replace exactly seven files: index.html, README.md, game/data.js, game/model.js, game/app.js, game/race.js and game/style.css. Keep all other files and assets. Wait for GitHub Pages to finish deploying; check the v0.45 banner. No new artwork.
+
+## Advanced tuning
+Open Build > Race tune > Advanced tuning, or the same panel at Test & Tune / in the event pits. The Conservative, Balanced and Aggressive presets still select the car's potential and reliability. The new calibration is saved per car, without changing the preset. Restore preset removes the calibration. Unmodified cars retain the prior physics.
+
+- Launch RPM and boost are per-car overrides of the existing launch settings when a transbrake-equipped automatic and boosted build support them.
+- Power ramp: 65–100% of the preset's available power at the launch, midtrack and top end, blended between the specified distances. Lower early demand may reduce wheelspin; limiting power downtrack can sacrifice ET and trap speed. No additional peak horsepower.
+- Effective gearing: Short / Standard / Tall. Alters acceleration, speed and shift points.
+- Suspension: Soft / Neutral / Firm. Changes launch grip and high-speed behavior; the benefit depends on track prep.
+- Save in the garage or at Test & Tune. Event changes use 12 minutes of available session time before the daily slip is submitted. Standard class and tech restrictions still apply. Existing home/track launch preferences are respected unless overridden. These are normalized gameplay settings, not real vehicle tuning or mechanical advice.
+
+## Data logs
+New simulated passes, including invalid/partial passes, record actual modeled values at reached 60, 330, 660, 1000 and 1320 ft timing blocks. The log stores the car, preset, calibration, elapsed times, speed, RPM, gear, commanded power percentage, grip and wheelspin indices, pedal input, and track conditions. Existing launch and driver feedback is included when captured by the cockpit. Select Data logs or View data log, then choose two passes in that car's history to compare ET deltas, trap speed and settings. A warning identifies mismatched track conditions, power or driving difficulty. The latest 60 logs across the fleet are retained, separate from existing pass histories. Older slips aren't retroactively synthesized. Official records, points, race wear, DNF rules, seasonal testing and opponent pace are unchanged.
+
+## Verification
+Automated model and mocked UI tests passed for v0.44 save migration including an active winter outing, exact default preset parity in a controlled simulation, per-car adjustments, setup persistence, power ramp, launch overrides, test and competition logs, clock, submission and return to the street, comparison, reset, reload, PRI, sponsorship and championship regressions. Live mobile browser rendering could not be tested in this environment (Chromium executable unavailable). Live GitHub deployment is not performed.
+
+---
+
 # DragRaceWeek — v0.44
 **Seasonal Test & Tune — choose your track**
 
