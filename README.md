@@ -1,3 +1,16 @@
+# DragRaceWeek — v0.47.2
+
+## Body-line decals & car sales
+
+Install over v0.47.1. First export a backup from Save & Settings. Replace the seven included files (index.html, README.md, game/app.js, game/data.js, game/model.js, game/paint.js and game/style.css). Keep the existing game/race.js and all artwork/assets. No new assets are required. Verify v0.47.2 on the game header after Pages updates.
+
+- Body stripes now use the visible panel shoulder/character line, including measured guides for Studebaker, Cutlass, Javelin, Mustang and IROC. Two-tone paint uses a continuous character-line division. Sweeps curve and taper rather than filling a generic rectangular area.
+- Re-measured curved hood projections on Studebaker, Cutlass and Javelin; narrower, centered twin stripes, center stripe and twin pinstripes. Door names fit the panel, with slope derived from the car's body line. Existing independent body/hood/lettering layers and classic/ghost flames remain available. Saved paint choices render with the revised shapes; no repaint charge or changed vehicle performance.
+- My Cars shows the current sale value and a direct Sell car button. Confirmation previews proceeds and cash afterward. The entire car (installed components, paint and history) moves to the used market; stored parts remain in inventory. Sales are blocked away from home, during active workshop work or with a current event registration.
+- Automated tests: old career migration, resale and ledger, blocked sales, UI confirmation/cancel, original art, ghost flames unchanged, and seven other decal options on all distinct paintable models. Visual checked representative cars; older images with approximate paint masks may still need manual calibration. Real iPhone/GitHub deployment not tested.
+
+---
+
 # DragRaceWeek — v0.47.1
 **Classic flames & ghost flames**
 
