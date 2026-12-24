@@ -239,7 +239,7 @@ function prepare(id,image,factory=canvasFactory){
  let total=0,median=.35;for(let j=0;j<256;j++){total+=histogram[j];if(total>=samples/2){median=clamp(j/255,.085,.82);break}}
  let hi=0;for(let j=1;j<12;j++)if(hues[j]>hues[hi])hi=j;
  const chromatic=samples>0&&sat/samples>.27&&(hues[hi]+hues[(hi+11)%12]+hues[(hi+1)%12])/Math.max(1,sat)>.58,dominantHue=(hi+.5)/2;
- const shade=new Float32Array(w*h),shine=new Float32Array(w*h),coverage=new Float32Array(w*h);
+ const shade=new Float32Array(w*h),shine=new Float32Array(w*h),darkShine=new Float32Array(w*h),coverage=new Float32Array(w*h);
  const box=(arr,x0,y0,x1,y1)=>arr[y1*stride+x1]-arr[y1*stride+x0]-arr[y0*stride+x1]+arr[y0*stride+x0];
  const radius=Math.max(4,Math.round(w*.018));
  for(let py=0;py<h;py++)for(let px=0;px<w;px++){
@@ -250,6 +250,10 @@ function prepare(id,image,factory=canvasFactory){
    shade[j]=clamp(1.48*relative/(relative+.68),.035,1.35);
    // A high-pass glint preserves narrow reflections without washing an entire silver panel out.
    shine[j]=clamp(smooth(l-local,.04,.22)*.29+smooth(l,Math.max(.46,median*1.36),.99)*.30,0,.45);
+   // Dark lacquer must not inherit the diffuse brightness of a white donor car.
+   // Keep genuine thin specular highlights, but suppress white-panel washout.
+   const brightStart=clamp(median*1.15,.48,.96);
+   darkShine[j]=clamp(smooth(l-local,.022,.15)*.52+smooth(l,brightStart,.997)*.19,0,.55);
    let alpha=aw;
    if(!a.outline){ // legacy contours: avoid tinting bright chrome and shadows in approximate regions
      if(chromatic){const [h,s]=hue(source.data[i],source.data[i+1],source.data[i+2]),dh=Math.min(Math.abs(h-dominantHue),6-Math.abs(h-dominantHue));alpha*=.86+.14*smooth(s,.06,.3)*(1-smooth(dh,.65,1.85));}
@@ -257,7 +261,7 @@ function prepare(id,image,factory=canvasFactory){
    }
    coverage[j]=alpha;
  }
- return {a,base,source,body,bodyCanvas:mask,side,hood,shade,shine,coverage,factory};
+ return {a,base,source,body,bodyCanvas:mask,side,hood,shade,shine,darkShine,coverage,factory};
 }
 // Surface guides are in local source-cell pixels. Each side follows the body's shoulder
 // and rocker line, not a straight screen-space rectangle. Hood coordinates describe
@@ -331,25 +335,71 @@ function traceGraphic(ctx,project,origin,commands){
 const rectUV=(u0,v0,u1,v1)=>[['M',u0,v0],['L',u1,v0],['L',u1,v1],['L',u0,v1],['Z']];
 // Classic flame licks: broad leading field, scalloped valleys and tapering curved tips.
 // Separate hood and flank designs avoid a straight vertical edge at the front fender.
+// Long, curled hot-rod flames. Continuous leading field, alternating rounded
+// scallops and finely tapered ends; normalized surface paths for all paintable cars.
 const flameSide=[
- ['M',0,0],['L',.10,0],['C',.19,-.01,.24,.07,.31,.08],
- ['C',.48,.13,.50,-.015,.65,.025],['C',.54,.075,.57,.26,.40,.23],
- ['C',.29,.21,.30,.14,.22,.22],['C',.14,.35,.33,.41,.43,.31],
- ['C',.55,.19,.61,.40,.71,.36],['C',.78,.34,.79,.19,.92,.18],
- ['C',.84,.24,.87,.52,.67,.53],['C',.52,.53,.53,.41,.43,.47],
- ['C',.33,.52,.32,.65,.44,.70],['C',.50,.74,.58,.60,.68,.66],
- ['C',.77,.71,.80,.65,.84,.57],['C',.84,.79,.72,.86,.61,.84],
- ['C',.49,.81,.50,.74,.36,.80],['C',.26,.85,.31,.97,.44,.92],
- ['C',.35,1.02,.15,.94,.10,1],['L',0,1],['Z']
+ ['M',0,0],['C',.18,.01,.25,.12,.37,.065],
+ ['C',.51,.015,.54,.12,.68,.035],
+ ['C',.60,.16,.47,.18,.40,.14],
+ ['C',.29,.09,.23,.23,.31,.30],
+ ['C',.40,.40,.48,.27,.57,.23],
+ ['C',.69,.17,.73,.33,.90,.22],
+ ['C',.79,.37,.70,.39,.61,.35],
+ ['C',.48,.30,.42,.43,.47,.50],
+ ['C',.53,.60,.62,.44,.70,.49],
+ ['C',.77,.53,.80,.64,.91,.51],
+ ['C',.84,.71,.76,.73,.67,.66],
+ ['C',.54,.55,.47,.69,.51,.77],
+ ['C',.58,.88,.66,.75,.76,.85],
+ ['C',.65,.96,.49,.91,.39,.86],
+ ['C',.29,.82,.23,.91,.29,1],['L',0,1],['Z']
 ];
 const flameHood=[
- ['M',0,0],['L',.13,0],['C',.31,.025,.30,.10,.53,.10],['C',.68,.09,.74,.025,.96,.08],
- ['C',.78,.14,.76,.24,.58,.25],['C',.42,.25,.42,.15,.32,.26],
- ['C',.38,.38,.56,.33,.68,.32],['C',.81,.31,.79,.39,.95,.45],
- ['C',.79,.47,.76,.56,.62,.52],['C',.46,.48,.36,.40,.30,.53],
- ['C',.39,.65,.54,.56,.67,.63],['C',.79,.70,.84,.65,.98,.73],
- ['C',.85,.80,.76,.82,.63,.75],['C',.49,.67,.39,.72,.34,.80],
- ['C',.39,.92,.28,.96,.20,1],['L',0,1],['Z']
+ ['M',0,0],['C',.21,.02,.28,.13,.38,.07],
+ ['C',.48,.00,.65,.10,.88,.045],
+ ['C',.75,.23,.60,.17,.49,.14],
+ ['C',.35,.10,.30,.23,.40,.29],
+ ['C',.50,.38,.59,.22,.69,.27],
+ ['C',.79,.32,.85,.36,.98,.26],
+ ['C',.87,.43,.74,.48,.61,.40],
+ ['C',.46,.31,.38,.45,.46,.52],
+ ['C',.55,.62,.63,.47,.74,.52],
+ ['C',.85,.58,.91,.60,1,.51],
+ ['C',.91,.73,.75,.71,.64,.64],
+ ['C',.48,.55,.38,.72,.47,.78],
+ ['C',.58,.89,.66,.72,.78,.80],
+ ['C',.85,.85,.89,.89,.99,.80],
+ ['C',.91,.98,.75,.99,.63,.92],
+ ['C',.44,.81,.33,.97,.34,1],['L',0,1],['Z']
+];
+// Dedicated Studebaker livery drawn against the actual front, fender and door
+// geometry. Licks are intentionally staggered and curved, not disconnected stripes.
+// These are graphic paths, not new car images: the body/cutout mask clips them.
+const studebakerFlames=[
+ // Visible hood: four long, swept-back tips with deep scallops.
+ [['M',47,278],['C',62,256,78,240,104,230],
+  ['C',138,218,158,217,184,205],['C',166,219,147,224,130,245],
+  ['C',116,263,127,272,144,257],['C',176,226,211,211,264,204],
+  ['C',242,219,213,220,193,239],['C',179,253,187,261,210,249],
+  ['C',242,232,278,216,321,208],['C',348,203,362,199,392,198],
+  ['C',368,209,342,211,316,225],['C',292,238,268,241,248,238],
+  ['C',228,235,214,251,216,265],['C',219,276,234,271,242,265],
+  ['C',221,292,186,298,158,298],['C',143,305,137,317,133,326],
+  ['C',127,305,118,289,113,285],['C',104,280,92,294,81,299],
+  ['C',70,303,55,301,38,305],['L',47,278],['Z']],
+ // Near fender and side: one shared wrap around the leading fender.
+ [['M',243,254],['C',272,242,305,231,336,227],
+  ['C',374,220,404,228,438,216],['C',463,207,490,205,535,204],
+  ['C',506,218,493,214,465,230],['C',446,241,424,245,406,241],
+  ['C',381,236,351,244,356,255],['C',365,268,387,260,407,254],
+  ['C',438,246,454,247,479,240],['C',530,224,547,249,576,248],
+  ['C',593,248,608,242,630,238],['C',610,257,586,264,565,261],
+  ['C',536,257,519,252,497,265],['C',473,279,446,279,430,271],
+  ['C',408,257,396,273,409,286],['C',426,300,449,292,464,289],
+  ['C',487,284,508,292,528,283],['C',545,276,565,277,592,274],
+  ['C',555,299,524,302,500,298],['C',470,292,458,306,447,319],
+  ['C',433,335,412,326,393,315],['C',378,306,360,309,344,320],
+  ['C',323,334,308,335,282,338],['L',242,315],['L',226,283],['Z']]
 ];
 const sweepSide=[
  ['M',0,.45],['C',.18,.39,.33,.45,.48,.39],['C',.69,.30,.81,.12,1,.10],
@@ -463,9 +513,27 @@ function letteringDecal(ctx,a,text,scale=1,shift=0){
  if(words.length>1&&str.length>11){const last=words.pop(),main=words.join(' ');write(main,size*.77,-size*.24);write(last,size*.52,size*.43);}else write(str,size,0);
  ctx.restore();
 }
+function ghostFade(ctx,a){
+ const [ox,oy,w,h]=a.crop,bb=bounds(a.outline||[...a.hood,...a.side,...a.extra]);
+ const lo=bb.x-ox,hi=bb.r-ox;
+ const gradient=ctx.createLinearGradient(lo,0,hi,0);
+ gradient.addColorStop(0,'rgba(255,255,255,1)');
+ gradient.addColorStop(.30,'rgba(255,255,255,1)');
+ gradient.addColorStop(.55,'rgba(255,255,255,.84)');
+ gradient.addColorStop(.82,'rgba(255,255,255,.28)');
+ gradient.addColorStop(1,'rgba(255,255,255,.15)');
+ ctx.globalCompositeOperation='destination-in';ctx.fillStyle=gradient;ctx.fillRect(0,0,w,h);ctx.globalCompositeOperation='source-over';
+}
 function graphicMask(p,style,options={}){
  const {a,factory}=p,[ox,oy,w,h]=a.crop,g=factory(w,h),ctx=g.getContext('2d',{willReadFrequently:true}),origin=[ox,oy];
  ctx.fillStyle='#fff';if(!style||style==='none')return g;
+ const flame=style==='flames'||style==='ghost-flames';
+ if(flame&&a===map.studebaker53Pro){
+   for(const commands of studebakerFlames)traceGraphic(ctx,(x,y)=>[x+ox,y+oy],origin,commands);
+   ctx.globalCompositeOperation='destination-in';ctx.drawImage(p.bodyCanvas,0,0);ctx.globalCompositeOperation='source-over';
+   if(style==='ghost-flames')ghostFade(ctx,a);
+   return g;
+ }
  const sf=surfaceFor(a),sp=sideProjection(sf),hp=hoodProjection(sf);
  const sideLayer=factory(w,h),sc=sideLayer.getContext('2d');sc.fillStyle='#fff';
  if(style==='two-tone'){
@@ -474,7 +542,7 @@ function graphicMask(p,style,options={}){
    ctx.beginPath();ctx.moveTo(bb.x-2-ox,belt[0][1]-oy);
    for(let i=0;i<belt.length-1;i++){const x0=belt[i][0],x1=belt[i+1][0];for(let k=0;k<=16;k++){const x=x0+(x1-x0)*k/16;ctx.lineTo(x-ox,interpGuide(belt,x,1)-oy);}}
    ctx.lineTo(bb.r+2-ox,belt[belt.length-1][1]-oy);ctx.lineTo(bb.r+2-ox,bb.b+2-oy);ctx.lineTo(bb.x-2-ox,bb.b+2-oy);ctx.closePath();ctx.fill();
- }else if(style==='flames'){
+ }else if(flame){
    traceGraphic(sc,sp,origin,flameSide);
  }else if(style==='sweep'){
    traceGraphic(sc,sp,origin,sweepSide);
@@ -494,7 +562,7 @@ function graphicMask(p,style,options={}){
  // are also protected by the paint silhouette in the final pass.
  sc.globalCompositeOperation='destination-in';sc.drawImage(p.side,0,0);
  ctx.drawImage(sideLayer,0,0);
- if(style==='flames'||style==='stripes'||style.startsWith('hood-')){
+ if(flame||style==='stripes'||style.startsWith('hood-')){
    const layer=factory(w,h),hc=layer.getContext('2d');hc.fillStyle='#fff';
    if(style==='stripes'||style.startsWith('hood-'))stripeDecal(hc,a,style);
    else traceGraphic(hc,hp,origin,flameHood);
@@ -502,33 +570,46 @@ function graphicMask(p,style,options={}){
    ctx.drawImage(layer,0,0);
    // Paint the nose to join hood and side flames seamlessly. The full silhouette
    // removes headlights, intake openings, grilles and chrome before compositing.
-   if(style==='flames'){const noseX=sf.side[0][0];maskPolys(ctx,[sf.front.map(([x,y])=>[x>=noseX-1?x+2:x,y])],origin);}
+   if(flame){
+     // Start the flame field at the nose; keep the leading edge on the nose
+     // rather than painting a broad block extending down the entire fender.
+     const front=sf.front, bb=bounds([front]),nx=sf.side[0][0];
+     const nose=[front[0],front[1],[nx+1,front[1][1]+(bb.b-front[1][1])*.48],[front[0][0],front[0][1]+(bb.b-front[0][1])*.48]];
+     maskPolys(ctx,[nose],origin);
+   }
  }
  ctx.globalCompositeOperation='destination-in';ctx.drawImage(p.bodyCanvas,0,0);ctx.globalCompositeOperation='source-over';
+ if(style==='ghost-flames')ghostFade(ctx,a);
  return g;
 }
 function draw(canvas,p,look={}){
- const {source,body,shade,shine,coverage,a}=p,[,,w,h]=a.crop;
+ const {source,body,shade,shine,darkShine,coverage,a}=p,[,,w,h]=a.crop;
  if(canvas.width!==w)canvas.width=w;if(canvas.height!==h)canvas.height=h;
  const ctx=canvas.getContext('2d'),baseColor=rgb(look.paint);
  const layers=[];
- const add=(style,color,options={})=>{const c=rgb(color)||[232,232,232];layers.push({c,glint:.65+.35*clamp(Math.max(...c)/180,0,1),mask:graphicMask(p,style,options).getContext('2d').getImageData(0,0,w,h).data});};
+ const add=(style,color,options={})=>{const c=rgb(color)||[232,232,232];layers.push({c,ghost:style==='ghost-flames',glint:.65+.35*clamp(Math.max(...c)/180,0,1),mask:graphicMask(p,style,options).getContext('2d').getImageData(0,0,w,h).data});};
  if(look.graphic&&look.graphic!=='none')add(look.graphic,look.accent);
  if(look.hood)add('hood-'+look.hood.style,look.hood.color);
  if(look.door)add('door-text',look.door.color,{text:look.door.text});
  if(!baseColor&&!layers.length){ctx.drawImage(p.base,0,0);return;}
+ const darkPaint=baseColor&&Math.max(...baseColor)<80;
  const baseGlint=baseColor ? .65+.35*clamp(Math.max(...baseColor)/180,0,1):1;
  const out=ctx.createImageData(w,h);out.data.set(source.data);
  for(let i=0;i<out.data.length;i+=4){
    const j=i/4,alpha=coverage[j];if(alpha===0)continue;
-   const light=shade[j],glint=shine[j],denom=Math.max(1,body[i+3]);
+   const light=shade[j],glint=darkPaint?darkShine[j]:shine[j],denom=Math.max(1,body[i+3]);
    for(let k=0;k<3;k++){
      const original=source.data[i+k];
      let transformed=baseColor?clamp((baseColor[k]*.97+3)*light,0,255):original;
      if(baseColor)transformed+=(255-transformed)*glint*baseGlint;
      for(const layer of layers){const ga=clamp(layer.mask[i+3]/denom,0,1);if(!ga)continue;
       let graphic=clamp((layer.c[k]*.97+3)*light,0,255);graphic+=(255-graphic)*glint*layer.glint;
-      transformed=transformed*(1-ga)+graphic*ga;}
+      if(layer.ghost){
+       // Bound the change relative to the underlying paint. Preserve the same
+       // local shadows and specular reflections, even when a bright tint is chosen.
+       const delta=clamp(graphic-transformed,-46,46)*(.40+.18*clamp(light,0,1));
+       transformed+=delta*ga;
+      }else transformed=transformed*(1-ga)+graphic*ga;}
      out.data[i+k]=Math.round(original+(transformed-original)*alpha);
    }
  }

@@ -525,3 +525,6 @@
 .brand-directory-card strong{font-size:12px;overflow-wrap:anywhere;line-height:1.2}
 .brand-directory-card .small{font-size:11px}
 @media(max-width:400px){.brand-logo{width:64px;height:30px}.brand-directory{grid-template-columns:repeat(3,minmax(0,1fr));max-height:320px}.brand-directory-card .brand-logo{max-width:100%}.brand-directory-card strong{font-size:11px}.market-part-brand .brand-mark{flex-wrap:wrap;gap:4px}}
+
+/* v0.47.1 paint shop: classic and subtle ghost flame swatches. */
+.graphic-flames,.graphic-ghost-flames{position:relative;background:#30343b}.graphic-ghost-flames{background:#0f1114}.graphic-ghost-flames::before{content:"";position:absolute;inset:0;background:linear-gradient(100deg,#4b4e54,#1a1c20);clip-path:polygon(0 0,17% 0,30% 13%,47% 5%,72% 3%,58% 24%,37% 18%,24% 32%,39% 44%,61% 31%,78% 38%,100% 25%,85% 55%,67% 53%,52% 45%,39% 66%,56% 76%,71% 66%,95% 69%,77% 90%,51% 88%,30% 96%,0 100%)}
