@@ -200,6 +200,40 @@ refine('studebaker53Pro',
 
 for(const [k,v] of Object.entries(map)){if(/Pro$/.test(k))map[k+'Roller']=v;}
 // All paint masks are painted geometry; source image lighting and detail are sampled and retained.
+// Repaint silhouettes for older art cells that used rough, partial panel masks.
+ // These supplement the decal projection guides without changing their geometry.
+function repaintBody(id,outline,cut){
+ const a=map[id],[ox,oy]=a.crop,parse=v=>v.split('|').filter(Boolean).map(t=>pts(t).map(([x,y])=>[x+ox,y+oy]));
+ a.paintOutline=parse(outline);a.paintCut=parse(cut);
+}
+repaintBody('supra',
+ '18,274 17,252 18,233 21,225 35,206 50,193 79,184 112,176 119,172 126,160 151,143 168,136 203,132 242,132 261,136 278,141 293,155 309,168 326,167 336,163 333,147 327,142 300,142 282,143 278,136 307,136 334,138 339,146 341,157 338,166 344,175 350,187 351,211 345,222 346,210 343,202 339,196 332,195 326,200 322,209 318,226 315,245 304,253 244,270 241,273 241,249 237,230 231,219 222,212 214,215 207,228 201,248 199,268 193,278 171,282 68,281 31,278',
+ '127,173 154,146 172,141 204,139 246,141 237,176 191,175|253,143 270,145 286,156 303,168 295,176 246,178|28,223 35,211 44,207 50,208 50,215 43,225 30,228|115,224 124,212 147,208 163,209 172,213 169,224 157,229 117,230|25,240 43,242 44,265 27,264|51,244 121,245 121,264 48,262|137,242 164,241 168,247 158,263 137,266|301,220 315,217 313,235 306,240|186,235 199,233 198,241 186,242');
+repaintBody('s10Pro',
+ '22,344 23,316 27,312 27,290 29,274 33,266 41,258 66,243 96,232 114,229 121,218 132,210 151,205 174,203 198,200 203,183 218,170 242,161 278,159 313,161 342,160 351,164 360,177 369,199 375,217 412,212 460,210 499,210 499,226 494,241 487,258 472,284 471,263 468,251 461,244 451,241 438,242 427,249 420,260 415,280 410,305 407,316 297,339 288,342 288,314 284,294 275,280 265,274 257,274 244,279 236,289 229,307 225,335 222,350 189,355 120,354 52,352',
+ '204,200 224,174 242,168 310,168 298,230 241,224 241,205|319,169 343,168 354,185 365,218 306,226|118,226 125,218 135,215 161,215 165,222 158,228|30,272 58,272 60,291 28,290|60,274 148,275 149,295 59,292|151,275 200,274 209,294 151,293|28,297 56,297 56,313 28,312|58,298 146,299 146,314 58,313|150,299 209,298 213,315 150,316|28,326 40,325 44,337 38,342 28,339|157,327 167,327 176,338 170,347 158,345 154,336|53,331 141,331 141,346 53,345|29,291 211,296 212,300 28,297|275,335 290,326 307,324 318,326 309,335 294,344');
+repaintBody('duster72',
+ '13,240 17,231 34,223 64,219 140,211 165,206 200,174 210,165 243,158 290,156 322,158 357,160 386,169 411,185 440,200 482,209 495,213 500,221 502,234 501,248 496,264 487,275 468,287 467,267 462,253 456,247 446,245 437,246 428,251 420,263 414,283 410,298 399,310 288,324 279,325 286,304 286,287 279,273 268,264 253,263 242,266 230,274 223,289 218,310 212,315 192,315 190,291 12,281',
+ '168,206 206,175 219,167 274,164 309,165 299,210 262,208 227,207|318,168 361,171 382,182 402,202 386,212 309,212|15,241 24,238 178,241 185,247 186,269 179,275 17,274 14,267|13,281 30,279 181,283 196,290 196,315 179,318 24,313 12,304|402,284 416,282 414,289 402,291|202,283 218,284 216,291 202,291|320,204 328,199 338,199 335,211 325,213');
+repaintBody('chevy55',
+ '25,288 25,233 27,224 42,215 86,210 121,202 149,200 173,201 183,170 192,158 211,151 245,147 299,146 337,149 370,155 391,165 409,178 426,202 443,206 481,207 493,211 498,221 498,249 496,261 500,270 496,275 474,275 467,272 460,270 451,272 442,279 432,299 428,308 289,325 284,326 291,305 290,284 285,269 275,260 263,257 249,260 241,267 235,279 230,295 229,314 212,319 176,321 132,316 69,315 27,309',
+ '182,201 191,173 205,159 240,155 306,155 314,162 316,204 281,205|325,166 366,166 374,206 326,206|378,168 392,175 407,189 423,204 385,206|26,233 30,227 41,225 47,232 49,245 43,255 34,256 27,248|181,232 188,228 195,229 204,239 207,250 202,260 191,261 183,252|56,258 66,254 165,255 178,260 181,279 177,294 59,290 55,283|26,270 35,267 48,270 49,282 27,282|187,272 199,273 205,280 204,285 187,285|20,291 47,290 52,284 58,296 144,298 146,285 152,284 155,299 211,299 231,303 231,320 213,324 78,319 49,314 17,312|214,247 367,235 368,237 217,250|382,252 493,245 493,249 384,257|492,262 500,260 501,274 492,274|340,193 350,194 351,200 344,210 337,207');
+repaintBody('corvette',
+ '31,452 34,438 31,424 29,410 31,385 36,363 44,344 59,328 82,317 111,311 158,309 204,311 260,301 280,284 299,260 317,246 343,241 392,239 431,241 467,250 492,268 521,302 548,304 567,294 589,296 613,301 646,283 654,281 656,279 677,283 675,307 668,313 669,337 667,352 656,375 634,395 640,375 642,355 639,342 631,332 620,327 602,330 590,340 579,360 568,402 558,427 418,458 416,427 408,398 398,383 383,374 368,378 355,390 347,411 342,443 342,466 303,470 210,471 112,468 51,462',
+ '266,301 304,263 321,253 347,249 395,251 421,256 437,266 430,309 383,307 340,305|452,267 470,266 486,278 519,304 496,307 457,309 443,303|438,273 444,274 460,307 453,309|34,383 37,365 47,351 57,340 67,339 73,346 72,360 64,376 51,389 41,392|280,389 285,369 299,350 309,347 321,352 325,368 317,386 303,401 289,404|53,407 58,397 70,392 105,390 220,393 244,398 258,410 263,429 255,443 242,450 76,450 61,442 54,430|31,413 54,414 54,418 31,417|262,427 341,424 341,428 262,431|334,413 348,410 349,418 333,420|288,415 294,413 296,420 290,425 286,421|34,403 39,402 41,408 36,413 33,409|425,449 435,437 454,429 475,425 474,435 458,446 436,455|471,298 481,296 485,304 480,309 471,308');
+ // Broad material regions deliberately include both sides of the factory graphic.
+ // Color-qualified pixels, not the polygon edge, determine the original material.
+const factoryPaint={
+ javelinPro:{mode:'dark',zone:'60,300 440,290 435,375 267,387 50,375|400,303 680,280 680,440 400,460'},
+ corvette:{mode:'blue',zone:'100,290 425,290 420,390 100,400|380,345 560,340 564,440 385,455|530,275 680,275 680,315 530,320'},
+ camaro:{mode:'bright',zone:'14,170 245,170 245,218 14,218'},
+ camaro69:{mode:'dark',zone:'15,158 250,158 250,214 15,214'},
+ chevelle:{mode:'bright',zone:'20,158 255,158 255,210 20,211'},
+ chevy55:{mode:'cream',zone:'170,140 440,140 440,213 500,204 500,255 395,261 395,211 170,214'},
+ duster72:{mode:'dark',zone:'186,240 500,219 500,244 186,261'},
+ transam79:{mode:'gold',zone:'0,0 512,0 512,512 0,512'}
+};
+for(const [id,rule] of Object.entries(factoryPaint)){const a=map[id],[ox,oy]=a.crop;a.material={mode:rule.mode,zone:rule.zone.split('|').map(t=>pts(t).map(([x,y])=>[x+ox,y+oy]))};}
 const canvasFactory=(w,h)=>{const e=document.createElement('canvas');e.width=w;e.height=h;return e;};
 const bounds=poly=>{const p=poly.flat();return {x:Math.min(...p.map(a=>a[0])),y:Math.min(...p.map(a=>a[1])),r:Math.max(...p.map(a=>a[0])),b:Math.max(...p.map(a=>a[1]))}};
 function maskPolys(ctx,polys,origin){
@@ -218,8 +252,9 @@ function prepare(id,image,factory=canvasFactory){
  ctx.drawImage(image,x,y,w,h,0,0,w,h);
  const source=ctx.getImageData(0,0,w,h);
  const mask=factory(w,h),mc=mask.getContext('2d',{willReadFrequently:true});
- const clip=(ctx,polys)=>{maskPolys(ctx,polys,[x,y]);if(a.cut){ctx.globalCompositeOperation='destination-out';maskPolys(ctx,a.cut,[x,y]);ctx.globalCompositeOperation='source-over';}};
- clip(mc,a.outline||[...a.hood,...a.side,...a.extra]);
+ const cuts=a.paintCut||a.cut;
+ const clip=(ctx,polys)=>{maskPolys(ctx,polys,[x,y]);if(cuts){ctx.globalCompositeOperation='destination-out';maskPolys(ctx,cuts,[x,y]);ctx.globalCompositeOperation='source-over';}};
+ clip(mc,a.paintOutline||a.outline||[...a.hood,...a.side,...a.extra]);
  const body=mc.getImageData(0,0,w,h).data;
  const side=factory(w,h);clip(side.getContext('2d'),a.side);
  const hood=factory(w,h);clip(hood.getContext('2d'),a.hood);
@@ -239,6 +274,33 @@ function prepare(id,image,factory=canvasFactory){
  let total=0,median=.35;for(let j=0;j<256;j++){total+=histogram[j];if(total>=samples/2){median=clamp(j/255,.085,.82);break}}
  let hi=0;for(let j=1;j<12;j++)if(hues[j]>hues[hi])hi=j;
  const chromatic=samples>0&&sat/samples>.27&&(hues[hi]+hues[(hi+11)%12]+hues[(hi+1)%12])/Math.max(1,sat)>.58,dominantHue=(hi+.5)/2;
+ // Recover nearby painted edges, roof pillars and painted bumper areas on
+ // older chromatic models. Expansion is color-connected, distance-bounded,
+ // and is never applied to the original fully refined silhouettes. On
+ // revised legacy silhouettes it is restricted to strongly matching paint.
+ if((!a.outline||a===map.javelinPro)&&chromatic){
+   const n=w*h,dist=new Int16Array(n);dist.fill(-1);const queue=new Int32Array(n);let tail=0,head=0;
+   const limit=Math.max(4,Math.round(w*(a===map.javelinPro ? .009 : a.paintOutline ? .026 : .038))),bb=bounds(a.paintOutline||[...a.hood,...a.side,...a.extra]);
+   const lft=Math.max(0,Math.floor(bb.x-x-limit)),rgt=Math.min(w-1,Math.ceil(bb.r-x+limit)),top=Math.max(0,Math.floor(bb.y-y-limit)),bot=Math.min(h-1,Math.ceil(bb.b-y+limit));
+   for(let py=top;py<=bot;py++)for(let px=lft;px<=rgt;px++){const j=py*w+px;if(body[j*4+3]>=190){dist[j]=0;queue[tail++]=j;}}
+   while(head<tail){
+     const j=queue[head++],d=dist[j];if(d>=limit)continue;const px=j%w,py=Math.floor(j/w),neighbors=[px>lft?j-1:-1,px<rgt?j+1:-1,py>top?j-w:-1,py<bot?j+w:-1];
+     for(const k of neighbors){if(k<0||dist[k]!==-1)continue;dist[k]=d+1;const i=k*4,[hh,ss]=hue(source.data[i],source.data[i+1],source.data[i+2]),dh=Math.min(Math.abs(hh-dominantHue),6-Math.abs(hh-dominantHue)),range=Math.max(source.data[i],source.data[i+1],source.data[i+2])-Math.min(source.data[i],source.data[i+1],source.data[i+2]);
+       if(dh<.78&&ss>.18&&range>13&&luma[k]>.025){body[i]=body[i+1]=body[i+2]=255;body[i+3]=Math.max(body[i+3],Math.round(255*smooth(range,13,25)));queue[tail++]=k;}
+     }
+   }
+   const image=mc.createImageData(w,h);image.data.set(body);mc.putImageData(image,0,0);
+ }
+ // Small separately measured roof repairs for neutral donor panels, which
+ // cannot be discovered by saturation alone. Only high-luminance pixels in
+ // these roof/C-pillar bands qualify; windows and chrome below stay untouched.
+ if(a===map.chevy55||a===map.corvette){
+   const bands=a===map.chevy55?'171,143 340,143 372,151 404,168 429,205 423,208 401,190 385,174 368,163 337,156 250,154 198,157 180,175|350,152 377,155 398,166 415,184 430,204 421,205 411,188 396,173 378,166 355,160|374,151 386,153 399,159 408,165 416,175 421,187 427,197 432,204 426,206 419,195 413,180 403,170 393,164 383,158 372,156':
+      '284,273 300,251 326,237 392,235 435,239 469,249 494,265 524,302 519,308 490,280 470,267 446,259 396,250 345,248 315,254 298,272|434,247 468,246 492,263 526,304 513,305 489,279 465,263 444,263|440,239 470,241 485,249 501,263 511,276 531,299 528,305 515,305 506,289 493,274 481,263 469,256 448,249';
+   const roof=factory(w,h),rc=roof.getContext('2d');maskPolys(rc,bands.split('|').map(poly=>pts(poly).map(([u,v])=>[u+x,v+y])),[x,y]);const area=rc.getImageData(0,0,w,h).data;
+   for(let i=0;i<body.length;i+=4){if(area[i+3]&&luma[i/4]>.34){body[i]=body[i+1]=body[i+2]=255;body[i+3]=Math.max(body[i+3],area[i+3]);}}
+   const image=mc.createImageData(w,h);image.data.set(body);mc.putImageData(image,0,0);
+ }
  const shade=new Float32Array(w*h),shine=new Float32Array(w*h),darkShine=new Float32Array(w*h),coverage=new Float32Array(w*h);
  const box=(arr,x0,y0,x1,y1)=>arr[y1*stride+x1]-arr[y1*stride+x0]-arr[y0*stride+x1]+arr[y0*stride+x0];
  const radius=Math.max(4,Math.round(w*.018));
@@ -255,13 +317,73 @@ function prepare(id,image,factory=canvasFactory){
    const brightStart=clamp(median*1.15,.48,.96);
    darkShine[j]=clamp(smooth(l-local,.022,.15)*.52+smooth(l,brightStart,.997)*.19,0,.55);
    let alpha=aw;
-   if(!a.outline){ // legacy contours: avoid tinting bright chrome and shadows in approximate regions
+   if(!a.outline&&!a.paintOutline){ // legacy contours: avoid tinting bright chrome and shadows in approximate regions
      if(chromatic){const [h,s]=hue(source.data[i],source.data[i+1],source.data[i+2]),dh=Math.min(Math.abs(h-dominantHue),6-Math.abs(h-dominantHue));alpha*=.86+.14*smooth(s,.06,.3)*(1-smooth(dh,.65,1.85));}
      alpha*=.48+.52*smooth(l,.012,.075);
    }
    coverage[j]=alpha;
  }
- return {a,base,source,body,bodyCanvas:mask,side,hood,shade,shine,darkShine,coverage,factory};
+ // Color-only repaint coverage is opaque on the interior. The original
+ // source is no longer mixed into fully painted pixels; only antialiased
+ // silhouette boundaries retain fractional coverage.
+ const repaint=neutralizeFactoryMaterial(a,source,body,shade,shine,darkShine,w,h,factory);
+ const reflection=new Float32Array(w*h);
+ // Correct the colored light reflected by the donor car on the floor. This
+ // is restricted to the actual floor under its silhouette and only clear
+ // donor-hue pixels, or the known blue reflection of the original Corvette.
+ if(chromatic||a===map.corvette){
+   const bb=bounds(a.paintOutline||a.outline||[...a.hood,...a.side,...a.extra]),start=Math.max(0,Math.ceil(bb.b-y+Math.max(3,h*.008))),end=Math.min(h,Math.round(start+h*.26)),left=Math.max(0,Math.floor(bb.x-x)),right=Math.min(w,Math.ceil(bb.r-x));
+   const donorHue=a===map.corvette?4:dominantHue;
+   for(let py=start;py<end;py++)for(let px=left;px<right;px++){
+     const j=py*w+px,i=j*4,[hh,ss]=hue(source.data[i],source.data[i+1],source.data[i+2]),dh=Math.min(Math.abs(hh-donorHue),6-Math.abs(hh-donorHue)),range=Math.max(source.data[i],source.data[i+1],source.data[i+2])-Math.min(source.data[i],source.data[i+1],source.data[i+2]);
+     if(!body[i+3]&&ss>.13&&dh<.9&&range>8)reflection[j]=smooth(range,8,23)*(1-smooth(dh,.38,.9));
+   }
+ }
+ return {a,base,source,body,bodyCanvas:mask,side,hood,shade,shine,darkShine,coverage,repaint,reflection,factory};
+}
+// Separate material brightness from paint color. Reconstruct the diffuse
+// brightness of a former stripe or contrasting panel from nearby main paint,
+// using a small amount of local material detail for curvature and reflections.
+function neutralizeFactoryMaterial(a,source,body,shade,shine,darkShine,w,h,factory){
+ if(!a.material)return null;
+ const outShade=shade.slice(),outShine=shine.slice(),outDarkShine=darkShine.slice(),zone=factory(w,h),zc=zone.getContext('2d');
+ maskPolys(zc,a.material.zone,a.crop);const mask=zc.getImageData(0,0,w,h).data,mode=a.material.mode,alt=new Float32Array(w*h),stride=w+1;
+ const primaryW=new Float64Array(stride*(h+1)),primaryS=new Float64Array(primaryW.length),altW=new Float64Array(primaryW.length),altL=new Float64Array(primaryW.length);
+ let globalW=0,globalS=0;
+ const material=(r,g,b,l)=>{
+   const hi=Math.max(r,g,b),lo=Math.min(r,g,b),ch=hi-lo;
+   if(mode==='dark')return (1-smooth(ch,10,40))*(1-smooth(l,.20,.48));
+   if(mode==='blue')return Math.max(smooth(b-r,5,32)*smooth(ch,8,35),(1-smooth(l,.18,.43))*.9);
+   if(mode==='bright')return (1-smooth(ch,20,67))*smooth(l,.45,.75);
+   if(mode==='cream')return smooth(l,.38,.72)*(1-smooth(b-r,0,18));
+   if(mode==='gold')return smooth(r-b,8,30)*smooth(g-b,3,22)*smooth(l,.07,.22);
+   return 0;
+ };
+ for(let py=0;py<h;py++){let pw=0,ps=0,aw=0,al=0;for(let px=0;px<w;px++){
+   const j=py*w+px,i=j*4,r=source.data[i],g=source.data[i+1],b=source.data[i+2],l=lum(r,g,b),cov=body[i+3]/255;
+   const v=material(r,g,b,l)*mask[i+3]/255;alt[j]=v;
+   const weight=cov*(1-v)*(1-smooth(material(r,g,b,l),.08,.8));
+   pw+=weight;ps+=shade[j]*weight;aw+=cov*v;al+=cov*v*l;globalW+=weight;globalS+=shade[j]*weight;
+   const k=(py+1)*stride+px+1;
+   primaryW[k]=primaryW[k-stride]+pw;primaryS[k]=primaryS[k-stride]+ps;altW[k]=altW[k-stride]+aw;altL[k]=altL[k-stride]+al;
+ }}
+ const box=(arr,x0,y0,x1,y1)=>arr[y1*stride+x1]-arr[y0*stride+x1]-arr[y1*stride+x0]+arr[y0*stride+x0];
+ const radius=Math.round(w*.105),detailRadius=Math.max(5,Math.round(w*.022)),fallback=globalW?globalS/globalW:.94;
+ for(let py=0;py<h;py++)for(let px=0;px<w;px++){
+   const j=py*w+px,i=j*4;if(!body[i+3]||alt[j]<.01)continue;
+   const x0=Math.max(0,px-radius),y0=Math.max(0,py-radius),x1=Math.min(w,px+radius+1),y1=Math.min(h,py+radius+1);
+   const weight=box(primaryW,x0,y0,x1,y1),near=weight>5?box(primaryS,x0,y0,x1,y1)/weight:fallback;
+   const tx0=Math.max(0,px-detailRadius),ty0=Math.max(0,py-detailRadius),tx1=Math.min(w,px+detailRadius+1),ty1=Math.min(h,py+detailRadius+1);
+   const aw=box(altW,tx0,ty0,tx1,ty1),l=lum(source.data[i],source.data[i+1],source.data[i+2]),avg=aw>1?box(altL,tx0,ty0,tx1,ty1)/aw:l;
+   const detail=clamp((l-avg)/Math.max(.13,avg)*.17,-.16,.16),mix=smooth(alt[j],.02,.78),target=clamp(near+detail,.35,1.28);
+   outShade[j]=shade[j]*(1-mix)+target*mix;
+   // Suppress the artificial highlight at a factory color boundary, retaining
+   // local reflections within the material itself.
+   const newGlint=smooth(l-avg,.035,.20)*.27;
+   outShine[j]=shine[j]*(1-mix)+newGlint*mix;
+   outDarkShine[j]=darkShine[j]*(1-mix)+newGlint*mix;
+ }
+ return {shade:outShade,shine:outShine,darkShine:outDarkShine};
 }
 // Surface guides are in local source-cell pixels. Each side follows the body's shoulder
 // and rocker line, not a straight screen-space rectangle. Hood coordinates describe
@@ -680,9 +802,19 @@ function draw(canvas,p,look={}){
  const bodyDark=darkPaint?1-smooth(Math.max(...baseColor),32,80):0;
  const baseGlint=baseColor ? .65+.35*clamp(Math.max(...baseColor)/180,0,1):1;
  const out=ctx.createImageData(w,h);out.data.set(source.data);
+ const tintRange=baseColor?Math.max(...baseColor)-Math.min(...baseColor):0,tintLum=baseColor?lum(...baseColor)*255:0;
  for(let i=0;i<out.data.length;i+=4){
-   const j=i/4,alpha=coverage[j];if(alpha===0)continue;
-   const light=shade[j],glint=darkPaint?darkShine[j]:shine[j],denom=Math.max(1,body[i+3]);
+   const j=i/4,alpha=baseColor?body[i+3]/255:coverage[j];
+   if(alpha===0){
+     const reflection=baseColor?p.reflection[j]:0;
+     if(reflection){
+       const l=lum(source.data[i],source.data[i+1],source.data[i+2])*255,range=Math.max(source.data[i],source.data[i+1],source.data[i+2])-Math.min(source.data[i],source.data[i+1],source.data[i+2]);
+       for(let k=0;k<3;k++){const tint=tintRange?(baseColor[k]-tintLum)*range/Math.max(255,tintRange)*.75:0;out.data[i+k]=Math.round(source.data[i+k]*(1-reflection)+(l+tint)*reflection);}
+     }
+     continue;
+   }
+   const corrected=baseColor&&p.repaint;
+   const light=corrected?corrected.shade[j]:shade[j],glint=darkPaint?(corrected?corrected.darkShine[j]:darkShine[j]):(corrected?corrected.shine[j]:shine[j]),denom=Math.max(1,body[i+3]);
    for(let k=0;k<3;k++){
      const original=source.data[i+k];
      let transformed=baseColor?clamp((baseColor[k]*.97+3)*light,0,255):original;
