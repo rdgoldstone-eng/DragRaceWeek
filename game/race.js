@@ -43,7 +43,7 @@ function launchPower(l){return l?.method==='Transbrake'?clamp(.94+(l.rpm-4000)/1
 function create(profile,rt=0){
  const et=clamp(profile.et,5.3,30),base=curve(et),ratio=(profile.calibration?.gearing==='Short'?.975:profile.calibration?.gearing==='Tall'?1.025:1)*(profile.axleRatio?clamp(3.5/profile.axleRatio,.96,1.04):1);
  const vmax=base.vmax*ratio,rate=base.rate/(ratio*ratio);
- return {profile:{...profile,et},rt,rate,vmax,time:0,distance:0,speed:0,x:0,sideSpeed:0,spin:0,wheelie:0,throttle:0,steer:0,steerFiltered:0,peakSpeed:0,gear:1,manualShift:!!(profile.manual||profile.manualShift),shiftTime:0,bogTime:0,shifts:0,nitrousActive:false,nitrousSeconds:0,spinSeconds:0,wheelieSeconds:0,liftSeconds:0,maxOffset:0,launchThrottle:null,samples:[],mode:'Unknown',done:false,reason:null,splits:{sixty:null,threeThirty:null,eighth:null,eighthMph:null,thousand:null,et:null,mph:null}};
+ return {profile:{...profile,et},rt,rate,vmax,time:0,distance:0,speed:0,x:0,sideSpeed:0,spin:0,wheelie:0,throttle:0,steer:0,steerFiltered:0,peakSpeed:0,gear:1,manualShift:!!profile.manual,shiftTime:0,bogTime:0,shifts:0,nitrousActive:false,nitrousSeconds:0,spinSeconds:0,wheelieSeconds:0,liftSeconds:0,maxOffset:0,launchThrottle:null,samples:[],mode:'Unknown',done:false,reason:null,splits:{sixty:null,threeThirty:null,eighth:null,eighthMph:null,thousand:null,et:null,mph:null}};
 }
 function gearCount(p){return clamp(Math.round(p.gears||3),2,6)}
 function shiftPoint(r,gear=r.gear){const n=gearCount(r.profile);return (.29+.60*(gear/n)**.75)*(r.profile.calibration?.gearing==='Short'?.965:r.profile.calibration?.gearing==='Tall'?1.035:1);}
@@ -52,7 +52,7 @@ function rpmFraction(r){
  return clamp(.34+.66*(r.speed/r.vmax-low)/Math.max(.08,high-low),.16,1.1);
 }
 function canShift(r,direction=1){
- if(!r||r.done||r.shiftTime>0||(direction!==1&&direction!==-1))return false;
+ if(!r||!r.profile.manual||r.done||r.shiftTime>0||(direction!==1&&direction!==-1))return false;
  const next=r.gear+direction;
  if(next<1||next>gearCount(r.profile))return false;
  // A lower gear is locked out when it would exceed the simulated rev limiter.
@@ -61,7 +61,7 @@ function canShift(r,direction=1){
 function shift(r,direction=1){
  if(!canShift(r,direction))return false;
  const early=direction===1&&r.speed/r.vmax<shiftPoint(r)*.80;
- r.manualShift=true;r.gear+=direction;r.shifts++;r.shiftTime=.10;r.bogTime=early?.48:0;return true;
+ r.gear+=direction;r.shifts++;r.shiftTime=.10;r.bogTime=early?.48:0;return true;
 }
 function gripLimit(r){
  const p=r.profile,ratio=p.hp/Math.max(1000,p.weight),prep=p.prep??90,traction=p.traction??75;
@@ -151,7 +151,7 @@ function open(opts){
  const {profile,onResult,onCancel}=opts, canTransbrake=!!profile.transbrake&&!profile.manual;
  const method=canTransbrake&&profile.launchPreference!=='Conventional'?'Transbrake':'Conventional';
  const launch=createLaunch(profile,profile.launchRPM??(profile.tune==='Conservative'?3000:4000),profile.launchBoost??(profile.tune==='Aggressive'?80:profile.tune==='Conservative'?40:60));
- let manualGears=!!profile.manual,nitrousPointer=null,nitrousHeld=false,keyNitrous=false;
+ let nitrousPointer=null,nitrousHeld=false,keyNitrous=false;
  let phase='burnout',burnout=createBurnout(profile),shutdown=null,timedSlip=null,run=null,treeTime=0,greenAt=0,greenShown=false,stagePos=0,approach=0,treeLights={},held=false,gasPointer=null,transPointer=null,brakePointer=null,steerPointer=null,gas=0,keyGas=false,keyPartial=false,keyBrake=false,left=false,right=false,slider=0,brake=false,startY=0,mode=profile.steering==='Assisted'?'Assisted':'Touch',tilt=0,neutral=null,rawAngle=null,tiltSeen=false,tiltWhen=0,done=false,raf=0,last=performance.now(),lastSize='',lastStatus='',lastLights='',listeners=[],oldOverflow=document.body.style.overflow;
  const el=document.createElement('section');el.className='drw-race-overlay r35-overlay';el.setAttribute('aria-label','DragRaceWeek racing cockpit');
  el.innerHTML='<div class="r35-cockpit"><canvas id="r27-canvas" aria-label="Live first-person racing view" data-lights=""></canvas>'+
@@ -160,11 +160,11 @@ function open(opts){
  '<div class="r35-status" id="r27-status" aria-live="polite">BURNOUT</div>'+
  '<div class="r35-dash"><div class="r35-rpm-rail"><i id="r27-rpm"></i></div><div class="r35-dash-readouts"><div><strong id="r27-speed">0</strong><small>MPH</small></div><div><strong id="r27-rpm-value">1000</strong><small>RPM</small></div></div></div>'+
  '<div class="r51-wheel-controls"><button class="r51-round r51-trans" id="r27-transbrake" type="button" aria-label="Pre-stage">PRE&#10;STAGE</button>'+(profile.nitrous?'<button class="r51-round r51-nitrous" id="r27-nitrous" type="button" aria-label="Hold nitrous during the pass" aria-pressed="false" disabled>N₂O</button>':'')+'</div>'+
- '<div class="r51-shifter" aria-label="Gear shift"><button class="r51-shift" id="r27-shift-up" type="button" aria-label="Shift up" disabled><span aria-hidden="true">↑</span></button><span class="r51-gear-display"><b id="r27-gear">G1</b><small id="r27-shift-mode" class="r51-shift-mode">'+(profile.manual?'MAN':'AUTO')+'</small></span><button class="r51-shift" id="r27-shift-down" type="button" aria-label="Shift down" disabled><span aria-hidden="true">↓</span></button></div>'+
+ (profile.manual?'<div class="r51-shifter" aria-label="Gear shift"><button class="r51-shift" id="r27-shift-up" type="button" aria-label="Shift up" disabled><span aria-hidden="true">↑</span></button><span class="r51-gear-display"><b id="r27-gear">G1</b><small id="r27-shift-mode" class="r51-shift-mode">MAN</small></span><button class="r51-shift" id="r27-shift-down" type="button" aria-label="Shift down" disabled><span aria-hidden="true">↓</span></button></div>':'')+
  '<div class="r51-pedal-controls"><button class="r51-pedal r51-gas" id="r27-gas" type="button" aria-label="Gas pedal"><span>GAS</span></button><button class="r51-pedal r51-brake" id="r27-brake" type="button" aria-label="Brake pedal"><span>BRAKE</span></button></div>'+
- '<div class="r35-options" id="r27-options" hidden><div><h2>Cockpit settings</h2><p>Steering</p><div class="r35-mode"><button id="r27-touch" type="button">Touch</button><button id="r27-tilt" type="button">Tilt</button><button id="r27-assist" type="button">Assist</button></div><p id="r27-mode-note"></p><button id="r27-calibrate" type="button">Recenter tilt</button><p>Gear changes</p>'+(profile.manual?'<p>Manual transmission · use blue arrows to shift.</p>':'<div class="r35-mode r51-gear-settings"><button id="r27-auto-gears" type="button" class="selected">Automatic</button><button id="r27-manual-gears" type="button">Manual</button></div>')+(profile.nitrous?'<p>Nitrous: hold orange N₂O and gas during your pass.</p>':'')+'<button id="r27-resume" type="button">Resume</button><button id="r27-leave" type="button">Return to pits</button></div></div></div>';
+ '<div class="r35-options" id="r27-options" hidden><div><h2>Cockpit settings</h2><p>Steering</p><div class="r35-mode"><button id="r27-touch" type="button">Touch</button><button id="r27-tilt" type="button">Tilt</button><button id="r27-assist" type="button">Assist</button></div><p id="r27-mode-note"></p><button id="r27-calibrate" type="button">Recenter tilt</button>'+(profile.manual?'<p>Manual transmission · use blue arrows to shift.</p>':'')+(profile.nitrous?'<p>Nitrous: hold orange N₂O and gas during your pass.</p>':'')+'<button id="r27-resume" type="button">Resume</button><button id="r27-leave" type="button">Return to pits</button></div></div></div>';
  document.body.appendChild(el);document.body.style.overflow='hidden';
- const get=id=>el.querySelector('#r27-'+id),canvas=get('canvas'),ctx=canvas.getContext('2d'),tb=get('transbrake'),gb=get('gas'),bb=get('brake'),sb=get('steering'),cb=get('chute'),options=get('options'),nb=get('nitrous'),up=get('shift-up'),down=get('shift-down'),gearMode=get('shift-mode');
+ const get=id=>el.querySelector('#r27-'+id),canvas=get('canvas'),ctx=canvas.getContext('2d'),tb=get('transbrake'),gb=get('gas'),bb=get('brake'),sb=get('steering'),cb=get('chute'),options=get('options'),nb=get('nitrous'),up=get('shift-up'),down=get('shift-down');
  const assets={};if(typeof Image!=='undefined'){
    for(const [key,file] of [['track','strip-v035.webp'],['cockpit','cockpit-v035.webp']]){const img=new Image();img.src='assets/racing/'+file+'?v=0.35';assets[key]=img;}
    const sprite=OPPONENT_SPRITES[profile.opponent?.appearance?.raceArt];
@@ -185,15 +185,14 @@ function open(opts){
  listen(window,'deviceorientation',e=>{if(mode!=='Tilt')return;const angle=window.screen?.orientation?.angle??window.orientation??0,a=angle===90?e.beta:angle===-90||angle===270?-e.beta:angle===180?-e.gamma:e.gamma;if(!Number.isFinite(a))return;rawAngle=a;if(neutral===null)neutral=a;tilt=tiltCommand(a,neutral,profile.tiltSensitivity||'Normal');tiltSeen=true;get('mode-note').textContent='Tilt active. Use the slider anytime.';});
  get('exit').onclick=()=>{if(!['burnout','prestage','staged'].includes(phase)){abort();return;}resetInputs();options.hidden=false;};get('resume').onclick=()=>{options.hidden=true;last=performance.now();};get('leave').onclick=abort;
  function transLabel(text,aria=text){tb.textContent=text;tb.setAttribute('aria-label',aria);}
- function syncGearControls(){const active=phase==='run'&&!!run&&!run.done;up.disabled=!active||!canShift(run,1);down.disabled=!active||!canShift(run,-1);const label=(run?.manualShift??manualGears)?'MAN':'AUTO';if(gearMode.textContent!==label)gearMode.textContent=label;}
- function setGearMode(manual){manualGears=!!(profile.manual||manual);get('auto-gears')?.classList.toggle('selected',!manualGears);get('manual-gears')?.classList.toggle('selected',manualGears);syncGearControls();}
- if(!profile.manual){get('auto-gears').onclick=()=>setGearMode(false);get('manual-gears').onclick=()=>setGearMode(true);}
- function shiftGear(direction){if(!options.hidden||phase!=='run')return;if(shift(run,direction)){get('gear').textContent='G'+run.gear;syncGearControls();}}
+ function syncGearControls(){if(!up||!down)return;const active=phase==='run'&&!!run&&!run.done;up.disabled=!active||!canShift(run,1);down.disabled=!active||!canShift(run,-1);}
+ function setGearReadout(value){const display=get('gear');if(display)display.textContent=value;}
+ function shiftGear(direction){if(!profile.manual||!options.hidden||phase!=='run')return;if(shift(run,direction)){setGearReadout('G'+run.gear);syncGearControls();}}
  function resetNitrous(){nitrousPointer=null;nitrousHeld=keyNitrous=false;if(nb){nb.classList.remove('held');nb.setAttribute('aria-pressed','false');}}
  function resetStage(){phase='prestage';stagePos=0;treeTime=greenAt=0;greenShown=false;launch.charge=0;held=false;tb.classList.remove('held');transLabel('BUMP','Hold to bump into stage');lights({pre:true});status('PRE-STAGED · HOLD BUMP');}
  function staged(){phase='staged';treeTime=greenAt=0;greenShown=false;lights({pre:true,stage:true});transLabel(method==='Transbrake'?'TRANS\nBRAKE':'STAGED',method==='Transbrake'?'Hold transbrake':'Staged');status(method==='Transbrake'?'STAGED · HOLD BOTH':'STAGED · WATCH TREE');}
  function startTree(){phase='tree';treeTime=0;greenAt=0;greenShown=false;lights({pre:true,stage:true});status('STAGED · WATCH TREE');}
- function beginRun(){if(phase!=='tree')return;const now=performance.now(),rt=greenShown?clamp((now-greenAt)/1000,-10,60):-Math.max(.001,TREE_TOTAL-treeTime);if(!greenShown)greenAt=now+Math.max(1,(TREE_TOTAL-treeTime)*1000);const info=method==='Transbrake'?{method,rpm:launch.rpm,boost:launch.boost,charge:Math.round(launch.charge*100)}:{method,rpm:null,boost:null,charge:0};run=create({...profile,manualShift:manualGears,burnout:burnoutResult(burnout),launch:info},rt);run.mode=mode;phase='run';transLabel(method==='Transbrake'?'TRANS\nBRAKE':'STAGED','Staging complete');tb.disabled=true;if(nb)nb.disabled=false;syncGearControls();status(rt<0?'RED LIGHT':'LAUNCH');}
+ function beginRun(){if(phase!=='tree')return;const now=performance.now(),rt=greenShown?clamp((now-greenAt)/1000,-10,60):-Math.max(.001,TREE_TOTAL-treeTime);if(!greenShown)greenAt=now+Math.max(1,(TREE_TOTAL-treeTime)*1000);const info=method==='Transbrake'?{method,rpm:launch.rpm,boost:launch.boost,charge:Math.round(launch.charge*100)}:{method,rpm:null,boost:null,charge:0};run=create({...profile,burnout:burnoutResult(burnout),launch:info},rt);run.mode=mode;phase='run';transLabel(method==='Transbrake'?'TRANS\nBRAKE':'STAGED','Staging complete');tb.disabled=true;if(nb)nb.disabled=false;syncGearControls();status(rt<0?'RED LIGHT':'LAUNCH');}
  function pressTrans(){if(!options.hidden)return false;
   if(phase==='burnout'){if(currentPedal()>0)return false;resetStage();return false;}
   if(phase==='prestage'||(phase==='staged'&&method==='Transbrake')){held=true;tb.classList.add('held');return true;}
@@ -210,6 +209,7 @@ function open(opts){
  listen(gb,'pointermove',e=>{if(gasPointer===e.pointerId&&Number.isFinite(e.clientY)){e.preventDefault();gas=clamp(1-Math.max(0,e.clientY-startY)/Math.max(45,gb.getBoundingClientRect().height),.18,1);}});
  for(const t of ['pointerup','pointercancel','lostpointercapture'])listen(gb,t,e=>{if(gasPointer===e.pointerId){gasPointer=null;gas=0;gb.classList.remove('held');}});
  for(const [b,direction] of [[up,1],[down,-1]]){
+   if(!b)continue;
    listen(b,'pointerdown',e=>{capture(b,e);shiftGear(direction);});
    listen(b,'click',e=>{if(e.detail===0)shiftGear(direction);});
  }
@@ -253,10 +253,10 @@ function open(opts){
   }
   if(phase==='run'){
    const braking=brake||keyBrake;run.mode=manual?'Touch':mode;step(run,dt,braking?0:currentPedal(),steer,mode==='Assisted'&&!manual,nitrousHeld||keyNitrous);if(braking&&!run.done)run.speed=Math.max(0,run.speed-25*dt);speed=run.speed*MPH;rpm=Math.round(rpmFraction(run)*7200);
-   lights({green:run.rt>=0,red:run.rt<0});get('gear').textContent='G'+run.gear;
+   lights({green:run.rt>=0,red:run.rt<0});setGearReadout('G'+run.gear);
    status(run.rt<0?'RED LIGHT':Math.abs(run.x)>3.4?'CORRECT YOUR LINE':run.wheelie>.42?'WHEELIE':run.spin>.34?'WHEELSPIN · LIFT':run.manualShift&&rpmFraction(run)>.96&&run.gear<gearCount(profile)?'SHIFT NOW':'');
    syncGearControls();if(nb)nb.classList.toggle('firing',run.nitrousActive);
-   if(run.done){timedSlip=result(run);timedSlip.burnout=run.profile.burnout;if(timedSlip.et===null){finishPass();return;}phase='shutdown';shutdown=createShutdown(run.speed,profile.brakeQuality);gas=0;keyGas=keyPartial=false;gb.disabled=true;gb.classList.remove('held');tb.disabled=true;cb.disabled=false;if(nb){nb.disabled=true;nb.classList.remove('firing');resetNitrous();}syncGearControls();get('gear').textContent='N';}
+   if(run.done){timedSlip=result(run);timedSlip.burnout=run.profile.burnout;if(timedSlip.et===null){finishPass();return;}phase='shutdown';shutdown=createShutdown(run.speed,profile.brakeQuality);gas=0;keyGas=keyPartial=false;gb.disabled=true;gb.classList.remove('held');tb.disabled=true;cb.disabled=false;if(nb){nb.disabled=true;nb.classList.remove('firing');resetNitrous();}syncGearControls();setGearReadout('N');}
   }
   if(phase==='shutdown'){stepShutdown(shutdown,dt,brake||keyBrake);speed=shutdown.speed*MPH;status(timedSlip.et.toFixed(3)+' s · '+(shutdown.chuteAt===null?'PULL CHUTES':'CHUTES OUT'));if(shutdown.done){finishPass(shutdown.status);return;}}
   get('speed').textContent=String(Math.round(speed));get('rpm-value').textContent=String(rpm);get('rpm').style.width=clamp(rpm/7200*100,0,100)+'%';
