@@ -1,3 +1,18 @@
+# DragRaceWeek — v0.48
+
+## 60-car Marketplace Overhaul
+
+Install over v0.47.5. Export a career backup from Save & Settings first. Merge the ZIP into the existing game repository, replacing the six included files and adding the new assets/cars/catalog folder. Keep all other files, legacy artwork, and AI opponent artwork. Verify v0.48 on the game header when deployment completes.
+
+- 60 curated marketplace cars: 24 Factory, 20 Race, 16 Pro Mod. Dealer inventory uses the new catalog and refreshes its condition and prices each week; previous-owner listings remain separate. Category is shown separately from the model name.
+- Each image has a matching lowercase, hyphen-separated name ending in -factory.webp, -race.webp or -promod.webp. Original user PNGs are not modified; game-ready WebP assets reduce the update size.
+- Each new vehicle has a complete, compatible starting build. Prices, weights, powertrain configurations, and performance are approximate game-balanced values, not verified real-world specs. Import-specific part families and compatible factory/race powertrains have been added.
+- Existing owned cars, custom photos, paint designs, installed components, cash, race history, and careers retain their original model IDs and definitions. Old dealer stock is replaced on migration. Existing reference and opponent artwork is preserved.
+- All new models support live recoloring and layered graphics using initial white-body masks and approximate panel guides. Chrome, wheel arches, reflections and graphics may need individual model refinements; legacy precise paint masks are unchanged. Original white artwork remains available.
+- Validated all 60 images, starting-build compatibility, initial and weekly catalog counts, starter purchase, old-save migration, marketplace UI search and categories, and 60 canvas repaint/graphics renders. Browser launch was unavailable here; actual phone/GitHub Pages interaction remains unverified.
+
+---
+
 # DragRaceWeek — v0.47.5
 
 ## Black paint and Cutlass 442 finish refinement
