@@ -1,3 +1,29 @@
+# DragRaceWeek — v0.50
+
+## Complete branded parts shops & custom assemblies
+
+**Install over v0.49.** Export a career backup from Save & Settings first. Merge this ZIP into your existing GitHub repository. Replace index.html, README.md, game/app.js, game/data.js and game/model.js. Add game/part-data.js, game/parts.css and the new files under assets/brands/. Leave game/style.css, game/race.js, game/paint.js, game/engine-data.js, game/engines.css and all older artwork and assets in place. Wait for GitHub Pages to update and check V0.50 in the game header and footer.
+
+### Parts store
+
+- Marketplace > Parts store now opens a simple 14-category directory. Choose a category, then a manufacturer, then a complete package. The Engine Shop remains available. The original searchable, sortable marketplace is accessible with All parts / filters.
+- 117 new complete packages in the 13 non-engine categories: power adders, transmissions, race tires, street tires, suspension, fuel systems, ECUs, dashes, rear ends, cooling, brakes, oil, and headers. Previous items are retained.
+- 42 new local manufacturer logo images; existing logos are reused. Generic product labels and the few brands without usable logo artwork remain readable text. M&M Transmission is included by name but no reliable standalone logo was obtained. See PARTS-LOGO-SOURCES.md for source references. All marks belong to their respective owners, no affiliation is implied, and public redistribution rights should be verified.
+- View the selected car's fit, capacity warnings, estimated projected performance and used/new pricing before purchase. All prices, ratings, capacities, build recipes and compatibility are fictional simulated gameplay values, not verified real-world technical specifications.
+
+### Build your own
+
+- Eight additional custom assembly types: turbo systems, automatic race transmissions, suspension, fuel systems, rear ends, cooling, brakes and headers. In each, choose three branded component groups, a configuration, and self/local/professional assembly. Tires, oil, ECU and dash are complete-package purchases rather than custom internal builds.
+- Live price, quality, component capacity, fit, estimated performance and build time. Power adders influence rated engine output, transmissions and fuel/rear packages have simulated capacity limits, rear ratio affects the race profile, and component quality affects modeled reliability. Suspension, cooling and brake specs are integrated with existing gameplay. Quality improvements apply to newly added parts without modifying old assemblies.
+- Order a custom part, reserve one inventory slot, and advance the career clock to complete the build. One custom non-engine order can be active at once independently of the engine order. Completed parts go into inventory and still require a separate install job. Workshop and Advance Time manage both custom orders. Individually modeled internal wear and detailed real-world interchange are not included.
+- Saved custom-build information follows its assembly through purchase, installation, removal and export. Existing engine builds, cars, previous owners' listings, race history and career saves are preserved. In-progress engine jobs migrate unchanged.
+
+### Verification
+
+Automated model checks covered 117 new packages and 546 custom component/configuration combinations, all eight assembly types, original v0.49 career migration, identical legacy vehicle performance, order payment, inventory reservation, completion, install, and reload. Local portrait Chromium tested manufacturer browsing, buying a complete transmission, choosing branded internals, ordering, finishing and inspecting the custom transmission after reload. Prior car/garage artwork is not part of this patch (the local test fixture lacks some pre-existing artwork); actual iPhone and GitHub Pages deployment still require your test.
+
+---
+
 # DragRaceWeek — v0.49
 
 ## Engine Shop & Build Your Own
