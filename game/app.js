@@ -778,7 +778,7 @@ function slipCard(p,r,allowSubmit=true){
  (p.valid?'<p class="small">'+(Math.abs((p.rt+p.et)-(p.opponent.rt+p.opponent.et))<.0005?'Dead heat':Math.abs((p.rt+p.et)-(p.opponent.rt+p.opponent.et)).toFixed(3)+' s '+(p.rt+p.et<p.opponent.rt+p.opponent.et?'ahead':'behind')+' at the finish')+'</p>':''):'')+
  (p.launch?'<div class="r28-slip-notes"><span>'+esc(p.launch.method)+' launch · '+esc(p.launch.difficulty)+' driving</span>'+(p.launch.method==='Transbrake'?'<span>'+p.launch.rpm.toLocaleString()+' RPM target'+(p.launch.boost===null?'':' · '+p.launch.boost+'% boost target')+' · '+p.launch.charge+'% charge</span>':'')+'</div>':'')+
  (p.potential!==undefined&&Number.isFinite(p.et)?'<div class="r34-slip-delta"><span>Build potential '+p.potential.toFixed(2)+' s</span><b>'+(p.et>=p.potential?'+':'')+(p.et-p.potential).toFixed(3)+' s</b></div>':'')+
- (p.driving?'<div class="r33-slip-driving"><b>Pass analysis</b><div>Launch '+p.driving.launchThrottle+'% · '+esc(p.driving.mode)+' steering</div><div>Wheelspin '+p.driving.spinSeconds.toFixed(2)+' s · Wheelie '+p.driving.wheelieSeconds.toFixed(2)+' s</div><div>Lifted '+p.driving.liftSeconds.toFixed(2)+' s · Shifts '+p.driving.shifts+' · Lane offset '+p.driving.maxOffset.toFixed(1)+' ft</div></div>':'')+
+ (p.driving?'<div class="r33-slip-driving"><b>Pass analysis</b><div>Launch '+p.driving.launchThrottle+'% · '+esc(p.driving.mode)+' steering</div><div>Wheelspin '+p.driving.spinSeconds.toFixed(2)+' s · Wheelie '+p.driving.wheelieSeconds.toFixed(2)+' s</div><div>Lifted '+p.driving.liftSeconds.toFixed(2)+' s · Shifts '+p.driving.shifts+' · Lane offset '+p.driving.maxOffset.toFixed(1)+' ft</div>'+(p.driving.nitrousSeconds!==undefined?'<div>Nitrous '+p.driving.nitrousSeconds.toFixed(2)+' s</div>':'')+'</div>':'')+
  (p.reason&&p.et===null?'<p class="small">'+esc(reason)+(p.failureSlot?' · '+esc(D.slots.find(x=>x[0]===p.failureSlot)?.[1]||p.failureSlot):'')+' · '+Math.round(p.distance||0)+' ft completed</p>':'')+
  (p.logId&&state.tuningLogs?.entries.some(x=>x.id===p.logId&&state.cars.some(v=>v.id===x.car))?action('View data log','data-logs',{id:state.tuningLogs.entries.find(x=>x.id===p.logId).car,log:p.logId},'secondary','block'):'')+
  (allowSubmit&&r.submitted===null&&valid?action('Submit this timeslip','race-submit',{n:p.number},'secondary','block'):'')+'</article>';
@@ -824,7 +824,7 @@ function practiceAdvice(p){
  const tips=[];
  if(p.reason==='Red light')tips.push('Red light: release the yellow button (or press gas on conventional launch) only after the green light.');
  if(p.reason==='Lane violation'||p.reason==='Wreck')tips.push('You left your lane. Try Assisted steering or Casual difficulty first; use small corrections with the slider.');
- if(p.reason==='Time limit')tips.push('The pass timed out. Keep the gas pressed after launch, and check the gear indicator if using a manual transmission.');
+ if(p.reason==='Time limit')tips.push('The pass timed out. Keep the gas pressed after launch, and check the gear indicator and use the blue up arrow if shifting manually.');
  if(p.burnout){const w=p.tireType==='Radial'?{min:45,max:65}:{min:54,max:77};
   if(p.burnout.heat<w.min)tips.push('Tire heat was low. Aim for TIRES READY during the in-game burnout.');
   if(p.burnout.heat>w.max)tips.push('Tire heat was high. Back off when the burnout indicator reaches TIRES READY.');
