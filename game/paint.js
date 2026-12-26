@@ -249,12 +249,13 @@ function prepare(id,image,factory=canvasFactory){
  const a=map[id];if(!a)throw Error('No paint mask for this vehicle.');
  const [x,y,w,h]=a.crop;
  const base=factory(w,h),ctx=base.getContext('2d',{willReadFrequently:true});
- ctx.drawImage(image,x,y,w,h,0,0,w,h);
+ if(a.catalog)ctx.drawImage(image,0,0,w,h);else ctx.drawImage(image,x,y,w,h,0,0,w,h);
  const source=ctx.getImageData(0,0,w,h);
  const mask=factory(w,h),mc=mask.getContext('2d',{willReadFrequently:true});
  const cuts=a.paintCut||a.cut;
  const clip=(ctx,polys)=>{maskPolys(ctx,polys,[x,y]);if(cuts){ctx.globalCompositeOperation='destination-out';maskPolys(ctx,cuts,[x,y]);ctx.globalCompositeOperation='source-over';}};
  clip(mc,a.paintOutline||a.outline||[...a.hood,...a.side,...a.extra]);
+ if(a.catalog)catalogMask(a,source,mask);
  const body=mc.getImageData(0,0,w,h).data;
  const side=factory(w,h);clip(side.getContext('2d'),a.side);
  const hood=factory(w,h);clip(hood.getContext('2d'),a.hood);
@@ -334,6 +335,11 @@ function prepare(id,image,factory=canvasFactory){
    // Keep genuine thin specular highlights, but suppress white-panel washout.
    const brightStart=clamp(median*1.15,.48,.96);
    darkShine[j]=clamp(smooth(l-local,.022,.15)*.52+smooth(l,brightStart,.997)*.19,0,.55);
+   if(a.catalog){
+     shade[j]=clamp(.96*Math.pow(l/Math.max(.68,median),1.6),.22,1.22);
+     shine[j]=clamp(smooth(l-local,.035,.17)*.36+smooth(l,.91,1)*.10,0,.32);
+     darkShine[j]=clamp(smooth(l-local,.025,.18)*.32+smooth(l,.91,1)*.08,0,.34);
+   }
    let alpha=aw;
    if(!a.outline&&!a.paintOutline){ // legacy contours: avoid tinting bright chrome and shadows in approximate regions
      if(chromatic){const [h,s]=hue(source.data[i],source.data[i+1],source.data[i+2]),dh=Math.min(Math.abs(h-dominantHue),6-Math.abs(h-dominantHue));alpha*=.86+.14*smooth(s,.06,.3)*(1-smooth(dh,.65,1.85));}
@@ -912,14 +918,128 @@ function draw(canvas,p,look={}){
  }
  ctx.putImageData(out,0,0);
 }
+// Catalog images all use the front-left studio perspective and white paint.
+// Recolor only likely paint, using a calibrated wheel/rocker silhouette and
+// neutral lightness mask. Legacy artwork still uses its original exact masks.
+const catalogData=root.DRWData||(typeof require==='function'?require('./data.js'):null);
+const catalogWheelGuides={
+ // [front wheel x,y,radius X/radius Y, rear wheel x,y,radius X/radius Y,
+ //  front bumper bottom y, rear rocker bottom y] in 256x144 thumbnail space.
+ '1963-studebaker-avanti-factory':[139,103,19,23,222,86,13,17,105,91],
+ '1971-amc-gremlin-factory':[126,104,19,23,224,87,13,17,104,94],
+ '1972-plymouth-duster-factory':[132,104,19,23,225,87,13,17,104,92],
+ '1977-pontiac-trans-am-factory':[135,103,19,22,222,86,13,17,108,92],
+ '1987-chevy-camaro-iroc-z-factory':[133,103,19,23,225,87,13,17,111,91],
+ '1987-oldsmobile-cutlass-supreme-factory':[131,103,19,23,226,86,13,17,106,92],
+ '1989-dodge-dakota-factory':[115,105,20,25,218,86,15,20,109,93],
+ '1990-ford-mustang-factory':[135,104,19,23,225,87,13,17,108,93],
+ '1991-gmc-syclone-factory':[113,105,20,24,219,88,15,19,107,93],
+ '1993-buick-roadmaster-factory':[132,104,20,24,224,87,14,18,107,93],
+ '1993-nissan-skyline-gt-r-factory':[132,104,19,23,226,86,13,17,109,91],
+ '1995-chevy-corvette-factory':[136,108,19,23,225,87,13,17,111,91],
+ '1995-mazda-rx-7-factory':[133,107,20,23,222,86,13,17,109,90],
+ '1996-honda-integra-type-r-factory':[130,107,19,23,222,88,13,17,110,93],
+ '2002-toyota-supra-factory':[134,107,20,23,222,87,14,18,112,92],
+ '2003-subaru-impreza-wrx-factory':[129,106,20,24,224,87,14,18,111,94],
+ '2005-dodge-ram-srt-10-factory':[119,103,21,25,222,86,15,20,111,95],
+ '2005-mitsubishi-lancer-evolution-viii-factory':[132,105,20,24,225,86,14,18,111,93],
+ '2006-chrysler-300-srt8-factory':[136,108,20,23,225,87,14,18,108,93],
+ '2009-pontiac-g6-factory':[137,107,20,23,225,87,14,18,109,93],
+ '2010-ford-f150-svt-raptor-factory':[112,105,23,27,218,91,18,22,104,96],
+ '2011-cadillac-cts-v-factory':[135,107,20,23,225,87,14,18,111,93],
+ '2020-dodge-challenger-factory':[138,108,20,23,225,87,14,18,109,93],
+ '2021-dodge-durango-factory':[132,106,21,25,222,89,16,20,108,94],
+ '1955-chevy-210-race':[105,103,15,19,203,92,15,20,109,94],
+ '1962-ford-falcon-race':[103,103,16,20,204,91,16,21,110,93],
+ '1967-chevy-ii-race':[105,103,16,20,204,90,16,21,110,94],
+ '1967-mercury-cougar-race':[107,103,16,20,202,91,16,21,109,93],
+ '1967-volkswagen-beetle-race':[90,106,16,20,194,95,18,22,113,98],
+ '1968-dodge-charger-race':[105,103,16,20,204,91,16,21,109,93],
+ '1968-ford-torino-race':[106,103,16,20,205,91,16,21,109,93],
+ '1969-chevy-c10-race':[101,104,17,21,203,90,17,21,111,96],
+ '1969-ford-mustang-race':[108,103,16,20,204,91,16,21,109,93],
+ '1969-pontiac-gto-race':[106,103,16,20,205,90,16,21,109,93],
+ '1970-chevy-chevelle-race':[107,103,16,20,203,91,16,21,109,93],
+ '1970-plymouth-barracuda-race':[106,103,16,20,204,91,16,21,109,93],
+ '1973-amc-javelin-race':[104,103,16,20,203,91,16,21,110,93],
+ '1981-chevy-corvette-race':[106,105,16,20,203,91,17,21,112,94],
+ '1987-buick-grand-national-race':[105,103,16,20,204,91,16,21,110,94],
+ '1989-pontiac-firebird-trans-am-race':[106,103,16,20,204,91,16,21,111,94],
+ '1996-oldsmobile-cutlass-supreme-race':[106,103,16,20,204,91,16,21,110,94],
+ '2005-honda-nsx-race':[107,105,16,20,204,90,16,21,111,94],
+ '2010-chevy-camaro-race':[105,104,16,20,204,91,16,21,110,94],
+ '2011-ford-mustang-race':[106,104,16,20,205,91,16,21,111,94],
+ '1941-willys-coupe-promod':[117,102,13,17,206,84,15,21,114,94],
+ '1953-chevy-corvette-promod':[112,101,13,17,205,84,15,20,110,94],
+ '1953-studebaker-commander-promod':[107,102,13,18,205,83,15,22,112,94],
+ '1957-chevy-bel-air-promod':[108,101,14,18,204,85,16,21,112,95],
+ '1958-plymouth-fury-promod':[107,102,14,18,203,84,16,21,113,94],
+ '1963-chevy-corvette-promod':[106,103,14,18,204,85,16,21,113,94],
+ '1967-shelby-cobra-promod':[114,104,14,19,205,85,16,21,113,94],
+ '1969-chevy-camaro-promod':[109,102,14,18,205,85,16,21,113,94],
+ '1970-amc-amx-promod':[109,102,14,18,205,84,16,21,113,94],
+ '1970-dodge-challenger-promod':[109,102,14,18,205,84,16,21,113,94],
+ '1970-oldsmobile-cutlass-promod':[121,100,13,17,204,84,16,22,115,96],
+ '1998-chevy-s10-promod':[109,103,14,18,205,85,16,21,112,94],
+ '1999-chevy-monte-carlo-promod':[108,103,14,18,205,85,16,21,113,94],
+ '2004-dodge-viper-promod':[108,103,14,18,205,85,16,21,113,94],
+ '2005-pontiac-gto-promod':[109,103,14,18,205,85,16,21,113,94],
+ '2019-ford-mustang-promod':[110,103,14,18,205,85,16,21,113,94]
+};
+for(const m of catalogData?.marketModels||[]){
+ const w=836,h=470,scale=([x,y])=>[x*w/256,y*h/144],cat=m.catalogCategory;
+ const q=catalogWheelGuides[m.id], [fx,fy,frx,fry,rx,ry,rrx,rry,frontBottom,rearBottom]=q;
+ const truck=/raptor|ram-srt|dakota|syclone|c10|s10/.test(m.id);
+ const cowl=cat==='Factory'?[fx+17,truck?51:59]:cat==='Race'?[fx+21,62]:[fx+27,61];
+ const leading=[Math.max(18,fx-96),cat==='Pro Mod'?83:78],near=[fx-27,cat==='Pro Mod'?87:82];
+ const farCowl=[cowl[0]-52,cowl[1]-6],nearCowl=cowl,tail=[Math.min(250,rx+34),cat==='Pro Mod'?53:62];
+ const side=[near,nearCowl,tail,[tail[0],rearBottom-8],[rx,rearBottom],[fx+20,frontBottom-2],[near[0],frontBottom]];
+ const hood=[leading,near,nearCowl,farCowl];
+ const a={sheet:m.image.replace(/\.webp$/,''),crop:[0,0,w,h],hood:[hood.map(scale)],side:[side.map(scale)],extra:[],catalog:true,wheels:q};
+ a.outline=[[[4,17],[251,17],[251,rearBottom],[rx,rearBottom],[fx+20,frontBottom],[4,frontBottom]].map(scale)];
+ a.surface={side:[[near[0],near[1],frontBottom],[nearCowl[0],nearCowl[1],frontBottom-3],[tail[0],tail[1],rearBottom-7]].map(([x,t,b])=>[x*w/256,t*h/144,b*h/144]),hood:[leading,near,farCowl,nearCowl].map(scale),front:[leading,near,[near[0],frontBottom],[leading[0],frontBottom]].map(scale),door:[.40,.76]};
+ let mid=(p,q)=>[(p[0]+q[0])/2,(p[1]+q[1])/2];
+ const n=mid(leading,near),c=mid(farCowl,nearCowl);
+ a.decal={stripe:[n[0]/2.56,n[1]/1.44,c[0]/2.56,c[1]/1.44,(near[0]-leading[0])/5.12,(nearCowl[0]-farCowl[0])/5.12,(near[1]-leading[1])/2.88,(nearCowl[1]-farCowl[1])/2.88],door:[Math.round((fx+rx)/2/2.56),Math.round((nearCowl[1]+frontBottom-8)/2/1.44),24,11,-6]};
+ map[m.id]=a;
+}
+function catalogMask(a,source,mask){
+ const [,,w,h]=a.crop,ctx=mask.getContext('2d'),im=ctx.getImageData(0,0,w,h),d=im.data;
+ const [fx,fy,frx,fry,rx,ry,rrx,rry]=a.wheels;
+ // Light, low-saturation paint is distinguishable from dark glass, rubber,
+ // grilles and the concrete. Wheel exclusions keep polished rims unpainted.
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+   const j=(y*w+x)*4;if(!d[j+3])continue;
+   const u=x/w*256,v=y/h*144,r=source.data[j],g=source.data[j+1],b=source.data[j+2],l=lum(r,g,b);
+   const tire=(cx,cy,wx,wy)=>1-smooth(Math.hypot((u-cx)/wx,(v-cy)/wy),.89,1.04);
+   const protection=Math.max(tire(fx,fy-1,frx*.68,fry*.72),tire(rx,ry-1,rrx*.68,rry*.72));
+   const neutral=1-smooth(Math.max(r,g,b)-Math.min(r,g,b),22,65);
+   d[j+3]=Math.round(d[j+3]*smooth(l,.46,.70)*neutral*(1-protection));
+ }
+ // Remove isolated bright specks (floor reflections, chrome highlights,
+ // cage hardware). Large contiguous body surfaces retain their edge alpha.
+ const n=w*h,seen=new Uint8Array(n),queue=new Int32Array(n);
+ for(let k=0;k<n;k++){
+   if(seen[k]||d[k*4+3]<30)continue;let head=0,tail=0;seen[k]=1;queue[tail++]=k;
+   while(head<tail){const j=queue[head++],x=j%w,y=Math.floor(j/w);
+     for(const v of [x>0?j-1:-1,x<w-1?j+1:-1,y>0?j-w:-1,y<h-1?j+w:-1]){
+       if(v>=0&&!seen[v]&&d[v*4+3]>=30){seen[v]=1;queue[tail++]=v;}
+     }
+   }
+   if(tail<75)for(let q=0;q<tail;q++)d[queue[q]*4+3]=0;
+ }
+ ctx.putImageData(im,0,0);
+}
 const imagePromises=new Map(),prepared=new Map();
 function load(id){
  const a=map[id];if(!a)return Promise.reject(Error('Paint not available for this model.'));
  const key=[a.sheet,...a.crop].join(':');
  if(prepared.has(key)){const p=prepared.get(key);prepared.delete(key);prepared.set(key,p);return p;}
  if(!imagePromises.has(a.sheet)){imagePromises.set(a.sheet,new Promise((resolve,reject)=>{const image=new Image();image.onload=()=>resolve(image);image.onerror=()=>reject(Error('Could not load car artwork. Check your game assets.'));image.src='assets/cars/'+a.sheet+'.webp';}));}
- const promise=imagePromises.get(a.sheet).then(image=>prepare(id,image));
- prepared.set(key,promise);if(prepared.size>8)prepared.delete(prepared.keys().next().value);promise.catch(()=>{prepared.delete(key);imagePromises.delete(a.sheet)});return promise;
+ const source=imagePromises.get(a.sheet);
+ if(imagePromises.size>12)imagePromises.delete(imagePromises.keys().next().value);
+ const promise=source.then(image=>prepare(id,image));
+ prepared.set(key,promise);if(prepared.size>4)prepared.delete(prepared.keys().next().value);promise.catch(()=>{prepared.delete(key);imagePromises.delete(a.sheet)});return promise;
 }
 const requests=new WeakMap();
 function render(canvas,id,look){
