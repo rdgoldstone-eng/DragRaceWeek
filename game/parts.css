@@ -1,0 +1,9 @@
+/* v0.50 portrait-first category directory. */
+.parts-category-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:9px;margin:10px 0 20px}
+.parts-category-card{display:flex;flex-direction:column;min-width:0;align-items:flex-start;justify-content:center;gap:5px;min-height:92px;text-align:left;padding:12px;background:var(--panel,#20252a);color:inherit;border:1px solid var(--line,#41464b);border-radius:9px;cursor:pointer}
+.parts-category-card:focus-visible{outline:2px solid #ffab45;outline-offset:2px}
+.parts-category-icon{font-size:1.2rem;color:var(--accent,#ffab45);line-height:1}
+.parts-category-card strong{font-size:.96rem;line-height:1.2;overflow-wrap:anywhere}
+@media(max-width:430px){.parts-category-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.parts-category-card{padding:10px}}
+.market-main-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}
+.market-main-tabs button{min-width:0;padding:12px 4px;font-size:clamp(.75rem,3.6vw,.94rem)}
