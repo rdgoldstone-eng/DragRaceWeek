@@ -1,3 +1,13 @@
+# DragRaceWeek — v0.48.1
+
+## Car image folder fix
+
+Install over v0.48. Replace index.html, README.md, game/data.js and game/model.js. Keep all existing assets and other game files. This patch points all 60 new car illustrations directly to assets/cars/ (not assets/cars/catalog/). Ensure the uploaded images are the WebP files with the exact filenames from the v0.48 update. No images are included in this patch. Existing saves, purchases and marketplace listings are preserved.
+
+Verified via automatic checks of all 60 marketplace image paths and matching paint-renderer paths, model readiness and v0.48 save migration. Live GitHub deployment was not tested.
+
+---
+
 # DragRaceWeek — v0.48
 
 ## 60-car Marketplace Overhaul
