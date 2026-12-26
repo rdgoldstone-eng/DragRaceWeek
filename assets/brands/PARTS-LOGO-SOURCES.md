@@ -1,0 +1,46 @@
+# Parts shop logo sources (v0.50)
+
+Local, reference brand artwork from manufacturers and published supplier/retailer listings. Sources include genuine decals, product catalogs and brand marks. Trademarks belong to their owners. No endorsement is implied; verify rights before public distribution. Legacy and generic labels without a reliable mark remain text-only. M&M Transmission is a named brand with no suitable logo in this release.
+
+- Hughes Performance: hughes.webp — https://storage.googleapis.com/stateless-www-kruzinusa-com/2025/12/3dfa872b-301.jpg.webp
+- TCI: tci.webp — https://static.summitracing.com/global/images/prod/xlarge/tci-tci-100_xl.jpg
+- Reid Racing: reid.webp — https://cdn.shopify.com/s/files/1/2467/1773/products/Reidracingsticker_1200x1200.jpg?v=1642801525
+- Sonnax: sonnax.webp — https://transmissioncenter.net/cdn/shop/collections/SONNAX_logo_site.jpg?v=1752489145
+- Garrett: garrett.webp — https://jdcustomsusa.com/cdn/shop/files/garrett_logo_square_white_background.jpg?v=1737647233&width=2048
+- Vortech: vortech.webp — https://vortechsuperchargers.com/cdn/shop/articles/VortechSuperchargers06logo.jpg?crop=center&height=1200&v=1474989954&width=1200
+- Whipple: whipple.webp — https://whipplesuperchargers.com/cdn/shop/files/whipple-logo.png?v=1793386562&width=864
+- Nitrous Outlet: nitrous-outlet.webp — https://cdn.shopify.com/s/files/1/0647/2417/2886/files/nitrous-outlet-logo.png?v=1745613821
+- NOS: nos.webp — https://jbspowercentre.com/cdn/shop/files/3bfe5cb9706197110ab64eb7519d9211_8b6d96a0-0a56-4aab-a203-bc857761e8a2_1200x.png?v=1727913153
+- Turbosmart: turbosmart.webp — https://www.prospeedracing.com.au/cdn/shop/files/Turbosmart-No-Image-Placeholder_24fdc9d6-598b-4c5f-8e5e-2cc9ccd5290b.jpg?crop=center&height=1200&v=1732767797&width=1200
+- Goodyear: goodyear.webp — https://www.vhv.rs/dpng/d/207-2075777_transparent-goodyear-logo-png-goodyear-tire-and-rubber.png
+- Nitto: nitto.webp — https://iconlogovector.com/uploads/images/2025/02/lg-67b7051d1c51b-Nitto-Tire.webp
+- Toyo Tires: toyo.webp — https://marquedepneu.fr/wp-content/uploads/2023/11/toyo-tires-logo.jpg
+- Michelin: michelin.webp — https://dioski.com/3491-large_default/stickers-michelin-2020.jpg
+- BFGoodrich: bfgoodrich.webp — https://i5.walmartimages.com/asr/ed2440d5-fdf8-4750-8a39-1a65eb4ebcc7.b8b1ec9544c16050726db01f7e3a5c05.jpeg?odnBg=FFFFFF&odnHeight=768&odnWidth=768
+- AFCO: afco.webp — https://crpfab.com/cdn/shop/files/afco_square.png?v=1733867028&width=1500
+- Viking Performance: viking.webp — https://i.ebayimg.com/images/g/0iwAAOSwjCll~JqU/s-l960.jpg
+- MagnaFuel: magnafuel.webp — https://www.sriperformance.com/core/media/media.nl?c=4453441&h=Anc0K7gL3p0Ffny86NI6HMcJWVhREsFXalKST_Fv2pE4BiFY&id=3565872
+- Injector Dynamics: injector-dynamics.webp — https://fivesquareusa.com/cdn/shop/collections/InjectorDynamics.png?v=1735944227
+- MoTeC: motec.webp — https://www.motec.com.au/_nuxt/img/motec-logo-print.3e19d14.webp
+- AiM Sports: aim.webp — https://apollomotorsports.store/cdn/shop/collections/Image_9.jpg?v=1730489506&width=750
+- Mark Williams: mark-williams.webp — https://markwilliams.com/cdn/shop/files/Shopify.png?v=1762101540
+- Griffin: griffin.webp — https://www.sriperformance.com/core/media/media.nl?c=4453441&h=9XXzHd3b9S3YjO-NK0L2ra5QVFlgYxouvPs_Wz9fhbLtiNfV&id=3565961
+- SPAL: spal.webp — https://www.chinabuses.com/uploadfile/2025/0325/20250325031454163.png
+- TBM Brakes: tbm.webp — https://cdn.shopify.com/s/files/1/0603/4273/0964/files/TBM-ROTOR-LOGO-red-BLACK.png?v=1656352424
+- Lucas Oil: lucas.webp — https://www.lucasoil.com/wp-content/uploads/2023/03/lucasoil-mobilelogo.png
+- Red Line: red-line.webp — https://race-shop.hu/img/m/246.jpg
+- Valvoline: valvoline.webp — https://www.brandslex.de/img/logos/png/v/logo-valvoline-01.png
+- Royal Purple: royal-purple.webp — https://fastexpo.net/vendors/training/logos/royal-purple.png
+- Kooks: kooks.webp — https://www.north49decals.com/cdn/shop/files/kooks.jpg?v=1766550903&width=1346
+- Stainless Works: stainless-works.webp — https://www.sstubes.com/cdn/shop/collections/logo_test_1_1598381359__07705.webp?v=1728393137&width=2200
+- Hooker: hooker.webp — https://images.holley.com/fc823227e83c0ea395ae73a7df3cd5ee1ca938d7.jpg
+- Hedman: hedman.webp — https://i.ebayimg.com/00/s/MTYwMFgxNjAw/z/yysAAOSwozpe0yPA/%24_10.JPG?set_id=880000500F
+- Liberty's Gears: liberty.webp — https://onlinetsm.com/cdn/shop/collections/Liberty_Geats.jpg?v=1599590046
+- American Racing Headers: arh.webp — https://drewsdecals.com/wp-content/uploads/2024/04/ARH_Logo.jpg
+- FTI: fti.webp — https://cdn11.bigcommerce.com/s-n2cfq3s7f1/images/stencil/original/uploaded_images/officialftilogo.png
+- Weldon: weldon.webp — https://static.wixstatic.com/media/923a4a_2bfc6e6e270b4e93a530ed42192179f9~mv2.png/v1/fill/w_138,h_65,al_c,q_85,usm_0.66_1.00_0.01,enc_avif,quality_auto/WELDON_HIGH_PERFORMANCE_LOGO_SM.png
+- Meziere: meziere.webp — https://meziere.com/cdn/shop/files/meziere-logo.png?v=1755721611&width=600
+- Quick Performance: quick-performance.webp — https://www.quickperformance.com/assets/images/Red%20Stickers%20All%20Sizes%20-%203.jpg
+- Menscer: menscer.webp — https://www.menscermotorsports.com/cdn/shop/files/Menscer_Motorsports.png?v=1796400697&width=500
+- Rossler: rossler.webp — https://www.raceenginetechnology.com/Portals/0/EasyDNNNews/2431/images/img-rossler-transmissions_logo-600-600-p-L-97.jpg
+- CalTracs / Calvert Racing: calvert.webp — https://i0.wp.com/calvertracing.com/wp-content/uploads/2020/12/Media-Stickers-4.jpg?fit=1000%2C1000&ssl=1 (manufacturer decal crop)
