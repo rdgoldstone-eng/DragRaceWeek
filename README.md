@@ -1,3 +1,19 @@
+# DragRaceWeek — v0.51.1
+
+## Manual-only gear controls
+
+**Install over v0.51.** Back up your career, then merge this update into the existing GitHub repository. Replace index.html, README.md, game/data.js, game/model.js and game/race.js. Keep every other file and asset, including game/cockpit-controls.css. No new assets are needed. Verify V0.51.1 in the garage after GitHub Pages deploys.
+
+- Blue gear-shift arrows and the gear readout appear only with a manual transmission.
+- Automatic transmissions always shift automatically; the manual override setting and keyboard shift override are removed for automatic cars.
+- Manual transmissions retain functional up/down arrows and keyboard shifts (E/Shift and Q).
+- The orange nitrous button still appears only on nitrous-equipped cars. All other cockpit controls are unchanged.
+- Existing saves migrate without changing your cars, parts, orders, funds or career progress.
+
+Verification: all four transmission/nitrous combinations completed passes in a simulated cockpit test. Compared automatic non-nitrous physics against v0.51 and verified identical results; verified save migration. A live browser/iPhone check of this patch remains outstanding.
+
+---
+
 # DragRaceWeek — v0.51
 
 ## Cockpit controls
