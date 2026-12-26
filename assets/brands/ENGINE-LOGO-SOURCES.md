@@ -1,0 +1,67 @@
+# Engine shop logo sources (v0.49)
+
+Existing v0.47 logos remain in assets/brands. These new, locally stored reference marks are sourced from manufacturer websites, supplier/product catalog artwork and recognizable brand marks. Some image sources are cropped from an actual catalog, photographed decal, sign or printed garment. All rights belong to their respective owners; no endorsement or official sponsorship is implied. Verify permission before distributing publicly. No marks are generated. Brands without reliable artwork use readable text instead.
+
+- Dart: dart.webp — https://3vperformance.com/cdn/shop/products/DART_d199b5a0-8448-474e-b37f-2d988dc87e5a_1200x1200.png?v=1568995311
+- Brodix: brodix.webp — https://cdn2.bigcommerce.com/n-d57o0b/pvt39/product_images/uploaded_images/brodix-heads-logo.jpg
+- Keith Black Racing Engines: keith-black.webp — https://www.epartrade.com/uploads/companies/5c0365cb-e335-11eb-a488-560001755c9c/2021/07/KBREGreyOrangeonTransp-resize.png
+- Callies: callies.webp — https://theskylineshed.com/cdn/shop/collections/Callies_Performance_Products_1200x1200.webp?v=1700366354
+- Crower: crower.webp — https://crower.com/media/catalog/product/cache/d8ce10bc512b267f3ba93bf658edef63/8/6/86362r_2.jpg
+- SCAT: scat.webp — https://www.americanmuscle.com/image/scat
+- Bryant Racing: bryant.webp — https://cdn.freebiesupply.com/logos/thumbs/2x/bryant-racing-logo.png
+- MGP: mgp.webp — https://rwbautomotive.com/img/original/MGP.png
+- Manley: manley.webp — https://www.epartrade.com/uploads/companies/d9db43e3-6411-11e8-a57b-560001755c9d/2021/04/manl.jpg
+- CP-Carrillo: cp-carrillo.webp — https://www.cp-carrillo.com/file/6933-Download%2Bweb%2Bversion%2B%28.jpg%29%2B.jpg
+- JE Pistons: je-pistons.webp — https://www.epartrade.com/uploads/companies/69b810bc-640b-11e8-a57b-560001755c9d/2021/04/jepist.jpg
+- Diamond Pistons: diamond.webp — https://laukkanenmotorsport.fi/tiedostot/123/kuva/tuotemerkki/600/313.png
+- Wiseco: wiseco.webp — https://rxi.iscdn.net/2023/08/273482_wiseco.png
+- COMP Cams: comp-cams.webp — https://sdda.semadata.org/Standard/Edelbrock/Russell-Catalog.pdf (page 2, logo crop)
+- MBE: mbe.webp — https://static.wixstatic.com/media/033cee_aeb6082bcc684508807dad65ef90395f.jpg/v1/fit/w_2500%2Ch_1330%2Cal_c/033cee_aeb6082bcc684508807dad65ef90395f.jpg
+- Noonan Race Engineering: noonan.webp — https://cdn.shopify.com/s/files/1/1149/8884/files/Noonan_CMYK_b6007735-13ca-4272-b558-bd75a920d729.png?height=628&pad_color=ffffff&v=1613717127&width=1200
+- Reher-Morrison Racing Engines: reher-morrison.webp — https://images.seeklogo.com/logo-png/39/1/reher-morrison-racing-engines-logo-png_seeklogo-393216.png
+- Fast Forward Racing Engines: ffre.webp — https://shop.fastforwardraceengines.com/cdn/shop/files/FFRE_Logo_Color_1.png?height=628&pad_color=ffffff&v=1716520755&width=1200
+- Titan Motorsports: titan.webp — https://images.seeklogo.com/logo-png/38/1/titan-motorsports-logo-png_seeklogo-382616.png
+- Texas Speed & Performance: texas-speed.webp — https://www.amsracing.net/cdn/shop/collections/texasspeed_logo_white-01.jpg?v=1589902295
+- BluePrint Engines: blueprint.webp — https://www.blueprintengines.com:443/Files/Images/Blueprint-logo-white.png
+- Pro Line Racing: pro-line.webp — https://www.prolineracing.net/cdn/shop/products/Proline_Red_1400x.jpg?v=1693311615
+- Fulton Competition Engines: fulton.webp — https://i.etsystatic.com/15251075/r/il/d012f3/4633444303/il_fullxfull.4633444303_gepw.jpg
+- Ford Performance: ford-performance.webp — https://fordmerchandise.com.au/cdn/shop/collections/FORD_PERFORMANCE.jpg?v=1764913440
+- Chevrolet Performance: chevrolet-performance.webp — https://www.chevrolet.com/content/dam/chevrolet/na/us/english/index/legacy/legacy/outro/2025-chevy-icons-landing-authentic-03-l-s.png?imwidth=1920
+- Mopar: mopar.webp — https://logowik.com/content/uploads/images/mopar4726.jpg
+- Toyota: toyota.webp — https://www.toyota-bialystok.pl/ssdv3_media/site30/news/2020/10/122267158_2755522654551273_7781920396429868625_o_xjkla1D.png
+- Kelford Cams: kelford.webp — https://theskylineshed.com/cdn/shop/collections/Kelford_1200x1200_crop_center.webp?v=1700313316
+- Brian Crower: brian-crower.webp — https://briancrower.com/img/bc-logo.png
+- CN Blocks: cn-blocks.webp — https://www.cnblocks.com/rw_common/images/CN%20BLocks%20LOGO%20for%20WEB%20PAGE%20-%20trajan%20BOLD.jpg
+- Energy Manufacturing: energy-manufacturing.webp — https://www.energymanufacturing.com/uploads/1/1/6/3/116374399/logo-nofill-transparent.png
+- Oliver Racing Parts: oliver.webp — https://oliverracingparts.com/wp-content/uploads/2024/01/Oliver-Racing-Parts.svg
+- CFE Racing Products: cfe.webp — https://i0.wp.com/cferacing.com/wp-content/uploads/2024/04/CFE200X80.png?fit=200%2C80&ssl=1
+- Visner Engine Development: visner.webp — https://www.visnerengine.com/images/new-logo.png
+- Alan Johnson Performance Engineering: ajpe.webp — https://www.alanjohnsonperformance.com/wp-content/uploads/2019/06/aj-logo2a-SILVER.jpg
+- Sonny's Racing Engines: sonnys.webp — https://www.sonnysracingengines.com/images/template/sonnys-racing-logo.png
+- BES Racing Engines: bes.webp — https://www.besracing.com/images/template/BES-Racing-logo.svg
+- Late Model Engines: lme.webp — https://latemodelengines.com/cdn/shop/files/LME_Logo.png?v=1704403372&width=2450
+- Nelson Racing Engines: nelson.webp — https://nelsonracingengines.com/cdn/shop/files/nelson-logo-2021-w_190x.png?v=1634087032
+- Mazworx: mazworx.webp — https://www.mazworx.com/wp-content/uploads/mazworx_logo_rgb.svg
+- Stainless Diesel: stainless-diesel.webp — https://stainlessdiesel.com/cdn/shop/files/Stainless_Diesel-288x178.png?v=1746733903&width=300
+- GRP: grp.webp — https://www.grpconrods.com/logo.gif
+- Bullet Racing Cams: bullet-cams.webp — https://www.bulletcams.com/img0.jpg
+- Bullet Racing Engines: bullet-engines.webp — https://bulletracingengines.com/wp-content/uploads/2023/03/Bullet-Racing-Engines-small-1024x414.png
+- MMR: mmr.webp — https://modularmotorsportsracing.com/wp/wp-content/uploads/2015/10/wp_banner.jpg
+- Shafiroff Racing Engines: shafiroff.webp — https://www.shafiroff.com/images/ssre_header_homepage_christmas_2026.png
+- PAR Racing Engines: par.webp — https://www.slashgear.com/img/gallery/who-makes-par-racing-engines-where-are-they-built/l-intro-1733955856.jpg
+- Brad Anderson Enterprises: bae.webp — https://www.performanceunlimited.co.uk/wp-content/uploads/2023/07/dsCatalogue2018-web.pdf (page 9, logo crop)
+- Buick: buick.webp — https://images.classic.com/uploads/make/Bucik-Emblem.png?w=1920
+- Pontiac: pontiac.webp — https://www.pngkey.com/png/detail/130-1301413_pontiac-logo-car-brand-red-triangle.png
+- AMC: amc.webp — https://logowik.com/content/uploads/images/american-motors5514.logowik.com.webp
+- Oldsmobile: oldsmobile.webp — https://cdn.freebiesupply.com/logos/large/2x/oldsmobile-1-logo-png-transparent.png
+- Donovan Engineering: donovan.webp — https://cdn.shopify.com/s/files/1/0441/5343/8368/files/Donovan_Engineering_Blocks_available_from_Performance_Wholesale_Australia_2.jpg?v=1683691428
+- Nissan: nissan.webp — https://img.favpng.com/5/5/16/nissan-logo-1Pez2H52.jpg
+- Mazda: mazda.webp — https://www.mazda.com/content/mazda/corporate/mazda-com/en/about/history/mark/_jcr_content/root/container/container_1472057473/container_1292129982/container/teaser/pcVideo.coreimg.jpeg/1761300947737/2018-1.jpeg
+- Honda: honda.webp — https://www.liblogo.com/img-logo/ho414hea8-honda-logo-honda-logo-free-icon-of-brands-and-logos.png
+- Subaru: subaru.webp — https://img.favpng.com/5/16/7/car-subaru-fuji-heavy-industries-toyota-logo-png-favpng-5dV88W9M5GHNj6JVPNqbB6s5R.jpg
+- Mitsubishi: mitsubishi.webp — https://store.kinugawaturbosystems.com/cdn/shop/collections/MHI.jpg?v=1613098455
+- Cadillac: cadillac.webp — https://ultracarmats.com/cdn/shop/collections/Cadillac_Logo_6dd0e793-f876-44c9-b1f9-e4051ebb22eb.png?v=1769651832&width=800
+- GMC: gmc.webp — https://seeklogo.com/images/G/gmc-logo-55E7B49E1B-seeklogo.com.png
+- Dodge: dodge.webp — https://upload.wikimedia.org/wikipedia/commons/thumb/6/6a/Dodge_logo.svg/3840px-Dodge_logo.svg.png
+- Studebaker: studebaker.webp — https://i.ebayimg.com/images/g/RHgAAOSwI9ZlDdjJ/s-l1200.jpg
+- Buck Racing Engines: buck.webp — https://cimg4.ibsrv.net/gimg/racingjunkgallery.internetbrands.com-gallery_site/1080x810_85-1/phpidj6qk_96006601e398bc76c35a0c321cd53f15a829db0c.jpeg
