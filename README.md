@@ -1,3 +1,30 @@
+# DragRaceWeek — v0.51
+
+## Cockpit controls
+
+**Install over v0.50.** Export a career backup first. Merge this update at the root of your existing GitHub repository, replacing index.html, README.md, game/data.js, game/model.js, game/app.js and game/race.js. Add game/cockpit-controls.css. Keep all other scripts and all original artwork, including assets/racing/strip-v035.webp, assets/racing/cockpit-v035.webp and all car/brand images. No previously released assets are included. Verify V0.51 in the garage after GitHub Pages deploys.
+
+### New layout based on the annotated cockpit screenshot
+
+- Yellow round button on the left of the steering wheel: PRE-STAGE, then hold BUMP, then hold the TRANSBRAKE while pressing gas. Release yellow when green on a transbrake launch. The full original tree sequence is retained.
+- Green gas pedal on the upper-right side and red brake pedal below it. Gas remains pressure-by-hold with the existing slide-down partial-throttle behavior. Brake remains hold-to-brake, including shutdown.
+- Blue up/down shifts at the lower left. Current gear and AUTO/MAN mode appear between the arrows. A stick-shift car uses manual gear changes. Automatic transmissions remain automatic unless Manual is selected from cockpit settings or a valid manual shift is requested during the pass; that switches the current run to manual control. Downshifts are blocked when they would over-rev the selected lower gear. On-screen shift arrows are only active during the timed pass.
+- Orange round N₂O button at the top center of the wheel is present only on a nitrous-equipped car. Hold N₂O with gas during the timed pass to use the simulated nitrous boost. Release it to return to naturally aspirated output; a nitrous build's projected full-power ET includes nitrous. Pass analysis records nitrous use in seconds. This is a game mechanic, not real-world tuning advice.
+- Steering slider, tilt/assist, settings and CHUTES stay in their original positions. The same cockpit is used for Test & Tune and event races.
+- Keyboard: Space gas, B stage/transbrake, D brake, E or Shift upshift, Q downshift, N hold nitrous, C chutes. Arrow keys remain steering commands.
+
+### Saves and compatibility
+
+Existing cars, installed parts, custom engine and parts orders, career/event history and market listings are preserved. Only nitrous-equipped car passes and manually requested shifts change the race physics. Automatic non-nitrous passes use exactly the same physics as v0.50. New cockpit gear mode selection is per pass; it does not overwrite transmission specifications or saved career settings.
+
+### Verification
+
+- Local 390 × 658 portrait Chromium used the original cockpit and drag-strip art and checked both turbo and nitrous layouts, staging, simultaneous held yellow/gas inputs, green-light release, up/down shifts, active nitrous, and chute/brake shutdown. Completed a valid nitrous pass and recorded/reloaded its timeslip.
+- Model tests checked unchanged automatic non-nitrous simulation, nitrous power-on/off, invalid and over-rev shift rejection, and migration from v0.50 with cars, custom build orders, market, time and funds retained.
+- Actual iPhone hardware and live GitHub Pages deployment still require your test.
+
+---
+
 # DragRaceWeek — v0.50
 
 ## Complete branded parts shops & custom assemblies
