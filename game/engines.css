@@ -1,0 +1,29 @@
+/* Compact responsive engine shop; shares the existing market and garage theme. */
+.engine-brand-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:9px;margin:12px 0}
+.engine-builder-card{display:flex;flex-direction:column;gap:6px;align-items:center;justify-content:center;min-height:106px;padding:10px 8px;background:var(--panel,#20252a);color:inherit;border:1px solid var(--line,#41464b);border-radius:9px;text-align:center;cursor:pointer}
+.engine-builder-card .brand-logo{width:106px;height:40px;max-width:100%;object-fit:contain}
+.engine-builder-card strong{font-size:.88rem;line-height:1.2;overflow-wrap:anywhere}
+.engine-builder-card:focus-visible{outline:2px solid #ffab45;outline-offset:2px}
+.engine-search{margin:12px 0}.engine-search input{width:100%}
+.engine-selected-head{margin:12px 0}.engine-selected-head .brand-logo{width:100px;height:42px}
+.engine-price{flex:0 0 auto;display:flex;flex-direction:column;gap:7px;align-items:flex-end}
+.engine-field-pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.engine-line{display:flex;align-items:center;gap:10px;margin:10px 0}
+.engine-line-logo{flex:0 0 auto;width:76px;display:flex;align-items:center;justify-content:center}
+.engine-line-logo:empty{display:none}
+.engine-line .input-wrap{flex:1;min-width:0;margin:0}
+.engine-line select{width:100%;min-width:0}
+.engine-part-note{margin-top:-4px}
+.engine-order,.engine-summary{margin:12px 0}
+.engine-order .bar{margin:10px 0}
+.engine-summary .metric-grid,.engine-metrics{margin:12px 0;grid-template-columns:repeat(3,minmax(0,1fr))}
+.engine-summary .metric strong,.engine-metrics .metric strong{font-size:clamp(.95rem,3.4vw,1.25rem);overflow-wrap:anywhere}
+.engine-price-table{margin:8px 0}.engine-price-table .list-row{padding:8px 0}
+.engine-total{font-size:1.35rem;color:var(--accent,#ffab45)}
+.engine-fit{margin:12px 0;border:1px solid var(--line,#41464b);padding:10px;border-radius:8px}
+.engine-fit summary{cursor:pointer}
+.engine-summary .btn.block{margin:12px 0}
+.engine-tabs button{flex:1}
+@media(max-width:430px){.engine-brand-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.engine-line-logo{width:64px}.engine-line{gap:7px}.engine-builder-card{min-height:95px}}
+
+.engine-line-field{flex:1;min-width:0}.engine-chosen{margin:4px 0 0;line-height:1.3;overflow-wrap:anywhere}.engine-line-logo{align-self:flex-start;margin-top:25px}
