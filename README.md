@@ -1,3 +1,34 @@
+# DragRaceWeek — v0.49
+
+## Engine Shop & Build Your Own
+
+**Install over v0.48.1.** Export a career backup from Save & Settings first. Merge the ZIP into your existing game repository, replacing index.html, README.md, game/data.js, game/model.js and game/app.js, and adding game/engine-data.js, game/engines.css and the new files in assets/brands/. Keep game/style.css, game/paint.js, game/race.js and all existing assets. The 60 marketplace car pictures remain directly in assets/cars/. No previously released images are included. Wait for Pages deployment and verify V0.49 in the game header/footer.
+
+### Complete engine shop
+
+- Garage > Engine Shop, Car Builder > Engine Shop, or Marketplace > Engine Shop.
+- Complete engines: browse 41 builder/vehicle-manufacturer categories, including 37 new complete race assemblies. Choose a manufacturer, review a package, preview an optional compatible power adder and purchase the engine into inventory. The existing used/new parts store remains available.
+- Includes Steve Morris SMX/SML/BBC, Pro Line and Noonan Hemi/481X, Musi, Visner, AJPE, BAE, Sonny's, Fulton, Buck, BES, FFRE, LME, Texas Speed and more. New generic SME assemblies are not attributed to independent assemblers; the original Goldstone reference remains unchanged.
+- Power adders, other assemblies and installation are separate transactions. The preview is an estimate, not included in the engine price.
+
+### Build your own
+
+- Seven custom families: BBC, Hemi, LS, Coyote, SBC, SBF and 2JZ; choose displacement, block material, block manufacturer, crankshaft, connecting rods, pistons, heads and camshaft(s). 44 compatible internal-component choices across the families, with real manufacturer reference names and assets.
+- See base power, selected power-adder potential, weakest-component power ceiling, engine quality, fit preview against the selected car, item prices and total build cost. Choose self assembly, local engine shop or professional builder; skill, quality, equipment and fees affect build time and ratings.
+- Confirm the order: components and labor are paid once, a storage slot is reserved, and one custom build can be active at a time. Advance time in the Engine Shop or Workshop. Other career jobs and expenses continue and event registration deadlines still apply. The finished engine enters your inventory; install it using the existing Car Builder or Inventory. Building on an engine stand does not occupy a vehicle work bay.
+- Build details persist with the actual engine SKU through save/export, installation, removal, and sale. Newly acquired engines track passes, street miles, and services from acquisition. Existing engine wear and diagnostic estimates continue to operate. Self-assembly increases rookie mechanical skill.
+- New custom engine specs, component choices and brands affect the modeled power limit, quality and race wear. Individual-internal wear and individual rebuild jobs are not yet modeled separately: service restores the assembly as a whole.
+
+### Brand artwork
+
+63 new local WebP reference marks in assets/brands/; all previous logos are retained. Manufacturer marks are reused in the new shop, configured component selections and engine details. Ultra Tech has no verified logo asset and uses text; the generic Aftermarket category is intentionally text-only. Some logos are cropped from genuine photographed signs, printed garments or catalog artwork. See assets/brands/ENGINE-LOGO-SOURCES.md. All brand and performance information is illustrative game data; real manufacturers own their respective marks, no endorsement is implied, and public redistribution permissions should be verified.
+
+### Verification
+
+Model tests verified all seven families and their compatible component selections, power ceilings, order payment/storage reservation, saved in-progress orders, completion, installation, diagnostics, repairs, skill progression, all 60 marketplace cars, and migration from v0.48.1 with existing reference car specs and vehicle metrics unchanged. Local 390px portrait Chromium tests exercised the complete package preview and purchase, full custom build, advance-to-completion, autosave reload and component/history display with no horizontal overflow or JavaScript errors. Actual iPhone and GitHub Pages deployment still require your test. Pricing and fit are simplified fictional gameplay rules rather than a verified parts-ordering system.
+
+---
+
 # DragRaceWeek — v0.48.1
 
 ## Car image folder fix
