@@ -36,3 +36,11 @@
 .drw-street-controls button.held{filter:brightness(1.35);transform:translateY(2px)}
 @media (min-width:700px){.drw-street-overlay{max-width:580px;left:50%;right:auto;width:100%;transform:translateX(-50%);box-shadow:0 0 0 100vmax #0b0f14}}
 @media (max-height:600px){.drw-street-tools{top:58%;gap:5px}.drw-street-tools button{min-height:30px;font-size:10px}.drw-street-dash{top:61%;padding:5px 2px}.drw-street-progress{top:58.4%}.drw-street-instruction{top:48.5%;padding:5px 2px}.drw-street-pedals{top:57%;gap:6px}.drw-street-steer button{height:45px}}
+
+/* v0.65 roadside repair choices */
+.r65-fault,.r65-crew,.r65-option{padding:14px;background:var(--panel,#1b2026);border:1px solid var(--line,#343b45);border-radius:10px}
+.r65-fault h3,.r65-crew p,.r65-option p{margin:5px 0}
+.r65-crew{border-left:3px solid #ffac42;margin:10px 0}
+.r65-options{display:grid;gap:10px;margin-top:12px}
+.r65-option button,.r65-options .street64-choice button{width:100%;margin-top:6px}
+.r65-option .street64-choice{gap:7px}

@@ -1053,6 +1053,7 @@ function servicePanel(){
  (!ready?'<p class="notice red">Car needs attention before racing or driving. '+esc(m.issues.join('; ')||'Current build no longer qualifies for the class.')+'</p>':'<p class="small">Race passes, burnouts and street miles wear components. Use packed spares, repair kits or parts support.</p>')+
  '<div class="r32-support"><div class="row top"><div><h3>'+ (t.progress?.road?'Roadside assistance':'Parts & racer help')+'</h3><p class="small">'+(!ready?'Find a replacement before retiring.':'Shop for supplies or compatible spares.')+'</p></div>'+pill('Day '+G.currentDay(state))+'</div><div class="r32-support-actions">'+action(t.progress?.road?'Call parts vendor':'Parts vendor','support-shop',{slot:bad[0]?.slot||'',source:'vendor'},'','block')+action('Ask other racers','support-shop',{slot:bad[0]?.slot||'',source:'racer'},'secondary','block')+'</div></div>'+
  '<details class="r30-service" '+(!ready?'open':'')+'><summary>Inspect parts & make repairs</summary>'+opts.map(x=>'<div class="r30-part '+(x.condition<35?'r30-critical':'')+'"><div class="row"><b>'+esc(x.label)+'</b>'+pill(Math.round(x.condition)+'%',x.condition<35?'bad':x.condition<65?'warn':'good')+'</div>'+bar(x.condition)+(x.kit&&x.packed?'<p class="small">'+esc(G.S[x.kit].name)+' · '+x.packed+' packed · '+x.kitMinutes+' min</p>'+action('Use repair kit','service-part',{slot:x.slot,method:'kit'},'secondary','slim'):'')+x.spares.map(y=>'<p class="small">'+esc(y.name)+' · '+Math.round(y.condition)+'% · '+x.swapMinutes+' min</p>'+action('Install packed spare','service-part',{slot:x.slot,method:'spare',id:y.id},'secondary','slim')).join('')+(!x.packed&&!x.spares.length&&x.condition<35?'<p class="red small">No compatible packed repair supplies.</p>'+action('Find a replacement','support-shop',{slot:x.slot,source:'vendor'},'secondary','slim'):'')+'</div>').join('')+'</details>'+
+ (t.progress?.road?.roadVersion===63?roadCargoMarkup():'')+
  (q.log.length?'<details class="r30-service"><summary>Event service log · '+q.log.length+' entries</summary>'+q.log.slice().reverse().map(x=>row('Day '+x.day+' · '+x.label,x.minutes?x.minutes+' min':'','')).join('')+'</details>':'')+
  action('Retire from event (DNF)','retire-review',{},'danger','block'));
 }
@@ -1101,11 +1102,27 @@ function raceStandings(r){
  return '<p class="small">Select a driver for their week of timeslips.</p><h3>Class standings</h3>'+lines(all.filter(x=>x.className===state.trip.className))+'<details class="r27-overall"><summary>Overall standings · '+all.length+' entries</summary>'+lines(all)+'</details>';
 }
 
+function roadsideMarkup(q){
+ const r=state.trip.progress.road,head='<div class="r65-fault"><div class="row top"><h3>'+esc(q.symptom)+'</h3>'+pill(q.case.major?'Breakdown':'Warning',q.case.major?'bad':'warn')+'</div><p class="small">Mile '+r.milesDone+' / '+r.miles+' · '+roadTime(r.departMinute+r.minutes)+'</p>'+ (q.case.diagnosed?'<p><b>'+esc(q.description)+'</b></p>'+row(q.component,'Condition',pill(q.condition+'%',q.condition<35?'bad':'warn')):'<p class="small">Cause unknown until inspected. The car cannot continue yet.</p>')+'</div><div class="r65-crew"><b>'+esc(q.crewName)+'</b><p class="small">'+esc(q.role)+'</p><p>'+esc(q.recommended)+'</p></div>';
+ if(!q.case.diagnosed)return head+action('Diagnose · '+q.diagMinutes+' min','road-diagnose',{},'','block');
+ const choices=q.options.map(o=>'<div class="r65-option"><b>'+esc(o.label)+'</b><p class="small">'+esc(o.detail)+' · '+o.minutes+' min'+(o.price?' · '+money(o.price):'')+'</p>'+prepButton(o.ready?'Choose repair':o.price&&state.cash<o.price?'Insufficient funds':'Unavailable','road-repair',{method:o.id},!o.ready,o.id==='temporary'?'secondary':'primary')+'</div>').join('');
+ const spares=q.spares.map(o=>'<div class="r65-option"><b>'+esc(o.name)+'</b><p class="small">Packed spare · '+o.condition+'% · '+q.swapMinutes+' min</p>'+action('Install packed spare','service-part',{slot:q.case.slot,method:'spare',id:o.id},'secondary','block')+'</div>').join('');
+ const help=q.trailer?'':'<div class="r65-option"><b>Need another part?</b><p class="small">Outside help takes time and may cost money. Stock is limited.</p><div class="street64-choice">'+action('Call parts vendor','support-shop',{slot:q.case.slot,source:'vendor'},'secondary')+action('Ask other racers','support-shop',{slot:q.case.slot,source:'racer'},'secondary')+'</div></div>';
+ return head+'<div class="r65-options">'+choices+spares+help+'</div>';
+}
+function showRoadside(){
+ const q=G.roadsideStatus(state);if(!q)return;
+ showModal(q.case.diagnosed?'Roadside repair':'Roadside diagnosis',roadsideMarkup(q),action('Close','close-modal',{},'secondary'));
+}
+function roadCargoMarkup(){
+ return '<details class="r30-service"><summary>Trailer condition &amp; packed supplies</summary>'+G.D.trailerComponents.map(([k,label])=>row(label,'',pill(state.trailer.condition[k]+'%',state.trailer.condition[k]<35?'bad':state.trailer.condition[k]<65?'warn':'good'))).join('')+'<div class="hr"></div>'+G.D.supplies.filter(x=>G.supplyPacked(state,x.id)>0).map(x=>row(x.name,'Packed',String(G.supplyPacked(state,x.id)))).join('')+'</details>';
+}
 function completeStreetAction(fn){
  let outcome;
  if(!mutate(s=>outcome=fn(s),r=>r.issue?'Pulled over: '+r.issue:r.arrival?'Arrived at '+r.to:r.checkpoint?'Checkpoint reached.':r.pump?'Fuel station reached.':'Street section complete.'))return;
  window.scrollTo(0,0);
  const road=state.trip.progress.road;
+ if(G.roadsideStatus(state)){showRoadside();return;}
  if(outcome.issue){
    const service=road.issue,crew=G.C[state.trip.coDriver]?.name||'Your co-driver';
    const details='<p class="notice '+(outcome.major?'red':'')+'">'+esc(outcome.issue)+'</p><p class="small">'+esc(road.lastDrive.roadLabel||'Street')+' · Mile '+road.milesDone+' / '+road.miles+' · '+roadTime(road.departMinute+road.minutes)+'</p>'+
@@ -1125,10 +1142,11 @@ function completeStreetAction(fn){
 function roadPage(){
  const t=state.trip,r=t.progress.road;
  if(r.roadVersion!==63)return legacyRoadPage();
- const v=G.car(state,t.car),m=G.metrics(v),ready=m.ready&&m.eligible.includes(t.className)&&!G.activeRetirement(state),q=G.streetNext(state),c=q.climate,left=r.miles-r.milesDone;
+ const v=G.car(state,t.car),m=G.metrics(v),ready=m.ready&&m.eligible.includes(t.className)&&!G.activeRetirement(state),q=G.streetNext(state),c=q.climate,left=r.miles-r.milesDone,fault=G.roadsideStatus(state);
  const target=(x,earlier=false)=>x?'<div class="street63-next"><div class="row top"><div><b>'+esc(x.label)+'</b><p class="small">'+x.distance+' mi · ~'+x.fuel.toFixed(1)+' gal · ~'+sessionSpan(x.minutes)+'</p><p class="small">'+esc(x.roadLabel)+'</p></div>'+pill(earlier?'Optional':'Next stop',earlier?'':'good')+'</div><div class="street64-choice">'+prepButton('Cruise to stop','street-cruise',{mile:x.mile},!ready,earlier?'secondary':'primary')+prepButton('Drive section','street-open',{mile:x.mile},!ready,'secondary')+'</div></div>':'';
  let next='';
- if(r.issue)next='<div class="street63-alert"><h3>Pulled over · mile '+r.milesDone+'</h3><p>'+esc(r.issue.label)+'</p>'+action(r.issue.action+' · '+r.issue.minutes+' min','road-resolve',{},'','block')+'</div>';
+ if(fault)next='<div class="street63-alert"><h3>'+esc(fault.symptom)+'</h3><p class="small">'+(fault.case.diagnosed?esc(fault.description):'Your co-driver needs to diagnose the problem.')+'</p>'+action(fault.case.diagnosed?'Review repairs':'Inspect fault','road-diagnosis-view',{},'','block')+'</div>';
+ else if(r.issue)next='<div class="street63-alert"><h3>Pulled over · mile '+r.milesDone+'</h3><p>'+esc(r.issue.label)+'</p>'+action(r.issue.action+' · '+r.issue.minutes+' min','road-resolve',{},'','block')+'</div>';
  else if(r.arrival)next='<p class="green">Both checkpoint photos recorded. You have reached the next track.</p>'+prepButton('Set up pits for Day '+(r.day+1),'road-arrive',{},!ready,'primary block');
  else if(q.waiting)next='<p class="notice">Checkpoint '+r.index+' reached. Record your photo before continuing.</p>'+action('Record checkpoint photo · 8 min','road-photo',{},'','block');
  else {
@@ -1141,13 +1159,13 @@ function roadPage(){
  const nextMiles=Math.min(left,q.recommended?.distance||Math.min(20,left));
  const estimate=r.arrival?r:{...r,minutes:r.minutes+Math.ceil((nextMiles/Math.max(16,c.avg)+(left-nextMiles)/43)*60)+Math.max(0,2-r.photos.length)*8+Math.ceil(Math.max(0,left-r.fuel*r.mpg*.75)/(r.capacity*r.mpg*.8))*12};
  return heading('Day '+r.day+' · Street leg',r.from+' → '+r.to)+
- '<section class="panel r27-road-hero"><div class="row top"><div class="grow"><h2>'+esc(r.arrival?'Arrived at '+r.to:'On the road to '+r.to)+'</h2><p class="small">'+esc(G.name(v))+' · '+esc(G.C[t.coDriver].name)+' · Competition trailer attached</p></div>'+pill(r.arrival?'Arrived':r.issue?'Pulled over':'On route',r.issue?'warn':r.arrival?'good':'')+'</div><div class="r27-mileage"><strong>'+r.milesDone+' / '+r.miles+' mi</strong><span>'+left+' mi left</span></div><div class="bar"><span style="width:'+r.milesDone/r.miles*100+'%"></span></div><div class="r27-route-stops">'+[r.from,'Checkpoint 1','Checkpoint 2',r.to].map((x,i)=>'<div class="'+((i===0||i===3&&r.arrival||r.photos.includes(i))?'done':i===r.index+1?'active':'')+'"><i>'+((i===0||i===3&&r.arrival||r.photos.includes(i))?'✓':i+1)+'</i><small>'+esc(x)+'</small></div>').join('')+'</div>'+
+ '<section class="panel r27-road-hero"><div class="row top"><div class="grow"><h2>'+esc(fault||r.issue?'Pulled over':r.arrival?'Arrived at '+r.to:'On the road to '+r.to)+'</h2><p class="small">'+esc(G.name(v))+' · '+esc(G.C[t.coDriver].name)+' · Competition trailer attached</p></div>'+pill(fault||r.issue?'Pulled over':r.arrival?'Arrived':'On route',fault||r.issue?'warn':r.arrival?'good':'')+'</div><div class="r27-mileage"><strong>'+r.milesDone+' / '+r.miles+' mi</strong><span>'+left+' mi left</span></div><div class="bar"><span style="width:'+r.milesDone/r.miles*100+'%"></span></div><div class="r27-route-stops">'+[r.from,'Checkpoint 1','Checkpoint 2',r.to].map((x,i)=>'<div class="'+((i===0||i===3&&r.arrival||r.photos.includes(i))?'done':i===r.index+1?'active':'')+'"><i>'+((i===0||i===3&&r.arrival||r.photos.includes(i))?'✓':i+1)+'</i><small>'+esc(x)+'</small></div>').join('')+'</div>'+
  '<div class="street63-status">'+metric('Street fuel',r.fuel.toFixed(1)+' / '+r.capacity+' gal')+metric('Coolant',r.coolant+'°F')+metric('Road time',roadTime(r.departMinute+r.minutes))+metric('Elapsed',sessionSpan(r.minutes))+metric('Fuel stops',r.fuelStops)+metric('Checkpoints',r.photos.length+' / 2')+'</div>'+
  (!r.arrival?'<div class="street63-chips">'+[c.roadLabel,c.weather,c.light,c.rough?'Rough pavement':'Normal pavement',c.traffic?'Heavy traffic':'Light traffic',c.limit+' mph limit'].map(x=>'<span class="street63-chip">'+esc(x)+'</span>').join('')+'</div>':'')+'</section>'+
- section(r.issue?'Roadside stop':r.arrival?'Next race day':'Continue route',next+(!r.arrival&&!r.issue&&!q.waiting&&q.recommended?'<p class="small">Cruise skips the cockpit, not fuel stops or roadside trouble.</p>':''))+
+ section(fault||r.issue?'Roadside stop':r.arrival?'Next race day':'Continue route',next+(!r.arrival&&!fault&&!r.issue&&!q.waiting&&q.recommended?'<p class="small">Cruise skips the cockpit, not fuel stops or roadside trouble.</p>':''))+
  (r.lastDrive?section('Last drive','<div class="metric-grid">'+metric('Driving score',r.lastDrive.score+' / 100')+metric('Distance',r.lastDrive.miles+' mi')+metric('Fuel used',r.lastDrive.burned.toFixed(2)+' gal')+metric('Travel time',sessionSpan(r.lastDrive.minutes))+'</div><p class="small">'+esc([r.lastDrive.roadLabel,r.lastDrive.mode,r.lastDrive.weather,r.lastDrive.light,r.lastDrive.rough?'Rough pavement':'Normal pavement',r.lastDrive.redLights?'Red light violation':null].filter(Boolean).join(' · '))+'</p>'):'')+
  section('Street schedule',overnightMarkup(G.roadTiming(state,estimate),!r.arrival))+
- servicePanel()+section('Road log','<div class="metric-grid">'+metric('Fuel expenses',money(r.cost))+metric('Roadside issues',r.incidents)+'</div><details class="street63-log"><summary>Trip log · '+r.roadLog.length+' entries</summary>'+r.roadLog.slice(-30).reverse().map(x=>row('Mile '+x.mile+' · '+roadTime(r.departMinute+x.minute),x.label,'')).join('')+'</details><p class="small">Cruise or drive short road sections. Fuel stops, checkpoint positions and road environments are generated for gameplay.</p>')+weekStandings();
+ (Object.keys(r.deferred||{}).length?'<p class="notice">Temporary repairs: '+Object.keys(r.deferred).length+' · Faults may return during this leg.</p>':'')+servicePanel()+section('Road log','<div class="metric-grid">'+metric('Fuel expenses',money(r.cost))+metric('Roadside issues',r.incidents)+'</div><details class="street63-log"><summary>Trip log · '+r.roadLog.length+' entries</summary>'+r.roadLog.slice(-30).reverse().map(x=>row('Mile '+x.mile+' · '+roadTime(r.departMinute+x.minute),x.label,'')).join('')+'</details><p class="small">Cruise or drive short road sections. Fuel stops, checkpoint positions and road environments are generated for gameplay.</p>')+weekStandings();
 }
 function legacyRoadPage(){
  const t=state.trip,r=t.progress.road,v=G.car(state,t.car),next=['Checkpoint 1','Checkpoint 2',r.to][r.index]||r.to,waiting=r.index>0&&r.index<3&&!r.photos.includes(r.index),fuelQuote=G.roadFuelQuote(r),need=fuelQuote.total,m=G.metrics(v),ready=m.ready&&m.eligible.includes(t.className);
@@ -1612,6 +1630,9 @@ document.addEventListener('click',e=>{
   case 'street-cruise':{const mile=Number(d.mile);completeStreetAction(s=>G.simulateStreet(s,mile));break;}
   case 'street-open':{const mile=Number(d.mile),profile=G.streetProfile(state,mile),expected=state;
    window.DRWStreet.open({profile,onResult:outcome=>{if(state!==expected){notify('Career changed. Select a road destination again.');return;}completeStreetAction(s=>G.driveStreet(s,mile,outcome));},onCancel:()=>notify('Drive canceled. No road miles recorded.')});break;}
+  case 'road-diagnosis-view':showRoadside();break;
+  case 'road-diagnose':if(mutate(G.diagnoseRoadside,'Diagnosis complete.'))showRoadside();break;
+  case 'road-repair':mutate(s=>G.repairRoadside(s,d.method),r=>r.label+' complete.');break;
   case 'road-resolve':mutate(s=>G.resolveStreetIssue(s),'Roadside check completed.');break;
   case 'road-emergency-fuel':mutate(s=>G.refuelStreet(s,true),'Emergency fuel delivered.');break;
   case 'road-drive':if(mutate(s=>G.driveRoad(s),r=>r.arrival?'Arrived at '+r.to:'Checkpoint reached.'))window.scrollTo(0,0);break;
