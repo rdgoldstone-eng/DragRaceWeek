@@ -1,3 +1,33 @@
+# DragRaceWeek — v0.53
+
+## Unlimited roster and car-specific profiles (Phase 1)
+
+**Install over v0.52.** Export your career backup first. Merge this ZIP into the root of the existing GitHub repository:
+- Replace index.html, README.md, game/data.js, game/model.js and game/app.js.
+- Add game/roster-data.js and game/roster.css.
+- **Keep all other files and artwork.** No car images, logos, racing assets or other unchanged files are included. Verify V0.53 in the game header after GitHub Pages updates.
+
+### Driver roster
+- More > Driver Roster now has all six class tabs and a brief description of each class.
+- Unlimited includes 19 drivers and 20 build profiles (Tom Bailey's two Camaros each have their own profile). Existing artwork is reused.
+- Tap View build to see documented engine, builder, power adder, transmission, tires, horsepower, weight and other information where known, source links, plus separately labeled fictional game performance. Missing real-world specifications are marked for confirmation. Profiles describe specific documented configurations; they are not representations of every driver's newest setup.
+- Existing suitable drivers including Nick Rinehart, David Diehl, Glenn Hunter, Alan Whitaker, Doug Cook and Sheldon Root are classified under Ultimate Iron for new events. Bryant's Javelin and Chevelle appear as alternate cars in the roster (Chevelle's eligibility still needs confirmation). These two cars are not yet selected as AI event entries. Six additional Ultimate Iron drivers and historical alternate cars remain planned, along with the missing artwork.
+- Brand logos already in the game are reused when available, otherwise manufacturer names are displayed as text. No new brand imagery or affiliation claims.
+
+### Racing
+- New events and simulated future championship events invite the existing named field in all six classes. For now the smaller four classes retain their current fictional competitors. The planned 12 real drivers per smaller class are not yet implemented.
+- Opponent performance now uses the selected Unlimited vehicle's simulated power/weight, tire category, clean-pass target, peak potential, consistency, trap-speed estimate and reliability; track prep, weather and week form still matter. Tune balance and outcomes are fictional gameplay, not driver or car claims.
+- Tom Bailey sometimes brings Sick Seconds 1.0 instead of 2.0; the car is chosen deterministically per event and remains stable across all days. Both are separately selectable in Test & Tune.
+- Existing in-progress events retain their old field and performance rules; archived results and cars, inventories and career progress are preserved. A driver only participates once per event. The current player remains excluded from their own opponent list.
+- Cockpit art is reused. Other dedicated track-view car artwork remains a later phase.
+
+### Verification
+- Model tests checked migration from v0.52 (cash, cars, market, ledger and archives unchanged), 19 Unlimited drivers / 20 car profiles, 13 primary Iron entries, unique competitors, both Bailey car variants over multiple events, consistent car ID across race days, exclusion of the player, and identical results for an existing legacy event.
+- A DOM rendering-logic harness checked all six class tabs, 20 Unlimited cards, all 20 build modals and source links, and upcoming class status. JavaScript syntax checks passed.
+- Full visual browser testing was unavailable because this execution environment lacks a working Chromium binary. Actual GitHub Pages deployment, artwork rendering and iPhone layout still require a user test.
+
+---
+
 # DragRaceWeek — v0.52
 
 ## Racing physics: tire shake and wheelstands
