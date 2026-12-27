@@ -1,3 +1,21 @@
+# DragRaceWeek — v0.64
+
+## Highways, country roads, towns and traffic lights
+
+Install over v0.63.1. Export your career first. Replace game/data.js, game/model.js, game/app.js, game/street.js, game/street.css and README.md; upload index.html last. Keep every other installed script and asset, including game/storage.js and the race cockpit artwork. The banner should read V0.64.
+
+- **Cruise to stop** simulates the full road sector, including fuel usage, weather, driver stress, part wear, elapsed time and roadside incidents. **Drive section** opens a short playable sample of the same route sector. A cruise cannot skip the two checkpoint photos, required fuel stops or unresolved road issues.
+- Road sectors now use generated town streets, divided highways or two-lane country roads. Distinct scenery includes town buildings, sidewalks, crosswalks, streetlights, intersections, divided highway medians, passing-lane traffic, road markings and country vegetation. Rain and night effects and the v0.63.1 control layout remain.
+- Highway speed limits and fuel consumption differ from town stop-and-go driving. Town intersections have a visible cycling red/yellow/green signal, stop line, queued lead traffic, and an approaching-light HUD prompt. Brake and wait for green. Red-light violations lower the driving score. The manual sample usually takes about 15–35 seconds, depending on conditions and driver behavior; the route itself advances by simulated miles.
+- Mechanical and traffic incidents can interrupt a cruise or a manual drive mid-sector. A saved roadside-interruption dialog offers checks, cooling down or waiting for weather/traffic; a major failure offers packed compatible parts and roadside assistance. Closing the dialog does not bypass an unresolved problem or undo recorded miles.
+- Existing fuel stations, checkpoint progress, funds, road miles, past timeslips, career storage and race controls are preserved. Road environments and stations are generated gameplay locations rather than exact representations of real route directions.
+
+### Verification
+
+Ran all 47 road legs covering all twelve scheduled events (7,540 simulated miles) using both cruise and manual results; 187 fuel stops, 18 incidents, and all three road types were exercised. Ran 60 additional 3.5-mpg high-failure nighttime legs to verify reachable stations and route completion (322 fuel stops, 63 incidents). Test fixtures restored failed components where necessary to isolate road progression; the actual minor and major popup branches, save persistence, resolution and repair choices were also exercised in a simulated DOM. Tested the existing-save migration, twelve unchanged AI event simulations, day and rain/night scenes, careful vs reckless driving, stopping on red and proceeding on green, red-light violation scoring, and playable section cancellation. iPhone/Safari testing remains outstanding. These are distinct procedural road scenes, not full real-time trips or a complete 3D city.
+
+---
+
 # DragRaceWeek — v0.63.1
 
 ## Street cockpit perspective and control layout
