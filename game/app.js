@@ -1312,7 +1312,10 @@ function rosterPosition(c){
 }
 function rosterArt(r,c){
  const label=esc(r.name+' — '+c.name+(c.nickname?' '+c.nickname:''));
- if(c.image)return '<div class="vehicle-art roster-art roster-single"><img loading="lazy" decoding="async" src="assets/cars/'+esc(c.image)+'" alt="'+label+'"></div>';
+ if(c.image){
+  const source=D.roster.artwork?.[c.image]||'assets/cars/'+c.image;
+  return '<div class="vehicle-art roster-art roster-single"><img loading="lazy" decoding="async" src="'+esc(source)+'" alt="'+label+'"></div>';
+ }
  return c.art?'<div class="vehicle-art roster-art deferred-art '+esc(c.art)+'-art" role="img" aria-label="'+esc(r.name+' — '+c.name+(c.nickname?' '+c.nickname:''))+'" style="background-position:'+rosterPosition(c)+'"></div>':'<div class="roster-pending"><span>Artwork pending</span></div>';
 }
 function rosterBrands(p){
