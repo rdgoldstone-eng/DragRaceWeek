@@ -1,3 +1,19 @@
+# DragRaceWeek — v0.62
+
+## Paint shop: material rendering
+
+Install over v0.61. Export your career first. Replace **game/paint.js**, game/data.js, game/model.js, and README.md. Upload index.html last. The game banner should read V0.62. Retain all previous scripts and artwork, including both track scripts. No new or duplicate car image files are needed.
+
+- Replaces the bright-color overlay behavior with linear-light pigment, diffuse shading, and a separate clearcoat reflection. Solid colors are opaque on body panels; ghost flames use a translucent candy pigment beneath the same lighting model.
+- Traces the body, glass, lights, wheel openings, bumper and rocker contours specifically for the **1996 Oldsmobile Cutlass Supreme**, **1953 Studebaker Commander Pro Mod**, and **1970 Oldsmobile Cutlass Pro Mod** in the catalog. Calibrates hood stripe paths, side graphics and lettering guides against those images. Existing legacy hand-traced body masks remain in use.
+- Other white catalog cars use an improved connected-body mask that recovers shaded edges, replacing the prior lightness-as-opacity method. These automatic masks and approximate older graphics guides are not perfect; individual models may still need refinement.
+- The same renderer is used in the live paint preview and garage. Original artwork, purchased colors, graphics, decals, cost rules, car builds, career and race mechanics are unchanged.
+
+### Verification
+Render-tested the 60 catalog models in black and reviewed contact sheets; tested a range of solid colors, ghost flames and hood stripes on selected models. Migrated a v0.61 career with saved custom colors, graphics and lettering, confirming zero cost to keep the existing design and no changes to the career state except version and notice. All twelve event simulations matched v0.61. Physical iPhone/Safari testing is still needed. This is an improved 2D material renderer rather than a 3D paint simulation.
+
+---
+
 # DragRaceWeek — v0.61
 
 ## All track environments
