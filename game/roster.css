@@ -12,3 +12,6 @@
 .dialog .list-row{align-items:flex-start;gap:12px}.dialog .list-row>.grow{flex:0 0 41%;min-width:0}.dialog .list-row h3{font-size:13px}
 .roster-car .btn{margin-top:8px}
 @media(min-width:760px){.roster-tabs{grid-template-columns:repeat(6,minmax(0,1fr))}}
+
+.vehicle-art.roster-single{background:#202327;overflow:hidden;display:flex;justify-content:center;align-items:center;}
+.roster-single img{width:100%;height:100%;object-fit:contain;display:block;}

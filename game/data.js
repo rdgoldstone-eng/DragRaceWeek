@@ -1,4 +1,4 @@
-/* DRAGRACEWEEK 0.53.2 — prototype catalog. Names are references; costs and performance are game values. */
+/* DRAGRACEWEEK 0.54 — prototype catalog. Names are references; costs and performance are game values. */
 (function(root){
 const slots=[
  ['engine','Engine assembly'],['adder','Power adder'],['trans','Transmission'],['tires','Race tires'],['streetTires','Street tires'],['suspension','Suspension'],['fuel','Fuel system'],['ecu','Engine management'],['dash','Race dash'],['rear','Rear end'],['cooling','Cooling'],['brakes','Brakes'],['oil','Engine oil'],['headers','Headers']
@@ -277,12 +277,12 @@ const racers=[
   {id:'drw-124-tom-bailey-1',name:'1969 Chevrolet Camaro',nickname:'Sick Seconds 1.0',art:'racers-01',panel:0}]},
  {id:'alex-taylor',name:'Alex Taylor',cars:[{id:'drw-025-alex-taylor',name:'1955 Chevrolet 210',art:'racers-01',panel:1}]},
  {id:'dave-schroeder',name:'Dave Schroeder',cars:[{id:'drw-008-dave-schroeder',name:'2019 Chevrolet Corvette',art:'racers-01',panel:2}]},
- {id:'larry-larson',name:'Larry Larson',cars:[{id:'drw-005-larry-larson',name:'1998 Chevrolet S10',art:'racers-02',panel:0},{id:'drw-531-larson-nova',name:'1966 Chevrolet Chevy II Nova',note:'Historic alternate · game roster'}]},
+ {id:'larry-larson',name:'Larry Larson',cars:[{id:'drw-005-larry-larson',name:'1998 Chevrolet S10',art:'racers-02',panel:0},{id:'drw-531-larson-nova',name:'1966 Chevrolet Chevy II Nova',note:'Historic alternate · game roster',image:'iron54-larson-nova.webp'}]},
  {id:'josh-davis',name:'Josh Davis',cars:[{id:'drw-014-josh-davis',name:'Ford Mustang GT350',nickname:'Reddi Whip',note:'Owner / tuner: Devin Vanderhoof',art:'racers-02',panel:1}]},
  {id:'ryan-hargett',name:'Ryan Hargett',cars:[{id:'drw-009-ryan-hargett',name:'1970 Chevrolet Camaro',art:'racers-02',panel:2}]},
  {id:'ned-dunphy',name:'Ned Dunphy',cars:[{id:'drw-006-ned-dunphy',name:'2013 Dodge Viper',art:'racers-03',panel:1,raceArt:'ned-dunphy-viper'}]},
  {id:'stefan-gustafsson',name:'Stefan Gustafson',cars:[{id:'drw-010-stefan-gustafsson',name:'1970 Chevrolet Camaro',art:'racers-03',panel:2}]},
- {id:'jeff-lutz',name:'Jeff Lutz',cars:[{id:'drw-007-jeff-lutz',name:'1969 Chevrolet Camaro',nickname:'Mad Max',art:'racers-03',panel:3},{id:'drw-531-lutz-bel-air',name:'1957 Chevrolet Bel Air',note:'Original steel-bodied car · historic alternate'}]},
+ {id:'jeff-lutz',name:'Jeff Lutz',cars:[{id:'drw-007-jeff-lutz',name:'1969 Chevrolet Camaro',nickname:'Mad Max',art:'racers-03',panel:3},{id:'drw-531-lutz-bel-air',name:'1957 Chevrolet Bel Air',note:'Original steel-bodied car · historic alternate',image:'iron54-lutz-bel-air.webp'}]},
  {id:'craig-miller',name:'Craig Miller',cars:[{id:'drw-023-craig-miller',name:'1968 Chevrolet Camaro Pro Mod',note:'SMX • Provisional artwork',art:'craig-miller',panel:0}]},
  {id:'michael-westberg',name:'Michael Westberg',cars:[{id:'drw-011-michael-westberg',name:'1967 Chevrolet Camaro',art:'racers-04',panel:0}]},
  {id:'steve-morris',name:'Steve Morris',cars:[{id:'drw-026-steve-morris',name:'1993 Chevrolet Caprice wagon',nickname:'Boostmaster',art:'racers-04',panel:1}]},
@@ -298,13 +298,19 @@ const racers=[
  {id:'david-diehl',name:'David Diehl',cars:[{id:'drw-046-david-diehl',name:'2001 Ford Mustang',nickname:'Phoenix',art:'racers-07',panel:2}]},
  {id:'nick-rinehart',name:'Nick Rinehart',cars:[{id:'drw-030-nick-rinehart',name:'1967 Chevrolet Nova',art:'racers-08',panel:0}]},
  {id:'les-smith',name:'Les Smith',cars:[{id:'drw-027-les-smith',name:'2011 Chevrolet Camaro',art:'racers-08',panel:1}]},
- {id:'will-fair',name:'Will Fair',cars:[{id:'drw-032-will-fair',name:'1956 Chevrolet Bel Air',art:'racers-08',panel:2}]},
- {"id": "sheldon-root", "name": "Sheldon Root", "cars": [{"id": "drw-v024-sheldon-root", "name": "1962 Pontiac Acadian", "note": "Pro Street \u2022 6.512 best recorded pass; 8.047 event average \u2022 Reference photo", "art": "sheldon-root", "panel": 0}]},
- {"id": "david-armentrout", "name": "David Armentrout", "cars": [{"id": "drw-v024-david-armentrout", "name": "1967 Chevrolet Chevy II", "note": "Ultimate Iron \u2022 6.716 best recorded pass; 6.936 event average \u2022 Reference photo", "art": "david-armentrout", "panel": 0}]},
- {"id": "doug-cook", "name": "Doug Cook", "cars": [{"id": "drw-v024-doug-cook", "name": "1972 Chevrolet Nova", "note": "Super Street \u2022 6.852 best recorded pass \u2022 Artwork pending"}]},
- {"id": "glenn-hunter", "name": "Glenn Hunter", "cars": [{"id": "drw-v024-glenn-hunter", "name": "1956 Chevrolet Bel Air", "note": "Pro Street \u2022 6.932 best recorded pass; 6.968 event average \u2022 Reference photo", "art": "glenn-hunter", "panel": 0}]},
- {"id": "shayne-propst", "name": "Shayne Propst", "cars": [{"id": "drw-v024-shayne-propst", "name": "1967 Chevrolet Nova", "note": "Ultimate Iron \u2022 6.961 recorded pass \u2022 Artwork pending"}]},
- {"id": "alan-whitaker", "name": "Alan Whitaker", "cars": [{"id": "drw-v024-alan-whitaker", "name": "1972 Chevrolet Monte Carlo", "note": "Heavy Metal \u2022 6.962 best recorded pass; 7.001 event average \u2022 Artwork pending"}]}
+ {id:'will-fair',name:'Will Fair',cars:[{id:'drw-032-will-fair',name:'1956 Chevrolet Bel Air',note:'RedBull',image:'iron54-will-fair.webp'}]},
+ {"id": "sheldon-root", "name": "Sheldon Root", "cars": [{"id": "drw-v024-sheldon-root", "name": "1962 Pontiac Acadian", "note": "Pro Street \u2022 6.512 best recorded pass; 8.047 event average", "image": "iron54-sheldon-root.webp"}]},
+ {"id": "david-armentrout", "name": "David Armentrout", "cars": [{"id": "drw-v024-david-armentrout", "name": "1967 Chevrolet Chevy II", "note": "Ultimate Iron \u2022 6.716 best recorded pass; 6.936 event average", "image": "iron54-david-armentrout.webp"}]},
+ {"id": "doug-cook", "name": "Doug Cook", "cars": [{"id": "drw-v024-doug-cook", "name": "1972 Chevrolet Nova", "note": "Super Street \u2022 6.852 best recorded pass", "image": "iron54-doug-cook.webp"}]},
+ {"id": "glenn-hunter", "name": "Glenn Hunter", "cars": [{"id": "drw-v024-glenn-hunter", "name": "1956 Chevrolet Bel Air", "note": "Pro Street \u2022 6.932 best recorded pass; 6.968 event average", "image": "iron54-glenn-hunter.webp"}]},
+ {"id": "shayne-propst", "name": "Shayne Propst", "cars": [{"id": "drw-v024-shayne-propst", "name": "1967 Chevrolet Nova", "note": "Ultimate Iron \u2022 6.961 recorded pass", "image": "iron54-shayne-propst.webp"}]},
+ {"id": "alan-whitaker", "name": "Alan Whitaker", "cars": [{"id": "drw-v024-alan-whitaker", "name": "1972 Chevrolet Monte Carlo", "note": "Heavy Metal \u2022 6.962 best recorded pass; 7.001 event average", "image": "iron54-alan-whitaker.webp"}]},
+ {"id": "joe-barry", "name": "Joe Barry", "introduced": 54, "cars": [{"id": "drw-54-joe-barry", "name": "1956 Chevrolet 210", "nickname": "Creamsicle", "image": "iron54-joe-barry.webp"}]},
+ {"id": "steven-spiess", "name": "Steven Spiess", "introduced": 54, "cars": [{"id": "drw-54-steven-spiess", "name": "1969 Chevrolet Nova", "image": "iron54-steven-spiess.webp"}]},
+ {"id": "chris-ingle", "name": "Chris Ingle", "introduced": 54, "cars": [{"id": "drw-54-chris-ingle", "name": "1965 Chevrolet Nova", "image": "iron54-chris-ingle.webp"}]},
+ {"id": "neil-torbett", "name": "Neil Torbett", "introduced": 54, "cars": [{"id": "drw-54-neil-torbett", "name": "1965 Ford F-100", "image": "iron54-neil-torbett.webp"}]},
+ {"id": "jessie-harris", "name": "Jessie Harris", "introduced": 54, "cars": [{"id": "drw-54-jessie-harris", "name": "1980 Chevrolet C10", "image": "iron54-jessie-harris.webp"}]},
+ {"id": "carl-stancell", "name": "Carl Stancell", "introduced": 54, "cars": [{"id": "drw-54-carl-stancell", "name": "1984 Chevrolet S10 Blazer", "nickname": "ProBlazer", "image": "iron54-carl-stancell.webp"}]}
 ];
 // Visual reference specifications for the active roster cars (not mechanical data).
 // family, paint, accent, livery, wing, rear tire, bumper, optional roof
@@ -335,7 +341,7 @@ const opponentLooks={
  'david-diehl':['newedge','#d64a20','#212325','hood','lip','small','dark','#202326'],
  'nick-rinehart':['nova','#666b70','#303b48','hood','deck','small','dark'],
  'les-smith':['gen5','#25282a','#4a4c4d','solid','lip','big','dark'],
- 'will-fair':['tri5','#b9222c','#eeeae1','tri5','none','big','chrome','#eeeae1'],
+ 'will-fair':['tri5','#c21d27','#c21d27','solid','none','big','chrome','#c21d27'],
  'sheldon-root':['nova','#1a1e20','#6e943a','pinstripe','deck','big','chrome'],
  'david-armentrout':['nova','#78a899','#272d30','hood','deck','big','chrome'],
  'doug-cook':['nova72','#72787b','#2b3136','solid','lip','small','chrome'],
@@ -538,6 +544,6 @@ const partShop=root.DRWPartShop||(typeof require==='function'&&require('./part-d
 parts.push(...partShop.packages);
 parts.push(P('eng49-twinboost','adder','Precision','High-output twin turbo race package',24500,{powerType:'Turbo',boosted:true,mult:2.85,response:.9,quality:95,fit:['COYOTE','LS','2JZ','BBC','HEMI','481X']}));
 for (const p of parts)if(['twin88','twin106','proF3','screwRace','nitrousMulti','turbo88','th400Stage2','th400Pro','glideRace','liberty5'].includes(p.id)&&p.fit&&!p.fit.includes('481X'))p.fit.push('481X');
-root.DRWData={brandLogos,engines,partShop,VERSION:'0.53.2',roster:root.DRWRoster,practiceTracks,sponsors,racers,opponentLooks,SCHEMA:1,slots,parts,models,marketModels,facilities,equipment,crew,events,rigs,trailers,supplies,trailerComponents,cargoSizes,stock,streetBuild,elite,classes:['Unlimited','Ultimate Iron','Small Tire','Naturally Aspirated','Stick Shift','Street']};
+root.DRWData={brandLogos,engines,partShop,VERSION:'0.54',roster:root.DRWRoster,practiceTracks,sponsors,racers,opponentLooks,SCHEMA:1,slots,parts,models,marketModels,facilities,equipment,crew,events,rigs,trailers,supplies,trailerComponents,cargoSizes,stock,streetBuild,elite,classes:['Unlimited','Ultimate Iron','Small Tire','Naturally Aspirated','Stick Shift','Street']};
 if(typeof module!=='undefined')module.exports=root.DRWData;
 })(typeof globalThis!=='undefined'?globalThis:window);

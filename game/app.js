@@ -1311,6 +1311,8 @@ function rosterPosition(c){
  return ['craig-miller','nick-cryer','sheldon-root','david-armentrout','glenn-hunter'].includes(c.art)?'center':(special[c.art]||(c.art==='racers-03'?square:positions))[c.panel];
 }
 function rosterArt(r,c){
+ const label=esc(r.name+' — '+c.name+(c.nickname?' '+c.nickname:''));
+ if(c.image)return '<div class="vehicle-art roster-art roster-single"><img loading="lazy" decoding="async" src="assets/cars/'+esc(c.image)+'" alt="'+label+'"></div>';
  return c.art?'<div class="vehicle-art roster-art deferred-art '+esc(c.art)+'-art" role="img" aria-label="'+esc(r.name+' — '+c.name+(c.nickname?' '+c.nickname:''))+'" style="background-position:'+rosterPosition(c)+'"></div>':'<div class="roster-pending"><span>Artwork pending</span></div>';
 }
 function rosterBrands(p){
@@ -1338,7 +1340,7 @@ function racers(){
  const tabs='<div class="roster-tabs">'+D.classes.map(name=>'<button type="button" class="'+(name===rosterClass?'active':'')+'" data-action="roster-class" data-class="'+esc(name)+'" aria-pressed="'+(name===rosterClass)+'">'+esc(name)+'</button>').join('')+'</div>';
  return heading('Driver Roster','Real-world references · simulated opponents')+tabs+
  '<section class="panel roster-intro"><h2>'+esc(rosterClass)+'</h2><p>'+esc(info.description)+'</p><div class="roster-summary"><span>'+grouped.length+' drivers · '+all.length+' cars</span><span>'+profileCount+' build profiles</span></div>'+
- (rosterClass!=='Unlimited'?'<p class="small">Planned roster: '+info.planned+' drivers. '+(grouped.length?'Additional builds and artwork are in development.':'Real drivers for this class are planned for a future update.')+'</p>':'')+'</section>'+
+ (rosterClass!=='Unlimited'&&grouped.length<info.planned?'<p class="small">Planned roster: '+info.planned+' drivers. '+(grouped.length?'Additional builds and artwork are in development.':'Real drivers for this class are planned for a future update.')+'</p>':'')+'</section>'+
  '<div class="roster-list">'+grouped.map(({r,cars})=>'<section class="panel roster-team" data-racer="'+esc(r.id)+'"><div class="panel-title"><h2>'+esc(r.name)+'</h2><span class="small">'+cars.length+' car'+(cars.length===1?'':'s')+'</span></div><div class="roster-cars">'+cars.map(c=>{
  const p=D.roster.profiles[c.id];
  return '<article class="roster-car" data-roster-car="'+esc(c.id)+'">'+rosterArt(r,c)+'<h3>'+esc(c.nickname||c.name)+'</h3>'+(c.nickname?'<p class="small">'+esc(c.name)+'</p>':'')+
