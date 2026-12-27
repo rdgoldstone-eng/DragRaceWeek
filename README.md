@@ -1,3 +1,26 @@
+# DragRaceWeek — v0.59
+
+## Living AI competitors
+
+Install over v0.58. Export your career backup first, replace game/model.js, game/data.js, game/app.js and README.md, then upload index.html last. The version banner should read V0.59. All existing car artwork and other assets stay in place.
+
+- Four stable, fictional racing strategy archetypes (pace hunter, balanced racer, endurance specialist and track specialist). Individual launch/reaction, consistency and repair tendencies affect game behavior, not the real drivers' biographies.
+- Opponents assess the same-class standings from completed previous days, including the player's submitted times, and choose balanced, chase position, protect lead, preserve equipment, or index tune. Current-day passes do not change their decision. Strategy influences pace, wear and mechanical risk. Street competitors continue to target the correct 8.50 index.
+- Teams can experience a recoverable roadside or trackside mechanical incident and submit a slower recovery slip instead of immediately retiring. Wrecks and unrecoverable failures still result in DNF.
+- Each individual car develops across seasons based on how often it has actually raced in prior years, with bounded improvements (up to 0.110 s and eight reliability-rating points before the rating cap). Index specialists do not gain ET below their baseline. A recent DNF and short repair window lower starting condition and affect multi-car selection. These are simulated upgrades, not real-world mechanical claims.
+- Every new event freezes each selected car and its career-specific plan at arrival. Daily tactics, slips and condition can be reviewed in event details. Background archives use compact ratings and tactic records to limit save growth. New events retain all 84 named racers and their assigned car classes.
+- Driver Roster > View build shows the original result-based reference beside current in-game strategy, ET target, reliability, previous-season starts and offseason development. Championship > Career rivalries shows same-class completed event matchups with at least one average within 0.150 seconds; your wins, losses, ties and closest finish. No fictional off-track animosity.
+- Existing active events and recorded results retain their historical version marker and are not recalculated. No changes to player cockpit controls, event rules or reference artwork.
+
+### Verification
+
+- 48 new fields and 232 race days across four simulated seasons, all 84 named entrants without filler. All five tactics, recoveries, retirements and index submissions exercised. Among cars with at least eight first-season samples, the mean absolute departure from reference targets was approximately 0.020 s in the final test run (largest approximately 0.084 s). Later seasons deliberately develop.
+- Compared 108 historical event fields and 522 daily fields with v0.58 across markers 54, 542, 55, 56, 57 and 58; identical. Tested deterministic field reload, pre-update active event migration, and existing completed career migration.
+- Ran full five-day arrival, tech, racing, slip submissions, street legs with photos and fuel, event results, award validation and return home, plus DNF and background events. Tested roster build profile and archived week detail rendering using model/DOM tests.
+- All JavaScript syntax checks passed. Physical iPhone/Safari testing remains outstanding. Always export periodic backups as long careers grow.
+
+---
+
 # DragRaceWeek — v0.58
 
 ## Street Class and completed real-racer roster
