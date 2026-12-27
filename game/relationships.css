@@ -1,0 +1,7 @@
+.social67-row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;margin:5px 0;padding:11px 12px;border:1px solid #343c47;border-radius:10px;background:#20262e;color:#f0f3f8}
+.social67-row small{display:block;margin-top:4px;color:#a5afbc;font-size:.82rem}
+.social67-row span{color:#ffb04d;font-size:.82rem;white-space:nowrap}
+.social67-box{border:1px solid #343c47;border-radius:10px;padding:12px;margin:12px 0;background:#171d24}
+.social67-actions{display:flex;gap:7px;flex-wrap:wrap;margin:8px 0}
+.social67-actions button{flex:1 1 130px;min-height:42px}
+.social67-badges{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}

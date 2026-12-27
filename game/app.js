@@ -853,6 +853,7 @@ function slipCard(p,r,allowSubmit=true){
  (p.tune||p.burnout||p.shutdown?'<div class="r28-slip-notes">'+(p.tune?'<span>'+esc(p.tune)+' tune</span>':'')+(p.burnout?'<span>Burnout '+p.burnout.seconds.toFixed(1)+' s · heat '+Math.round(p.burnout.heat)+'%</span>':'')+(p.shutdown?'<span>'+(p.shutdown.chuteAt===null?'Chutes not pulled':'Chutes pulled +'+p.shutdown.chuteAt.toFixed(2)+' s')+' · '+esc(p.shutdown.status)+'</span>':'')+'</div>':'')+
  (p.opponent?'<div class="hr"></div><div class="row top"><div class="grow"><small class="caps">Other lane (simulated)</small><h3>'+esc(p.opponent.name)+'</h3><p class="small">'+esc(p.opponent.carName)+'</p></div><div style="text-align:right"><b>'+fmtRace(p.opponent.et)+' s</b><p class="small">RT '+fmtRace(p.opponent.rt)+'</p></div></div>'+
  (p.valid?'<p class="small">'+(Math.abs((p.rt+p.et)-(p.opponent.rt+p.opponent.et))<.0005?'Dead heat':Math.abs((p.rt+p.et)-(p.opponent.rt+p.opponent.et)).toFixed(3)+' s '+(p.rt+p.et<p.opponent.rt+p.opponent.et?'ahead':'behind')+' at the finish')+'</p>':''):'')+
+ (p.match?'<p class="notice">Match race: '+esc(p.match.result==='win'?'Win':p.match.result==='loss'?'Loss':'Tie')+'</p>':'')+
  (p.launch?'<div class="r28-slip-notes"><span>'+esc(p.launch.method)+' launch · '+esc(p.launch.difficulty)+' driving</span>'+(p.launch.method==='Transbrake'?'<span>'+p.launch.rpm.toLocaleString()+' RPM target'+(p.launch.boost===null?'':' · '+p.launch.boost+'% boost target')+' · '+p.launch.charge+'% charge</span>':'')+'</div>':'')+
  (p.potential!==undefined&&Number.isFinite(p.et)?'<div class="r34-slip-delta"><span>Build potential '+p.potential.toFixed(2)+' s</span><b>'+(p.et>=p.potential?'+':'')+(p.et-p.potential).toFixed(3)+' s</b></div>':'')+
  (p.driving?'<div class="r33-slip-driving"><b>Pass analysis</b><div>Launch '+p.driving.launchThrottle+'% · '+esc(p.driving.mode)+' steering</div><div>Wheelspin '+p.driving.spinSeconds.toFixed(2)+' s · Wheelie '+p.driving.wheelieSeconds.toFixed(2)+' s</div><div>Lifted '+p.driving.liftSeconds.toFixed(2)+' s · Shifts '+p.driving.shifts+' · Lane offset '+p.driving.maxOffset.toFixed(1)+' ft</div>'+(p.driving.shakeSeconds!==undefined?'<div>Tire shake '+p.driving.shakeSeconds.toFixed(2)+' s · '+p.driving.shakeEvents+' episodes · Peak front lift '+p.driving.peakWheelie+'%</div>':'')+(p.driving.nitrousSeconds!==undefined?'<div>Nitrous '+p.driving.nitrousSeconds.toFixed(2)+' s</div>':'')+'</div>':'')+
@@ -927,6 +928,7 @@ function practiceOpponentPanel(o,profile){
  const choices=G.practiceOpponents(),id=state.practice.opponentId??'solo',chosen=choices.find(r=>r.id===id)||choices[0],rival=profile?.opponent;
  return '<div class="hr"></div><div class="input-wrap"><label for="practice-opponent">Choose opponent</label><select id="practice-opponent" '+(o.pending?'disabled':'')+'>'+opts(choices.map(r=>[r.id,r.id==='solo'?'Solo pass · open lane':r.name+' — '+r.carName]),chosen.id)+'</select></div>'+
  (chosen.id==='solo'?'<p class="small">Open lane for solo testing.</p>':'<div class="row top"><div class="grow"><h3>'+esc(chosen.name)+'</h3><p class="small">'+esc(chosen.carName)+'</p></div>'+pill(chosen.raceArt?'Dedicated artwork':'Model graphics',chosen.raceArt?'good':'')+'</div>'+
+ (o.challenge===chosen.id?'<p class="notice">Match race queued for your next attempt.</p>':prepButton('Challenge to match race','match-request',{id:chosen.id},!!o.pending||!G.practicePassQuote(state).ready||(o.matchDay===Math.floor(state.hour/24)&&o.matchDrivers?.includes(chosen.driverId)),'secondary'))+action('Relationship','relationship',{id:chosen.driverId},'secondary')+
  (rival&&!rival.solo?'<p class="small">Simulated pace: '+fmtRace(rival.et)+' s @ '+fmtRace(rival.mph,1)+' mph</p>':'')+'<p class="small">Practice only · no championship result.</p>');
 }
 function practiceTrack(){
@@ -1003,7 +1005,7 @@ function liveRacePanel(q,compact=false){
  const summary='<div class="r66-summary"><div><small>Class position</small><b>'+(q.rank?'#'+q.rank+' / '+q.classRows.length:'—')+'</b></div><div><small>Field with a slip</small><b>'+q.recorded+' / '+q.total+'</b></div><div><small>DNF</small><b>'+q.retired+'</b></div></div>';
  const updates=news.length?'<div class="r66-feed">'+news.map(x=>'<div><time>'+sessionTime(x.minute)+'</time><span>'+esc(x.text)+'</span></div>').join('')+'</div>':'<p class="small">Waiting for the first class timeslips.</p>';
  const advice='<div class="r66-advice"><b>'+esc(q.crewName)+' · '+esc(q.crewRole)+'</b><p>'+esc(q.advice)+'</p></div>';
- const buttons='<div class="r66-buttons">'+action('Live standings','live-board',{},'secondary')+(open? action('Wait 30 min','live-wait-review',{kind:'wait'},'secondary')+action('Visit pits · 20 min','live-wait-review',{kind:'pits'},'secondary'):'')+(open&&q.active?action('Wait for reopening','live-wait-review',{kind:'reopen'},'secondary'):'')+'</div>';
+ const buttons='<div class="r66-buttons">'+action('Live standings','live-board',{},'secondary')+(!s.progress?.road?action('Talk to racers','relations-list',{},'secondary'):'')+(open? action('Wait 30 min','live-wait-review',{kind:'wait'},'secondary')+action('Visit pits · 20 min','live-wait-review',{kind:'pits'},'secondary'):'')+(open&&q.active?action('Wait for reopening','live-wait-review',{kind:'reopen'},'secondary'):'')+'</div>';
  return '<div class="r66-race-control'+(compact?' r66-compact':'')+'">'+header+closure+summary+(compact?'':updates+advice)+buttons+'</div>';
 }
 function liveBoard(){
@@ -1023,7 +1025,7 @@ function liveRacer(id){
   const sub=e.kind==='pass'?'RT '+fmtRace(e.rt):e.kind==='failed'?'Invalid attempt':'';
   return row(label,sub,sessionTime(e.minute));
  }).join('');
- showModal(x.name,'<p class="small">'+esc(x.carName)+' · '+esc(x.className)+'</p>'+pill(x.status,x.retiredDay?'bad':x.submitted?'good':'')+'<div class="metric-grid">'+metric('Best today',x.et===null?'—':fmtRace(x.et)+' s')+metric('Attempts',x.attempts)+metric('Week average',x.average===null?'—':fmtRace(x.average)+' s')+'</div><h3>Today in the pits & lanes</h3>'+(timeline||'<p class="small">No activity recorded yet.</p>')+'<p class="small">Only activity up to '+sessionTime(q.minute)+' is shown.</p>',action('Back to standings','live-board',{},'secondary')+action('Close','close-modal',{},'secondary'));
+ showModal(x.name,'<p class="small">'+esc(x.carName)+' · '+esc(x.className)+'</p>'+pill(x.status,x.retiredDay?'bad':x.submitted?'good':'')+'<div class="metric-grid">'+metric('Best today',x.et===null?'—':fmtRace(x.et)+' s')+metric('Attempts',x.attempts)+metric('Week average',x.average===null?'—':fmtRace(x.average)+' s')+'</div><h3>Today in the pits & lanes</h3>'+(timeline||'<p class="small">No activity recorded yet.</p>')+'<p class="small">Only activity up to '+sessionTime(q.minute)+' is shown.</p>',(D.racers.some(r=>r.id===id)?action('Relationship & pit visit','relationship',{id},'secondary'):'')+action('Back to standings','live-board',{},'secondary')+action('Close','close-modal',{},'secondary'));
 }
 function liveWaitReview(kind){
  const q=G.liveEventStatus(state),quote=G.raceQuote(state);if(!q||state.trip.race?.submitted||quote.clock.pending)return;
@@ -1066,15 +1068,15 @@ function openSupportShop(slot,source='vendor'){
  const q=G.supportStock(state,supportSlot),selected=choices.find(x=>x.slot===supportSlot),list=supportTab==='vendor'?q.vendors:q.racers;
  const card=o=>{
   const install=G.supportQuote(state,supportSlot,o.id,'install'),pack=o.source==='vendor'&&!q.road?G.supportQuote(state,supportSlot,o.id,'pack'):null;
-  const data={slot:supportSlot,id:o.id};
+  const data={slot:supportSlot,id:o.id},borrow=o.source==='racer'&&o.kind==='kit'&&o.price>0?G.supportQuote(state,supportSlot,o.id,'borrow'):null;
   return '<div class="r32-offer"><div class="row top"><div class="grow"><small class="r32-source">'+esc(o.source==='racer'?o.name:'Summit Racing')+'</small><h3>'+esc(install.itemName)+'</h3><p class="small">'+(o.kind==='kit'?'Repair kit':o.condition+'% condition · '+(o.source==='vendor'?'New':'Used'))+' · '+o.remaining+' available</p></div><strong class="r32-price">'+(o.price?money(o.price):'Free')+'</strong></div>'+
   '<p class="small">'+(q.road?'Arrival and service: ':o.source==='racer'?'Help & service: ':'Service time: ')+install.minutes+' min'+(o.source==='racer'?' · fellow racer assists':'')+'</p>'+
-  '<div class="r32-offer-actions">'+prepButton(o.kind==='kit'?'Use now':'Buy & install','support-review',{...data,mode:'install'},!install.ready,'')+(pack?prepButton('Buy & pack','support-review',{...data,mode:'pack'},!pack.ready,'secondary'):'')+'</div>'+
+  '<div class="r32-offer-actions">'+prepButton(o.kind==='kit'?'Use now':'Buy & install','support-review',{...data,mode:'install'},!install.ready,'')+(pack?prepButton('Buy & pack','support-review',{...data,mode:'pack'},!pack.ready,'secondary'):'')+(borrow?.ready?action('Borrow · owe '+money(borrow.loanCost),'support-review',{...data,mode:'borrow'},'secondary'):'')+'</div>'+
   (!install.ready?'<p class="small">'+esc(install.reasons[0])+'</p>':'')+(install.discardOld&&install.ready?'<p class="small orange">Storage full: installation requires leaving the removed part behind.</p>':'')+
   (pack&&!pack.ready?'<p class="small">'+esc(pack.reasons[0])+'</p>':'')+'</div>';
  };
  const tabs='<div class="r32-tabs">'+[['vendor','Parts vendor'],['racer','Ask racers']].map(([id,label])=>'<button type="button" class="'+(id===supportTab?'active':'')+'" aria-pressed="'+(id===supportTab)+'" data-action="support-shop" data-slot="'+esc(supportSlot)+'" data-source="'+id+'">'+label+'</button>').join('')+'</div>';
- const info=supportTab==='vendor'?(q.road?'Call the event parts counter for a roadside delivery. Delivery fees and time are included.':'Summit Racing event counter · new parts and repair kits. Limited daily stock; compatible items only.'):'Check with teams in the event for a compatible spare or repair kit. Used parts cost less and the racer helps with labor. One accepted offer per racer per event.';
+ const info=supportTab==='vendor'?(q.road?'Call the event parts counter for a roadside delivery. Delivery fees and time are included.':'Summit Racing event counter · new parts and repair kits. Limited daily stock; compatible items only.'):'Check with teams in the event for a compatible spare or repair kit. Used parts cost less and the racer helps with labor. One accepted offer per racer per event. Friendly contacts are more likely to assist and may lend a paid kit.';
  showModal(q.road?'Roadside parts & help':'Trackside parts & help',tabs+
  '<div class="r32-shop-controls"><label for="support-slot">Component</label><select id="support-slot">'+choices.map(x=>'<option value="'+esc(x.slot)+'" '+(x.slot===supportSlot?'selected':'')+'>'+esc(x.label)+' · '+Math.round(x.condition)+'%</option>').join('')+'</select><div class="row"><span class="small">Installed condition</span>'+pill(Math.round(selected.condition)+'%',selected.condition<35?'bad':selected.condition<65?'warn':'good')+'</div>'+bar(selected.condition)+'</div>'+
  '<div class="r32-shop-balance"><span>Available funds <b>'+money(state.cash)+'</b></span><span>Trailer space <b>'+G.trailerLoad(state).free+' units free</b></span></div>'+
@@ -1085,14 +1087,14 @@ function openSupportShop(slot,source='vendor'){
 function reviewSupport(d){
  const q=G.supportQuote(state,d.slot,d.id,d.mode);if(!q.ready)throw Error(q.reasons[0]);
  const title=q.mode==='pack'?'Pack new spare':q.source==='racer'?'Accept racer assistance':'Confirm trackside service';
- const impact=q.mode==='pack'?'This item goes into your competition trailer and remains owned until used.':q.kind==='kit'?'The kit is used immediately to improve this component.':q.discardOld?'Your home storage is full. Confirm leaving the removed component behind; it will not be recoverable.':'The replacement is installed immediately; the removed component returns to your owned parts inventory.';
+ const impact=q.mode==='borrow'?'Use the kit now with no cash payment. You owe a replacement kit or '+money(q.loanCost)+'; repay in Relationships.':q.mode==='pack'?'This item goes into your competition trailer and remains owned until used.':q.kind==='kit'?'The kit is used immediately to improve this component.':q.discardOld?'Your home storage is full. Confirm leaving the removed component behind; it will not be recoverable.':'The replacement is installed immediately; the removed component returns to your owned parts inventory.';
  showModal(title,'<h3>'+esc(q.itemName)+'</h3><p class="small">'+esc(q.name)+(q.kind==='part'?' · '+q.condition+'% condition':'')+'</p>'+row('Total cost','',money(q.price))+row('Service & wait time','',q.minutes+' min')+row('Funds after purchase','',money(state.cash-q.price))+'<p class="'+(q.discardOld?'notice red':'small')+'">'+esc(impact)+'</p>',action('Back','support-shop',{slot:q.slot,source:q.source},'secondary')+action(q.discardOld?'Install & leave old part':q.mode==='pack'?'Confirm & pack':q.source==='racer'?'Accept help':'Confirm & service','support-confirm',{slot:q.slot,id:q.id,mode:q.mode,discard:q.discardOld?'yes':'no'}));
 }
 function servicePanel(){
  const t=state.trip,v=G.car(state,t.car),m=G.metrics(v),q=G.activeService(state),opts=G.serviceOptions(state),ready=m.ready&&m.eligible.includes(t.className),bad=opts.filter(x=>x.condition<35);
  return section('Condition & trackside service','<div class="metric-grid">'+metric('Condition',m.health+'%')+metric('Reliability',m.reliability+'%')+metric('Service time',q.minutes+' min')+metric('Spares packed',state.trailer.parts.length)+'</div>'+
  (!ready?'<p class="notice red">Car needs attention before racing or driving. '+esc(m.issues.join('; ')||'Current build no longer qualifies for the class.')+'</p>':'<p class="small">Race passes, burnouts and street miles wear components. Use packed spares, repair kits or parts support.</p>')+
- '<div class="r32-support"><div class="row top"><div><h3>'+ (t.progress?.road?'Roadside assistance':'Parts & racer help')+'</h3><p class="small">'+(!ready?'Find a replacement before retiring.':'Shop for supplies or compatible spares.')+'</p></div>'+pill('Day '+G.currentDay(state))+'</div><div class="r32-support-actions">'+action(t.progress?.road?'Call parts vendor':'Parts vendor','support-shop',{slot:bad[0]?.slot||'',source:'vendor'},'','block')+action('Ask other racers','support-shop',{slot:bad[0]?.slot||'',source:'racer'},'secondary','block')+'</div></div>'+
+ '<div class="r32-support"><div class="row top"><div><h3>'+ (t.progress?.road?'Roadside assistance':'Parts & racer help')+'</h3><p class="small">'+(!ready?'Find a replacement before retiring.':'Shop for supplies or compatible spares.')+'</p></div>'+pill('Day '+G.currentDay(state))+'</div><div class="r32-support-actions">'+action(t.progress?.road?'Call parts vendor':'Parts vendor','support-shop',{slot:bad[0]?.slot||'',source:'vendor'},'','block')+action('Ask other racers','support-shop',{slot:bad[0]?.slot||'',source:'racer'},'secondary','block')+action('Relationships','relations-list',{},'secondary','block')+'</div></div>'+
  '<details class="r30-service" '+(!ready?'open':'')+'><summary>Inspect parts & make repairs</summary>'+opts.map(x=>'<div class="r30-part '+(x.condition<35?'r30-critical':'')+'"><div class="row"><b>'+esc(x.label)+'</b>'+pill(Math.round(x.condition)+'%',x.condition<35?'bad':x.condition<65?'warn':'good')+'</div>'+bar(x.condition)+(x.kit&&x.packed?'<p class="small">'+esc(G.S[x.kit].name)+' · '+x.packed+' packed · '+x.kitMinutes+' min</p>'+action('Use repair kit','service-part',{slot:x.slot,method:'kit'},'secondary','slim'):'')+x.spares.map(y=>'<p class="small">'+esc(y.name)+' · '+Math.round(y.condition)+'% · '+x.swapMinutes+' min</p>'+action('Install packed spare','service-part',{slot:x.slot,method:'spare',id:y.id},'secondary','slim')).join('')+(!x.packed&&!x.spares.length&&x.condition<35?'<p class="red small">No compatible packed repair supplies.</p>'+action('Find a replacement','support-shop',{slot:x.slot,source:'vendor'},'secondary','slim'):'')+'</div>').join('')+'</details>'+
  (t.progress?.road?.roadVersion===63?roadCargoMarkup():'')+
  (q.log.length?'<details class="r30-service"><summary>Event service log · '+q.log.length+' entries</summary>'+q.log.slice().reverse().map(x=>row('Day '+x.day+' · '+x.label,x.minutes?x.minutes+' min':'','')).join('')+'</details>':'')+
@@ -1164,6 +1166,7 @@ function completeStreetAction(fn){
  window.scrollTo(0,0);
  const road=state.trip.progress.road;
  if(G.roadsideStatus(state)){showRoadside();return;}
+ if(G.roadHelpStatus(state)&&!road.issue){showRoadHelp();return;}
  if(outcome.issue){
    const service=road.issue,crew=G.C[state.trip.coDriver]?.name||'Your co-driver';
    const details='<p class="notice '+(outcome.major?'red':'')+'">'+esc(outcome.issue)+'</p><p class="small">'+esc(road.lastDrive.roadLabel||'Street')+' · Mile '+road.milesDone+' / '+road.miles+' · '+roadTime(road.departMinute+road.minutes)+'</p>'+
@@ -1188,6 +1191,7 @@ function roadPage(){
  let next='';
  if(fault)next='<div class="street63-alert"><h3>'+esc(fault.symptom)+'</h3><p class="small">'+(fault.case.diagnosed?esc(fault.description):'Your co-driver needs to diagnose the problem.')+'</p>'+action(fault.case.diagnosed?'Review repairs':'Inspect fault','road-diagnosis-view',{},'','block')+'</div>';
  else if(r.issue)next='<div class="street63-alert"><h3>Pulled over · mile '+r.milesDone+'</h3><p>'+esc(r.issue.label)+'</p>'+action(r.issue.action+' · '+r.issue.minutes+' min','road-resolve',{},'','block')+'</div>';
+ else if(r.helpRequest)next='<div class="street63-alert"><h3>Racer needs a hand</h3><p>'+esc(G.roadHelpStatus(state).name)+' has stopped on the route.</p>'+action('Review request','road-help-view',{},'','block')+action('Keep driving','road-help-choice',{choice:'skip'},'secondary','block')+'</div>';
  else if(r.arrival)next='<p class="green">Both checkpoint photos recorded. You have reached the next track.</p>'+prepButton('Set up pits for Day '+(r.day+1),'road-arrive',{},!ready,'primary block');
  else if(q.waiting)next='<p class="notice">Checkpoint '+r.index+' reached. Record your photo before continuing.</p>'+action('Record checkpoint photo · 8 min','road-photo',{},'','block');
  else {
@@ -1203,7 +1207,7 @@ function roadPage(){
  '<section class="panel r27-road-hero"><div class="row top"><div class="grow"><h2>'+esc(fault||r.issue?'Pulled over':r.arrival?'Arrived at '+r.to:'On the road to '+r.to)+'</h2><p class="small">'+esc(G.name(v))+' · '+esc(G.C[t.coDriver].name)+' · Competition trailer attached</p></div>'+pill(fault||r.issue?'Pulled over':r.arrival?'Arrived':'On route',fault||r.issue?'warn':r.arrival?'good':'')+'</div><div class="r27-mileage"><strong>'+r.milesDone+' / '+r.miles+' mi</strong><span>'+left+' mi left</span></div><div class="bar"><span style="width:'+r.milesDone/r.miles*100+'%"></span></div><div class="r27-route-stops">'+[r.from,'Checkpoint 1','Checkpoint 2',r.to].map((x,i)=>'<div class="'+((i===0||i===3&&r.arrival||r.photos.includes(i))?'done':i===r.index+1?'active':'')+'"><i>'+((i===0||i===3&&r.arrival||r.photos.includes(i))?'✓':i+1)+'</i><small>'+esc(x)+'</small></div>').join('')+'</div>'+
  '<div class="street63-status">'+metric('Street fuel',r.fuel.toFixed(1)+' / '+r.capacity+' gal')+metric('Coolant',r.coolant+'°F')+metric('Road time',roadTime(r.departMinute+r.minutes))+metric('Elapsed',sessionSpan(r.minutes))+metric('Fuel stops',r.fuelStops)+metric('Checkpoints',r.photos.length+' / 2')+'</div>'+
  (!r.arrival?'<div class="street63-chips">'+[c.roadLabel,c.weather,c.light,c.rough?'Rough pavement':'Normal pavement',c.traffic?'Heavy traffic':'Light traffic',c.limit+' mph limit'].map(x=>'<span class="street63-chip">'+esc(x)+'</span>').join('')+'</div>':'')+'</section>'+
- section(fault||r.issue?'Roadside stop':r.arrival?'Next race day':'Continue route',next+(!r.arrival&&!fault&&!r.issue&&!q.waiting&&q.recommended?'<p class="small">Cruise skips the cockpit, not fuel stops or roadside trouble.</p>':''))+
+ section(fault||r.issue||r.helpRequest?'Roadside stop':r.arrival?'Next race day':'Continue route',next+(!r.arrival&&!fault&&!r.issue&&!q.waiting&&q.recommended?'<p class="small">Cruise skips the cockpit, not fuel stops or roadside trouble.</p>':''))+
  (r.lastDrive?section('Last drive','<div class="metric-grid">'+metric('Driving score',r.lastDrive.score+' / 100')+metric('Distance',r.lastDrive.miles+' mi')+metric('Fuel used',r.lastDrive.burned.toFixed(2)+' gal')+metric('Travel time',sessionSpan(r.lastDrive.minutes))+'</div><p class="small">'+esc([r.lastDrive.roadLabel,r.lastDrive.mode,r.lastDrive.weather,r.lastDrive.light,r.lastDrive.rough?'Rough pavement':'Normal pavement',r.lastDrive.redLights?'Red light violation':null].filter(Boolean).join(' · '))+'</p>'):'')+
  section('Street schedule',overnightMarkup(G.roadTiming(state,estimate),!r.arrival))+
  (Object.keys(r.deferred||{}).length?'<p class="notice">Temporary repairs: '+Object.keys(r.deferred).length+' · Faults may return during this leg.</p>':'')+(G.liveEventEnabled(state)?section('Track updates',liveRacePanel(G.liveEventStatus(state),true)):'')+servicePanel()+section('Road log','<div class="metric-grid">'+metric('Fuel expenses',money(r.cost))+metric('Roadside issues',r.incidents)+'</div><details class="street63-log"><summary>Trip log · '+r.roadLog.length+' entries</summary>'+r.roadLog.slice(-30).reverse().map(x=>row('Mile '+x.mile+' · '+roadTime(r.departMinute+x.minute),x.label,'')).join('')+'</details><p class="small">Cruise or drive short road sections. Fuel stops, checkpoint positions and road environments are generated for gameplay.</p>')+weekStandings();
@@ -1465,6 +1469,30 @@ function rosterBrands(p){
  const brands=['Steve Morris Engines','Stainless Diesel','Rossler','Precision','Holley','Gear Vendors','Hoosier','Reher-Morrison Racing Engines','PAR Racing Engines','HPT','FuelTech','Pro Line Racing','Noonan Race Engineering','BorgWarner','Garrett','Mickey Thompson','Coan Engineering','Whipple','Borowski Race Engines','ACE Racing Engines','Harrell Engine & Dyno','VS Racing','Harts','M&M Transmission','Dart','Haltech','Transmission Specialties','JLo Competition Engines','Sonny’s Racing Engines','Late Model Engines','Valley Performance','ProCharger','TREMEC','Modular Head Shop','Demon Motorsports','Baker Engineering','Bullseye','BTE','Forced Performance','G-Force','Edelbrock','Brian Tooley Racing'];
  return brands.filter(b=>all.includes(b.toLowerCase())).map(b=>brandMark(b)).join('');
 }
+function relationBadge(p){return pill(p.label,p.trust>=35?'good':p.trust>=15?'warn':'')+(p.rivalry?pill(p.rivalry,'warn'):'');}
+function relationsList(){
+ const list=G.relationshipList(state),contacts=list.filter(x=>x.trust||x.close||x.loan),present=list.filter(x=>x.present&&!contacts.some(c=>c.id===x.id)),others=list.filter(x=>!x.present&&!contacts.some(c=>c.id===x.id));
+ const items=xs=>xs.map(x=>'<button class="social67-row" data-action="relationship" data-id="'+esc(x.id)+'"><div class="grow"><b>'+esc(x.name)+'</b><small>'+esc(x.label)+(x.rivalry?' · '+esc(x.rivalry):'')+(x.present?' · At event':'')+(x.loan?' · Loan owed':'')+'</small></div><span>'+x.trust+'/100 ›</span></button>').join('');
+ showModal('Racer relationships','<p class="small">Friendships grow through your actions. Rivalries come from close same-class event finishes. All interactions are fictional gameplay.</p><h3>Your contacts & rivals</h3>'+(items(contacts)||'<p class="small">No relationships yet. Meet racers at an event or challenge them at Test & Tune.</p>')+
+ (present.length?'<h3>At this event</h3>'+items(present):'')+(others.length?'<details class="r30-service"><summary>Other drivers · '+others.length+'</summary>'+items(others)+'</details>':''),action('Close','close-modal',{},'secondary'));
+}
+function showRelationship(id){
+ const p=G.relationshipProfile(state,id),q=G.pitSocialStatus(state,id),l=G.loanOptions(state,id),c=p.counts;
+ let body='<div class="social67-badges">'+relationBadge(p)+'</div><div class="row"><b>Friendship</b><span>'+p.trust+'/100</span></div>'+bar(p.trust)+
+ '<div class="metric-grid">'+metric('Event head-to-head',p.wins+'–'+p.losses+(p.ties?'–'+p.ties:''))+metric('Close event finishes',p.close)+metric('Match race W–L–T',(c.win||0)+'–'+(c.loss||0)+'–'+(c.tie||0))+metric('Favors given',(c.help||0)+(c.gift||0))+'</div>';
+ if(l.loan)body+='<div class="social67-box"><h3>Outstanding loan</h3><p>Return a '+esc(G.S[l.loan.kit].name)+' or repay '+money(l.loan.amount)+'.</p><div class="social67-actions">'+prepButton('Repay '+money(l.loan.amount),'loan-review',{id,mode:'cash'},!l.cash,'secondary')+prepButton('Return matching kit','loan-review',{id,mode:'kit'},!l.kit,'secondary')+'</div><p class="small">Repay from home or when this racer is available in the pits.</p></div>';
+ if(q.available){
+  body+='<div class="social67-box"><h3>In the pits</h3><p class="small">'+q.remaining+' min before cutoff. Each conversation takes 15 min.</p><div class="social67-actions">'+[['build','Talk builds'],['strategy','Talk race strategy'],['schedule','Talk street plans']].map(([topic,label])=>prepButton(label,'pit-chat-review',{id,topic},!q.talk,'secondary')).join('')+'</div>'+ (q.help?action('Help with repair · 25 min','pit-help-review',{id},'secondary','block'):'')+
+  (q.trades.length?'<h3>Parts exchange · 15 min</h3>'+q.trades.map(x=>'<div class="row"><div class="grow"><b>'+esc(x.label)+'</b><p class="small">'+(x.cash?'Receive '+money(x.cash):'Trade one packed kit for another')+'</p></div>'+action('Review','pit-trade-review',{id,option:x.id},'secondary')+'</div>').join(''):'<p class="small">No exchange available now.</p>')+'</div>';
+ }else body+='<p class="small">Visit this racer at an event when the pits are open to talk or exchange parts.</p>';
+ body+='<h3>Relationship history</h3>'+(p.recent.length?p.recent.slice(0,15).map(x=>row(x.label,(x.eventId?G.eventById(x.eventId).name+' · Day '+x.day:dayLabel(x.hour))+(x.minutes?' · '+x.minutes+' min':''),x.cash?money(x.cash):'')).join(''):'<p class="small">No personal interactions recorded.</p>');
+ showModal(p.name,body,action('All relationships','relations-list',{},'secondary')+action('Close','close-modal',{},'secondary'));
+}
+function showRoadHelp(){
+ const q=G.roadHelpStatus(state);if(!q)return;
+ showModal('A racer needs help','<h3>'+esc(q.name)+'</h3><p>They have pulled over and could use '+esc(q.kitName)+'. You can stop to lend a hand, offer a spare from your trailer, or continue driving.</p><p class="small">Packed: '+q.packed+' · Mile '+q.mile+' · Helping uses road time and may reduce rest before the next track.</p><div class="social67-actions">'+prepButton('Lend a hand · '+q.labor+' min','road-help-review',{choice:'labor'},!q.available,'secondary')+prepButton('Give kit · '+q.gift+' min','road-help-review',{choice:'gift'},!q.available||!q.packed,'secondary')+prepButton('Sell kit · '+money(q.price),'road-help-review',{choice:'sell'},!q.available||!q.packed,'secondary')+'</div>',action('Keep driving','road-help-choice',{choice:'skip'},'secondary')+action('Review later','close-modal',{},'secondary'));
+}
+
 function showRosterCar(carId){
  const r=D.racers.find(r=>r.cars.some(c=>c.id===carId));if(!r)return;
  const c=r.cars.find(c=>c.id===carId),p=D.roster.profiles[carId],className=D.roster.classFor(r,c);
@@ -1486,14 +1514,14 @@ function showRosterCar(carId){
  (reference.note?'<p class="small">'+esc(reference.note)+'</p>':'')+
  (reference.url?'<a href="'+esc(reference.url)+'" target="_blank" rel="noopener noreferrer">View timing source</a>':''):'')+
  (game?'<div class="hr"></div><h3>Game performance</h3><p class="small">Simulated ratings, not real records or dyno claims.</p><div class="metric-grid">'+metric('Typical event target',game.typical.toFixed(2)+' s')+metric('Best potential',game.potential.toFixed(3)+' s')+metric('Simulated power',game.hp.toLocaleString()+' hp')+metric('Simulated weight',game.weight.toLocaleString()+' lb')+metric('Reliability',game.reliability+'/100')+metric('Consistency',Math.round(game.consistency*100)+'/100')+'</div>':'')+
- development+
+ development+(state?'<div class="hr"></div>'+action('Relationship & rivalry','relationship',{id:r.id},'secondary','block'):'')+
  (p?.sources?.length?'<div class="hr"></div><h3>Sources</h3><div class="roster-sources">'+p.sources.map(x=>'<a href="'+esc(x.url)+'" target="_blank" rel="noopener noreferrer">'+esc(x.title)+'</a>').join('')+'</div>':''));
 }
 function racers(){
  const grouped=D.racers.map(r=>({r,cars:r.cars.filter(c=>D.roster.classFor(r,c)===rosterClass)})).filter(g=>g.cars.length);
  const all=grouped.flatMap(g=>g.cars),info=D.roster.classes[rosterClass],profileCount=all.filter(c=>D.roster.profiles[c.id]).length;
  const tabs='<div class="roster-tabs">'+D.classes.map(name=>'<button type="button" class="'+(name===rosterClass?'active':'')+'" data-action="roster-class" data-class="'+esc(name)+'" aria-pressed="'+(name===rosterClass)+'">'+esc(name)+'</button>').join('')+'</div>';
- return heading('Driver Roster','Real-world references · simulated opponents')+tabs+
+ return heading('Driver Roster','Real-world references · simulated opponents',action('Relationships','relations-list',{},'secondary'))+tabs+
  '<section class="panel roster-intro"><h2>'+esc(rosterClass)+'</h2><p>'+esc(info.description)+'</p><div class="roster-summary"><span>'+grouped.length+' drivers · '+all.length+' cars</span><span>'+profileCount+' build profiles</span></div>'+
  (rosterClass!=='Unlimited'&&grouped.length<info.planned?'<p class="small">Planned roster: '+info.planned+' drivers. '+(grouped.length?'Additional builds and artwork are in development.':'Real drivers for this class are planned for a future update.')+'</p>':'')+'</section>'+
  '<div class="roster-list">'+grouped.map(({r,cars})=>'<section class="panel roster-team" data-racer="'+esc(r.id)+'"><div class="panel-title"><h2>'+esc(r.name)+'</h2><span class="small">'+cars.length+' car'+(cars.length===1?'':'s')+'</span></div><div class="roster-cars">'+cars.map(c=>{
@@ -1639,6 +1667,20 @@ document.addEventListener('click',e=>{
   case 'race-confirm':mutate(s=>G.submitSlip(s,Number(d.n)),'Daily timeslip submitted.');break;
   case 'roster-class':if(D.classes.includes(d.class)){rosterClass=d.class;render();window.scrollTo(0,0)}break;
   case 'roster-car':showRosterCar(d.car);break;
+  case 'relations-list':relationsList();break;
+  case 'relationship':showRelationship(d.id);break;
+  case 'pit-chat-review':confirmAction('Visit '+G.relationshipProfile(state,d.id).name,'<p>Spend 15 minutes discussing '+esc(d.topic)+'. This advances the race-day clock.</p>','Talk','pit-chat',{id:d.id,topic:d.topic});break;
+  case 'pit-chat':if(mutate(s=>G.pitChat(s,d.id,d.topic),x=>x))showRelationship(d.id);break;
+  case 'pit-help-review':confirmAction('Help in the pits','<p>Spend 25 minutes helping this racer. Your race-day clock advances.</p>','Help','pit-help',{id:d.id});break;
+  case 'pit-help':if(mutate(s=>G.pitHelp(s,d.id),'Helped a fellow racer.'))showRelationship(d.id);break;
+  case 'pit-trade-review':{const q=G.pitSocialStatus(state,d.id).trades.find(x=>x.id===d.option);if(!q)throw Error('Trade no longer available.');confirmAction('Confirm parts exchange','<p>'+esc(q.label)+' · '+(q.cash?'Receive '+money(q.cash):'Swap kits')+' · 15 min. This uses your real packed inventory.</p>','Exchange','pit-trade',{id:d.id,option:d.option});break;}
+  case 'pit-trade':if(mutate(s=>G.pitTrade(s,d.id,d.option),'Parts exchange complete.'))showRelationship(d.id);break;
+  case 'loan-review':{const q=G.loanOptions(state,d.id);if(!q[d.mode])throw Error('Repayment unavailable.');confirmAction('Repay racer loan','<p>'+esc(d.mode==='cash'?money(q.loan.amount):G.S[q.loan.kit].name)+' will be transferred.</p>','Repay','loan-repay',{id:d.id,mode:d.mode});break;}
+  case 'loan-repay':if(mutate(s=>G.repayLoan(s,d.id,d.mode),'Loan settled.'))showRelationship(d.id);break;
+  case 'road-help-view':showRoadHelp();break;
+  case 'road-help-review':{const q=G.roadHelpStatus(state);if(!q)throw Error('No request.');confirmAction('Stop to help '+q.name,'<p>'+esc(d.choice==='labor'?'Lend a hand · '+q.labor+' min':(d.choice==='gift'?'Donate ':'Sell ')+q.kitName+' · '+q.gift+' min'+(d.choice==='sell'?' · Receive '+money(q.price):''))+'</p><p>Road time and trailer stock will be updated.</p>','Stop & help','road-help-choice',{choice:d.choice});break;}
+  case 'road-help-choice':mutate(s=>G.roadHelpChoice(s,d.choice),x=>x);break;
+  case 'match-request':mutate(s=>G.requestMatch(s,d.id),x=>'Match race accepted by '+x.name+'. Make your next pass.');break;
   case 'racer-week':weekDetail(d.key,d.entry);break;
   case 'support-shop':openSupportShop(d.slot,d.source);break;
   case 'support-review':reviewSupport(d);break;
