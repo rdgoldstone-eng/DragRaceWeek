@@ -1,3 +1,21 @@
+# DragRaceWeek — v0.54
+
+## Ultimate Iron roster and consistent car artwork
+
+**Install over v0.53.2.** Export your career backup first. Extract the ZIP and merge the contents with the matching folders in your existing GitHub Pages repo. Replace the included files in game/, replace README.md, add the 15 new WebP illustrations inside assets/cars/, then replace index.html last. Do not delete older assets or other game files. Confirm that the header shows V0.54 after deployment. The archive contains only changed files and new artwork.
+
+- Ultimate Iron has 23 named drivers, 24 cars, and 24 build profiles. New entrants: Joe Barry, Steven Spiess, Chris Ingle, Neil Torbett, Jessie Harris and Carl Stancell. They participate in future events and background championship races, and are available at Test & Tune.
+- Will Fair's solid-red RedBull Bel Air is now separate from Glenn Hunter's red-and-white Bel Air. The three old source photographs (Hunter, David Armentrout, Sheldon Root) no longer appear on roster cards or build details. New matching garage-style illustrations are included for all four of those drivers, Doug Cook, Shayne Propst, Alan Whitaker, Larry Larson's alternate Nova, Jeff Lutz's alternate steel Bel Air, and all six new entrants. Other existing game illustrations are unchanged. Each new image is a separate WebP asset, and all 15 are square with a common garage scene.
+- Artwork is original game illustration based on references, model descriptions, and documented paint colors; decals, exact body details and some race configurations remain approximate. This does not claim authorization or a licensed likeness from racers or their sponsors. Cockpit opponent appearance uses existing schematic models, not the new roster image as a track sprite.
+- Build profiles separate source-backed real specifications, race results, incomplete fields and fictional game performance. Historic configurations are indicated. Jessie Harris's C10 follows the 2025 entry-sheet year; a later feature gives a different year. Some build and graphics details still need confirmation. Ultimate Iron is the game's simplified class, not an assertion of current eligibility for each real event.
+- The new field version applies to new events. Existing event fields, official event results, finances, vehicles and saved class designations remain unchanged.
+
+### Verification
+- JavaScript syntax checks, fresh/migrated save validation, 36 legacy event fields and 174 legacy race days compared byte-for-byte against v0.53.2; 36 new event fields and 174 simulated new race days checked. All six new racers present once per field. All 24 Iron cards and build popups tested in a rendering-logic harness; all 15 new image paths exist and 24 cars have artwork and profiles.
+- Full live browser/physical iPhone testing and GitHub deployment have not been performed. The remaining four class rosters still need twelve real competitors apiece.
+
+---
+
 # DragRaceWeek — v0.53.2
 
 ## Class assignments & team specialists
