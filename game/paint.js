@@ -255,7 +255,7 @@ function prepare(id,image,factory=canvasFactory){
  const cuts=a.paintCut||a.cut;
  const clip=(ctx,polys)=>{maskPolys(ctx,polys,[x,y]);if(cuts){ctx.globalCompositeOperation='destination-out';maskPolys(ctx,cuts,[x,y]);ctx.globalCompositeOperation='source-over';}};
  clip(mc,a.paintOutline||a.outline||[...a.hood,...a.side,...a.extra]);
- if(a.catalog)catalogMask(a,source,mask);
+ if(a.catalog&&!a.preciseCatalog)catalogMask(a,source,mask);
  const body=mc.getImageData(0,0,w,h).data;
  const side=factory(w,h);clip(side.getContext('2d'),a.side);
  const hood=factory(w,h);clip(hood.getContext('2d'),a.hood);
@@ -320,7 +320,7 @@ function prepare(id,image,factory=canvasFactory){
    }
    const image=mc.createImageData(w,h);image.data.set(body);mc.putImageData(image,0,0);
  }
- const shade=new Float32Array(w*h),shine=new Float32Array(w*h),darkShine=new Float32Array(w*h),coverage=new Float32Array(w*h);
+ const diffuse=new Float32Array(w*h),clearcoat=new Float32Array(w*h),shade=new Float32Array(w*h),shine=new Float32Array(w*h),darkShine=new Float32Array(w*h),coverage=new Float32Array(w*h);
  const box=(arr,x0,y0,x1,y1)=>arr[y1*stride+x1]-arr[y1*stride+x0]-arr[y0*stride+x1]+arr[y0*stride+x0];
  const radius=Math.max(4,Math.round(w*.018));
  for(let py=0;py<h;py++)for(let px=0;px<w;px++){
@@ -340,6 +340,15 @@ function prepare(id,image,factory=canvasFactory){
      shine[j]=clamp(smooth(l-local,.035,.17)*.36+smooth(l,.91,1)*.10,0,.32);
      darkShine[j]=clamp(smooth(l-local,.025,.18)*.32+smooth(l,.91,1)*.08,0,.34);
    }
+   // Pigment and illumination are separate. The donor's white diffuse
+   // reflection is not white paint mixed back into the selected hue.
+   const whiteDonor=a.catalog||median>.63;
+   const normalized=clamp(l/Math.max(.16,median),0,1.8);
+   diffuse[j]=whiteDonor?clamp(Math.pow(l/Math.max(.72,median),2.4)*.99,.022,1.50):clamp(Math.pow(normalized,1.22),.028,1.55);
+   const specSignal=whiteDonor?l:clamp(l*clamp(.66/median,.8,2.0),0,1);
+   // Low broad reflection plus measured bright, narrow clearcoat reflections.
+   // Smooth rolloff prevents dark pigment turning into a silver outline.
+   clearcoat[j]=.00065+.009*Math.pow(specSignal,3.0)+.12*Math.pow(smooth(l-local,.012,.17),1.6)+.12*Math.pow(smooth(specSignal,.84,.998),2.5);
    let alpha=aw;
    if(!a.outline&&!a.paintOutline){ // legacy contours: avoid tinting bright chrome and shadows in approximate regions
      if(chromatic){const [h,s]=hue(source.data[i],source.data[i+1],source.data[i+2]),dh=Math.min(Math.abs(h-dominantHue),6-Math.abs(h-dominantHue));alpha*=.86+.14*smooth(s,.06,.3)*(1-smooth(dh,.65,1.85));}
@@ -351,35 +360,6 @@ function prepare(id,image,factory=canvasFactory){
  // source is no longer mixed into fully painted pixels; only antialiased
  // silhouette boundaries retain fractional coverage.
  const repaint=neutralizeFactoryMaterial(a,source,body,shade,shine,darkShine,w,h,factory);
- // Older source tiles have few pixels across the hood and strong baked-in
- // reflections. The former high-pass threshold amplified these into white
- // outlines. Map the entire lighting range continuously, then gently filter
- // specular energy within the body mask (never across glass/trim). Dedicated
- // new high-resolution illustrations keep their already-approved finish.
- let softDark=null;
- if(w<=700){
-   const raw=new Float32Array(w*h);softDark=new Float32Array(w*h);
-   for(let j=0;j<raw.length;j++){
-     if(!body[j*4+3])continue;
-     const l=luma[j],normalized=clamp(l*clamp(.43/median,.62,1.20),0,1);
-     const tone=.145*Math.pow(normalized,1.45)+.235*Math.pow(normalized,3.4);
-     // The material correction removes factory-stripe brightness; don't
-     // restore it as a specular highlight.
-     const correction=repaint?clamp(repaint.shade[j]/Math.max(.1,shade[j]),.56,1.45):1;
-     raw[j]=clamp(tone*Math.pow(correction,.35),0,.40);
-   }
-   const kernel=[1,2,1];
-   for(let py=0;py<h;py++)for(let px=0;px<w;px++){
-     const j=py*w+px;if(!body[j*4+3])continue;
-     let t=0,weight=0;
-     for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
-       const xx=px+dx,yy=py+dy;if(xx<0||xx>=w||yy<0||yy>=h)continue;
-       const k=yy*w+xx,aw=body[k*4+3]/255*kernel[dx+1]*kernel[dy+1];
-       if(!aw)continue;t+=raw[k]*aw;weight+=aw;
-     }
-     softDark[j]=raw[j]*.55+(weight?t/weight:raw[j])*.45;
-   }
- }
  const reflection=new Float32Array(w*h);
  // Correct the colored light reflected by the donor car on the floor. This
  // is restricted to the actual floor under its silhouette and only clear
@@ -392,7 +372,7 @@ function prepare(id,image,factory=canvasFactory){
      if(!body[i+3]&&ss>.13&&dh<.9&&range>8)reflection[j]=smooth(range,8,23)*(1-smooth(dh,.38,.9));
    }
  }
- return {a,base,source,body,bodyCanvas:mask,side,hood,shade,shine,darkShine,coverage,repaint,softDark,reflection,factory};
+ return {a,base,source,body,bodyCanvas:mask,side,hood,diffuse,clearcoat,shade,shine,darkShine,coverage,repaint,reflection,factory};
 }
 // Separate material brightness from paint color. Reconstruct the diffuse
 // brightness of a former stripe or contrasting panel from nearby main paint,
@@ -847,80 +827,63 @@ function graphicMask(p,style,options={}){
  if(style==='ghost-flames')ghostFade(ctx,a);
  return g;
 }
-function darkColorPigment(c,hi,lo){
- const range=hi-lo,weight=smooth(range,9,65);
- // Keep the reflected black lacquer intact. Only the chromatic part of the
- // selected color contributes the candy tint. Scale all channels together.
- const strength=Math.min(52,range*.31),lift=Math.min(4,lo*.065);
- return {weight,delta:c.map(n=>lift+(range?(n-lo)/range*strength:0))};
-}
+// Translate once at the material boundary; lighting is calculated in linear
+// light, then encoded back into sRGB. No screen/multiply or translucent color
+// overlay is used on the painted body.
+const linear=Array.from({length:256},(_,i)=>{const x=i/255;return x<=.04045?x/12.92:Math.pow((x+.055)/1.055,2.4)});
+const encode=Array.from({length:8193},(_,i)=>{const x=i/8192;return Math.round(255*(x<=.0031308?12.92*x:1.055*Math.pow(x,1/2.4)-.055))});
+const toSrgb=x=>encode[Math.round(clamp(x,0,1)*8192)];
 function draw(canvas,p,look={}){
- const {source,body,shade,shine,darkShine,coverage,a}=p,[,,w,h]=a.crop;
+ const {source,body,shade,coverage,a,diffuse,clearcoat}=p,[,,w,h]=a.crop;
  if(canvas.width!==w)canvas.width=w;if(canvas.height!==h)canvas.height=h;
- const ctx=canvas.getContext('2d'),baseColor=rgb(look.paint);
+ const ctx=canvas.getContext('2d'),baseColor=rgb(look.paint),base=baseColor?.map(c=>linear[c]);
  const layers=[];
  const add=(style,color,options={})=>{
-   const c=rgb(color)||[232,232,232],hi=Math.max(...c),lo=Math.min(...c);
-   layers.push({c,ghost:style==='ghost-flames',glint:.65+.35*clamp(hi/180,0,1),
-     // Fade between the existing neutral ghost effect and transparent colored
-     // candy pigment. A shared chroma factor avoids independent RGB clipping.
-     pigment:darkColorPigment(c,hi,lo),mask:graphicMask(p,style,options).getContext('2d').getImageData(0,0,w,h).data});};
+   const c=rgb(color)||[232,232,232],pigment=c.map(v=>linear[v]);
+   layers.push({c,pigment,ghost:style==='ghost-flames',mask:graphicMask(p,style,options).getContext('2d').getImageData(0,0,w,h).data});};
  if(look.graphic&&look.graphic!=='none')add(look.graphic,look.accent);
  if(look.hood)add('hood-'+look.hood.style,look.hood.color);
  if(look.door)add('door-text',look.door.color,{text:look.door.text});
- if(!baseColor&&!layers.length){ctx.drawImage(p.base,0,0);return;}
+ if(!base&&!layers.length){ctx.drawImage(p.base,0,0);return;}
  const darkPaint=baseColor&&Math.max(...baseColor)<80;
- const bodyDark=darkPaint?1-smooth(Math.max(...baseColor),32,80):0;
- const baseGlint=baseColor ? .65+.35*clamp(Math.max(...baseColor)/180,0,1):1;
  const out=ctx.createImageData(w,h);out.data.set(source.data);
  const tintRange=baseColor?Math.max(...baseColor)-Math.min(...baseColor):0,tintLum=baseColor?lum(...baseColor)*255:0;
  for(let i=0;i<out.data.length;i+=4){
-   const j=i/4,alpha=baseColor?body[i+3]/255:coverage[j];
-   if(alpha===0){
-     const reflection=baseColor?p.reflection[j]:0;
+   const j=i/4,alpha=base?body[i+3]/255:coverage[j];
+   if(!alpha){
+     const reflection=base?p.reflection[j]:0;
      if(reflection){
        const l=lum(source.data[i],source.data[i+1],source.data[i+2])*255,range=Math.max(source.data[i],source.data[i+1],source.data[i+2])-Math.min(source.data[i],source.data[i+1],source.data[i+2]);
        for(let k=0;k<3;k++){const tint=tintRange?(baseColor[k]-tintLum)*range/Math.max(255,tintRange)*.75:0;out.data[i+k]=Math.round(source.data[i+k]*(1-reflection)+(l+tint)*reflection);}
      }
      continue;
    }
-   const corrected=baseColor&&p.repaint;
-   const light=corrected?corrected.shade[j]:shade[j];
-   let glint=darkPaint?(corrected?corrected.darkShine[j]:darkShine[j]):(corrected?corrected.shine[j]:shine[j]);
-   if(darkPaint&&p.softDark)glint=p.softDark[j];
+   const corrected=base&&p.repaint;
+   const correction=corrected?clamp(corrected.shade[j]/Math.max(.06,shade[j]),.38,2.2):1;
+   const light=clamp(diffuse[j]*Math.pow(correction,1.5),.014,1.9);
+   const glint=clearcoat[j]*Math.pow(Math.min(1,correction),.8);
    const denom=Math.max(1,body[i+3]);
    for(let k=0;k<3;k++){
      const original=source.data[i+k];
-     let transformed=baseColor?clamp((baseColor[k]*.97+3)*light,0,255):original;
-     if(baseColor)transformed+=(255-transformed)*glint*baseGlint;
-     for(const layer of layers){const ga=clamp(layer.mask[i+3]/denom,0,1);if(!ga)continue;
-      let graphic=clamp((layer.c[k]*.97+3)*light,0,255);graphic+=(255-graphic)*glint*layer.glint;
-      if(layer.ghost){
-       // Bound the change relative to the underlying paint. Preserve the same
-       // local shadows and specular reflections, even when a bright tint is chosen.
-       const delta=clamp(graphic-transformed,-46,46)*(.40+.18*clamp(light,0,1));
-       // Candy ghost colors on dark paint must retain hue. The former
-       // channel-by-channel cap made saturated red highlights turn gray.
-       // Tint is translucent, modified by local lighting and the existing
-       // front-to-rear flame fade, and nearly absent in bright reflections.
-       const pigment=layer.pigment;
-       if(darkPaint&&pigment.weight>0){
-         const mix=pigment.weight*bodyDark;
-         const lacquer=clamp(light,0,1.15)*(p.softDark&&a===map.cutlass70 ? .27+glint*1.9 : .44+glint*.90)*(1-glint*.40);
-         const candy=pigment.delta[k]*lacquer;
-         // A translucent pigment falls away faster toward the tips than an
-         // opaque decal. Keep the old neutral effect and antialias intact.
-         transformed+=delta*(1-mix)*ga+candy*mix*Math.pow(ga,1.55);
-       }else transformed+=delta*ga;
-      }else transformed=transformed*(1-ga)+graphic*ga;}
-     out.data[i+k]=Math.round(original+(transformed-original)*alpha);
+     let transformed=base?base[k]*light+glint:linear[original];
+     for(const layer of layers){
+       const ga=clamp(layer.mask[i+3]/denom,0,1);if(!ga)continue;
+       const graphic=layer.pigment[k]*light+glint;
+       if(layer.ghost){
+         // Candy tint sits under the same clearcoat and tapers along the flame.
+         // Black + red adds a restrained burgundy pigment, not a bright vinyl.
+         const mix=darkPaint?.085:.18;
+         transformed+=(graphic-transformed)*mix*Math.pow(ga,1.45);
+       }else transformed=transformed*(1-ga)+graphic*ga;
+     }
+     out.data[i+k]=Math.round(original+(toSrgb(transformed)-original)*alpha);
    }
  }
  ctx.putImageData(out,0,0);
 }
 // Catalog images all use the front-left studio perspective and white paint.
-// Recolor only likely paint, using a calibrated wheel/rocker silhouette and
-// neutral lightness mask. Legacy artwork still uses its original exact masks.
+// Prefer traced catalog body panels; other white donor artwork uses connected
+// paint islands, with the original legacy body masks retained.
 const catalogData=root.DRWData||(typeof require==='function'?require('./data.js'):null);
 const catalogWheelGuides={
  // [front wheel x,y,radius X/radius Y, rear wheel x,y,radius X/radius Y,
@@ -986,6 +949,44 @@ const catalogWheelGuides={
  '2005-pontiac-gto-promod':[109,103,14,18,205,85,16,21,113,94],
  '2019-ford-mustang-promod':[110,103,14,18,205,85,16,21,113,94]
 };
+// Body panel guides are traced against the actual catalog artwork in a
+// normalized 256x144 space. The polygons include shaded paint, not just
+// white pixels. Negative shapes preserve glass, headlights, chrome & exhaust.
+const catalogPanelGuides={
+ '1996-oldsmobile-cutlass-supreme-race':{
+  outline:'14.5,76 16,71.5 22,67.5 35,63 53,59.5 69.5,57 88,44 99,38 106,35.5 120,33.8 146,33.5 164,34.3 178,36.2 184,39.5 208,52.7 222,54 229,56 232.4,59 233.7,69 234,70.2 237,72 237.1,77 236,82 232.5,85.7 220.8,87.7 221.4,79 220,73 216.6,68.6 211.4,66 205,66 200,69 196.8,75.6 194.3,85 193,94 117.3,100.2 119.7,91.7 120.3,83.4 118.8,78.5 115.1,74.7 110,73 104,73 99,75 95,79.8 92,87 90,103.6 68,104 40,103 11.2,100.3 12.2,96.1 9.5,93 9.6,87 11,84 14.6,81',
+  cut:'70.7,57.2 87.6,44.8 103.5,37.8 120,37.3 140,38.5 129.2,57.3 128.3,61 110,59.1 86,57.1|130,60 143,38.7 169,38.4 180,38.5 190,44.2 208.1,53.4 198,56.4 171,58.7 145,60.9|129.8,57.4 134,54.2 142.3,54.2 146.5,56 147.2,58.6 144,60.7 133,61.3|14.7,75.5 28.8,77 28.4,82 14.4,80.8|44.7,77.5 80.5,76.9 81,82.2 43.7,83|175,65 178.5,65 178.7,67 175,67.5|226,79.6 233,78.8 233,80.4 225.7,81|34.7,78.3 37.2,78.3 37,82 34.8,82.4',
+  hood:[[15,75],[70,78],[70,57.5],[128,60.8]],
+  side:[[70,78,103],[92,70,103],[128,61,99.6],[179,58.4,95.1],[208,55,87.7],[234,59,85]],
+  rows:[[43,76.9,27,1.3],[52,71.8,27.6,1.4],[66,66.5,28,1.4],[81,62.5,28.5,1.6],[98.8,59.2,29,1.6]],door:[158,77,49,13,-.055]
+ },
+ '1953-studebaker-commander-promod':{
+  outline:'9,98 12,95 13.9,88 14.6,80 16.6,73 22,66.6 35,62 55,57.6 88,53 98,39.4 104,35 119,31.6 136,30.7 155,31.3 170,33.8 180,37.6 191,29.8 191.2,38.5 229,39.2 247.5,30.7 245,45.6 241,54 238,65 233,70.5 218,77 217.8,69 216.6,64 212.8,61.1 207,60.1 201.8,60.4 197.5,64.1 194.8,70 192.8,84 191,94 114.4,103.4 116.5,95.7 116.9,86.7 115,81.3 111.6,77.5 106.6,76.3 102,77 98,80.7 96.5,88.5 95.5,102.5 78,103.7 52,103 28,101.5',
+  cut:'88.4,52.8 99,39.5 107,38 125,38.5 135,39.1 140,40.6 141.2,43.3 137,56.6 118,54 100,53|144,42.5 150,40.3 171,39.3 179,41.7 186.7,47.2 187.6,49.2 181,52 171,54 150,55.3 142,55 141.3,52|16.5,72.6 19,68.3 23,67.3 27,69.2 28.6,74.5 26.5,80.2 23,82.3 19,81.6 16.1,77.8|72.7,77 75.1,72.8 79.6,72 84,75 84.8,81.5 82.7,85.7 78.4,87.4 74,85 72,81|14.7,86.8 19.8,84.4 34.6,84 38.5,85.3 40,93.8 15.2,90.6|46,92.8 52,86.8 57,86 76,88.6 82.4,91.4 83.5,95.2 81,96.2 46,93.7|124,96 135.1,91.8 137.7,92 138.6,95.2 135,98.2 124.3,101.4 122.9,100',
+  hood:[[18,69],[91,76],[88,53],[137,56.5]],hoodPoly:'18,69 35,62 55,57.6 88,53 137,56.5 95,73 86,82 81,100 47,102 18,96',
+  side:[[91,76,103],[112,61,103],[137,56.5,101],[177,54,97],[208,49,83],[240,50,73]],
+  rows:[[43,101,19,.8],[44,86,22,1.2],[49,74,24,1.5],[59,65,26,1.5],[84,57.3,26,1.4],[112,54.7,24,1.6]],door:[156,77,42,16,-.13]
+ },
+ '1970-oldsmobile-cutlass-promod':{
+  outline:'10,85.5 13,81 21,75 35,70 52,65 80.4,60.1 94,45.1 101,41.6 112,39.4 135,39.2 159,39.7 174,40.8 183,43.4 190,43.7 241,44.4 227.5,68.4 221,75.3 211,80 213.5,73 213.5,69 210,67 205,66.1 200,67.9 195.7,72.6 192.5,80.2 186,97.8 130,106.3 133.6,95 133.5,90.8 131,87.9 126.3,86.4 120.7,87.4 116.3,91.6 113.7,98 112,111.1 93.8,114 91,106.9 92.3,88.9 71,88.5 46,88 23,86.7|39,87.2 47.7,88.4 47.4,108.5 38.8,107.1',
+  cut:'81,60.1 94.5,45.6 103.5,43.3 124,43.5 145,44.4 148.8,46.2 144.3,64 119,62 103,59.8|147,63.8 152,46.2 173,44 182,47 187,51.4 188.8,54.5 187,58 181,61 169,63.1 152,64|41,70.5 56.2,71.5 56,73.4 41,72.7|66,72.8 86,73.8 85.2,76.2 65.5,75.2|175.8,66.7 182.4,66.6 182,68.5 175.5,68.7|136,102.2 141,101.2 145,103.2 144,106 136,106.2',
+  hood:[[10,85.5],[92,89],[80.4,60.1],[144,64]],
+  side:[[92,89,114],[114,75,111],[145,64,105],[179,61,99],[205,48,94],[239,45,70]],
+  rows:[[48,87,40,1.3],[58,80,37,1.4],[73,73,35,1.4],[94,66,33,1.7],[112.5,62,31.5,1.9]],door:[161,81,40,16,-.13]
+ }
+};
+// Independently measured lower body edges for artwork with bright floor
+// reflections. These bounds are only used to reject studio-floor pixels.
+const catalogFloorGuides={
+ '1963-studebaker-avanti-factory':[[0,89],[25,98],[71,104],[116,108],[147,105],[195,96],[220,86],[256,77]],
+ '1955-chevy-210-race':[[0,103],[24,109],[86,112],[121,109],[177,103],[212,92],[256,85]],
+ '1981-chevy-corvette-race':[[0,108],[105,109],[134,106],[182,100],[216,94],[256,84]],
+ '2010-chevy-camaro-race':[[0,107],[26,110],[82,112],[118,111],[150,106],[201,100],[256,90]],
+ '1941-willys-coupe-promod':[[0,110],[23,114],[103,117],[138,115],[185,109],[226,93],[256,86]],
+ '1953-chevy-corvette-promod':[[0,95],[25,103],[63,107],[102,108],[135,105],[177,99],[218,91],[256,83]],
+ '1957-chevy-bel-air-promod':[[0,98],[36,109],[83,114],[119,114],[165,107],[192,101],[227,86],[256,79]],
+ '1970-amc-amx-promod':[[0,104],[33,116],[96,119],[140,115],[184,107],[224,96],[256,86]]
+};
 for(const m of catalogData?.marketModels||[]){
  const w=836,h=470,scale=([x,y])=>[x*w/256,y*h/144],cat=m.catalogCategory;
  const q=catalogWheelGuides[m.id], [fx,fy,frx,fry,rx,ry,rrx,rry,frontBottom,rearBottom]=q;
@@ -995,39 +996,70 @@ for(const m of catalogData?.marketModels||[]){
  const farCowl=[cowl[0]-52,cowl[1]-6],nearCowl=cowl,tail=[Math.min(250,rx+34),cat==='Pro Mod'?53:62];
  const side=[near,nearCowl,tail,[tail[0],rearBottom-8],[rx,rearBottom],[fx+20,frontBottom-2],[near[0],frontBottom]];
  const hood=[leading,near,nearCowl,farCowl];
- const a={sheet:m.image.replace(/\.webp$/,''),crop:[0,0,w,h],hood:[hood.map(scale)],side:[side.map(scale)],extra:[],catalog:true,wheels:q};
- a.outline=[[[4,17],[251,17],[251,rearBottom],[rx,rearBottom],[fx+20,frontBottom],[4,frontBottom]].map(scale)];
+ const a={sheet:m.image.replace(/\.webp$/,''),crop:[0,0,w,h],hood:[hood.map(scale)],side:[side.map(scale)],extra:[],catalog:true,catalogCategory:cat,wheels:q};
+ const floor=catalogFloorGuides[m.id]||[[3,121],[253,121]];
+ a.outline=[[[3,16],[253,16],...floor.slice().reverse().map(([x,y])=>[clamp(x,3,253),y])].map(scale)];
  a.surface={side:[[near[0],near[1],frontBottom],[nearCowl[0],nearCowl[1],frontBottom-3],[tail[0],tail[1],rearBottom-7]].map(([x,t,b])=>[x*w/256,t*h/144,b*h/144]),hood:[leading,near,farCowl,nearCowl].map(scale),front:[leading,near,[near[0],frontBottom],[leading[0],frontBottom]].map(scale),door:[.40,.76]};
  let mid=(p,q)=>[(p[0]+q[0])/2,(p[1]+q[1])/2];
  const n=mid(leading,near),c=mid(farCowl,nearCowl);
  a.decal={stripe:[n[0]/2.56,n[1]/1.44,c[0]/2.56,c[1]/1.44,(near[0]-leading[0])/5.12,(nearCowl[0]-farCowl[0])/5.12,(near[1]-leading[1])/2.88,(nearCowl[1]-farCowl[1])/2.88],door:[Math.round((fx+rx)/2/2.56),Math.round((nearCowl[1]+frontBottom-8)/2/1.44),24,11,-6]};
+ const guide=catalogPanelGuides[m.id];
+ if(guide){
+   const parse=t=>t.split('|').map(q=>pts(q).map(scale));
+   a.paintOutline=parse(guide.outline);a.paintCut=parse(guide.cut);a.outline=a.paintOutline;
+   // Hood order is far nose / near nose / far cowl / near cowl.
+   const [ff,nf,fr,nr]=guide.hood;
+   a.hood=guide.hoodPoly?parse(guide.hoodPoly):[[ff,nf,nr,fr].map(scale)];
+   a.side=[[...guide.side.map(([x,t])=>[x,t]),...guide.side.slice().reverse().map(([x,t,b])=>[x,b])].map(scale)];
+   a.surface={side:guide.side.map(([x,t,b])=>[x*w/256,t*h/144,b*h/144]),hood:guide.hood.map(scale),front:[ff,nf,[nf[0],frontBottom],[ff[0],frontBottom]].map(scale),door:[.40,.76]};
+   a.hoodRows=guide.rows.map(([x,y,hx,hy])=>[x*w/256,y*h/144,hx*w/256,hy*h/144]);
+   const [dx,dy,dw,dh,tilt]=guide.door;
+   a.decal.door=[dx/2.56,dy/1.44,dw/2.56,dh/1.44,tilt];
+   a.preciseCatalog=true;
+ }
  map[m.id]=a;
 }
 function catalogMask(a,source,mask){
- const [,,w,h]=a.crop,ctx=mask.getContext('2d'),im=ctx.getImageData(0,0,w,h),d=im.data;
- const [fx,fy,frx,fry,rx,ry,rrx,rry]=a.wheels;
- // Light, low-saturation paint is distinguishable from dark glass, rubber,
- // grilles and the concrete. Wheel exclusions keep polished rims unpainted.
+ const [,,w,h]=a.crop,ctx=mask.getContext('2d'),im=ctx.getImageData(0,0,w,h),d=im.data,n=w*h;
+ const luma=new Float32Array(n),candidate=new Uint8Array(n),seed=new Uint8Array(n),dist=new Int16Array(n),queue=new Int32Array(n);dist.fill(-1);
+ // Find white donor metal from the artwork itself. The large bright body
+ // island defines the silhouette; floor glints and rims aren't independent
+ // paint panels. No guessed wheel ellipse can punch holes in a painted fender.
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
-   const j=(y*w+x)*4;if(!d[j+3])continue;
-   const u=x/w*256,v=y/h*144,r=source.data[j],g=source.data[j+1],b=source.data[j+2],l=lum(r,g,b);
-   const tire=(cx,cy,wx,wy)=>1-smooth(Math.hypot((u-cx)/wx,(v-cy)/wy),.89,1.04);
-   const protection=Math.max(tire(fx,fy-1,frx*.68,fry*.72),tire(rx,ry-1,rrx*.68,rry*.72));
-   const neutral=1-smooth(Math.max(r,g,b)-Math.min(r,g,b),22,65);
-   d[j+3]=Math.round(d[j+3]*smooth(l,.46,.70)*neutral*(1-protection));
+   const j=y*w+x,i=j*4,area=d[i+3];d[i+3]=0;if(!area)continue;
+   const v=y/h*144,r=source.data[i],g=source.data[i+1],b=source.data[i+2],l=lum(r,g,b);luma[j]=l;
+   if(Math.max(r,g,b)-Math.min(r,g,b)>49)continue;
+   if(l>(v>65?.24:.37))candidate[j]=area;
+   if(l>.56)seed[j]=1;
  }
- // Remove isolated bright specks (floor reflections, chrome highlights,
- // cage hardware). Large contiguous body surfaces retain their edge alpha.
- const n=w*h,seen=new Uint8Array(n),queue=new Int32Array(n);
- for(let k=0;k<n;k++){
-   if(seen[k]||d[k*4+3]<30)continue;let head=0,tail=0;seen[k]=1;queue[tail++]=k;
-   while(head<tail){const j=queue[head++],x=j%w,y=Math.floor(j/w);
-     for(const v of [x>0?j-1:-1,x<w-1?j+1:-1,y>0?j-w:-1,y<h-1?j+w:-1]){
-       if(v>=0&&!seen[v]&&d[v*4+3]>=30){seen[v]=1;queue[tail++]=v;}
-     }
+ const seen=new Uint8Array(n),labels=new Int32Array(n),components=[];
+ // Label all seed components and locate the main white body.
+ for(let j=0;j<n;j++){
+   if(!seed[j]||seen[j])continue;let head=0,count=1;queue[0]=j;seen[j]=1;
+   const label=components.length+1;let x0=w,x1=0,y0=h,y1=0;
+   while(head<count){const k=queue[head++],x=k%w,y=Math.floor(k/w);labels[k]=label;
+     x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);
+     for(const v of [x>0?k-1:-1,x<w-1?k+1:-1,y>0?k-w:-1,y<h-1?k+w:-1])if(v>=0&&seed[v]&&!seen[v]){seen[v]=1;queue[count++]=v;}
    }
-   if(tail<75)for(let q=0;q<tail;q++)d[queue[q]*4+3]=0;
+   components.push({label,count,x0,x1,y0,y1});
  }
+ const main=components.reduce((a,b)=>!a||b.count>a.count?b:a,null);
+ if(!main){ctx.putImageData(im,0,0);return;}
+ const keep=new Uint8Array(components.length+1);
+ for(const c of components){
+   // Accept disconnected roof/wing sections above the main body, but not
+   // isolated wheel spokes, lamps or horizontal reflections on the floor.
+   if(c===main||(c.count>n*.00065&&c.y1<main.y0+h*.26&&c.x1-c.x0>w*.027&&c.x0<main.x1+w*.025&&c.x1>main.x0-w*.025)||(a.catalogCategory==='Factory'&&c.count>n*.0014&&c.y0<main.y1+h*.05&&c.y1<main.y1+h*.115&&(c.x1-c.x0)>1.3*(c.y1-c.y0)&&c.x0<main.x1+w*.02&&c.x1>main.x0-w*.02))keep[c.label]=1;
+ }
+ let tail=0;
+ for(let j=0;j<n;j++)if(keep[labels[j]]){dist[j]=0;queue[tail++]=j;}
+ for(let head=0;head<tail;head++){
+   const k=queue[head],x=k%w,y=Math.floor(k/w),v=y/h*144;
+   const limit=v>65?Math.round(w*.015):Math.round(w*.004);
+   if(dist[k]>=limit)continue;
+   for(const q of [x>0?k-1:-1,x<w-1?k+1:-1,y>0?k-w:-1,y<h-1?k+w:-1])if(q>=0&&candidate[q]&&dist[q]<0){dist[q]=dist[k]+1;queue[tail++]=q;}
+ }
+ for(let j=0;j<n;j++)if(dist[j]>=0){const i=j*4;d[i]=d[i+1]=d[i+2]=255;d[i+3]=candidate[j]||255;}
  ctx.putImageData(im,0,0);
 }
 const imagePromises=new Map(),prepared=new Map();
