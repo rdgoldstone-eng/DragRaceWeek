@@ -1102,6 +1102,32 @@ function raceStandings(r){
 }
 
 function roadPage(){
+ const t=state.trip,r=t.progress.road;
+ if(r.roadVersion!==63)return legacyRoadPage();
+ const v=G.car(state,t.car),m=G.metrics(v),ready=m.ready&&m.eligible.includes(t.className)&&!G.activeRetirement(state),q=G.streetNext(state),c=q.climate,left=r.miles-r.milesDone;
+ const target=(x,earlier=false)=>x?'<div class="street63-next"><div class="row top"><div><b>'+esc(x.label)+'</b><p class="small">'+x.distance+' mi · ~'+x.fuel.toFixed(1)+' gal · ~'+sessionSpan(x.minutes)+'</p></div>'+pill(earlier?'Optional':'Next stop',earlier?'':'good')+'</div>'+prepButton('Drive to '+x.label,'street-open',{mile:x.mile},!ready,earlier?'secondary':'primary')+'</div>':'';
+ let next='';
+ if(r.issue)next='<div class="street63-alert"><h3>Pulled over · mile '+r.milesDone+'</h3><p>'+esc(r.issue.label)+'</p>'+action(r.issue.action+' · '+r.issue.minutes+' min','road-resolve',{},'','block')+'</div>';
+ else if(r.arrival)next='<p class="green">Both checkpoint photos recorded. You have reached the next track.</p>'+prepButton('Set up pits for Day '+(r.day+1),'road-arrive',{},!ready,'primary block');
+ else if(q.waiting)next='<p class="notice">Checkpoint '+r.index+' reached. Record your photo before continuing.</p>'+action('Record checkpoint photo · 8 min','road-photo',{},'','block');
+ else {
+  if(q.atPump)next+='<div class="street63-next"><div class="row"><div><b>At fuel station</b><p class="small">'+q.refuel.gallons.toFixed(1)+' gal to fill · '+'$'+q.refuel.price.toFixed(2)+'/gal · 12 min</p></div>'+pill(r.fuel<r.capacity*.3?'Low fuel':'At pump',r.fuel<r.capacity*.3?'warn':'good')+'</div>'+prepButton('Fill tank · '+money(q.refuel.cost),'road-refuel',{},!q.refuel.available||state.cash<q.refuel.cost,q.recommended?'secondary':'primary')+'</div>';
+  if(q.recommended){next+=target(q.recommended)+target(q.early,true);}
+  else if(q.emergency.available)next+='<div class="street63-alert"><h3>Not enough fuel to reach the next stop</h3><p class="small">Call for an emergency fuel delivery. '+q.emergency.minutes+' min including the wait.</p>'+prepButton('Emergency fuel · '+money(q.emergency.cost),'road-emergency-fuel',{},state.cash<q.emergency.cost,'primary')+'</div>';
+  else if(q.atPump)next+='<p class="notice">Refuel before driving on.</p>';
+  if(!ready)next+='<p class="notice red">Repair the car before continuing. Inspect parts in the service panel below.</p>';
+ }
+ const estimate=r.arrival?r:{...r,minutes:r.minutes+Math.ceil(left/Math.max(24,c.avg)*60)+Math.max(0,2-r.photos.length)*8+Math.ceil(Math.max(0,left-r.fuel*r.mpg*.75)/(r.capacity*r.mpg*.8))*12};
+ return heading('Day '+r.day+' · Street leg',r.from+' → '+r.to)+
+ '<section class="panel r27-road-hero"><div class="row top"><div class="grow"><h2>'+esc(r.arrival?'Arrived at '+r.to:'On the road to '+r.to)+'</h2><p class="small">'+esc(G.name(v))+' · '+esc(G.C[t.coDriver].name)+' · Competition trailer attached</p></div>'+pill(r.arrival?'Arrived':r.issue?'Pulled over':'On route',r.issue?'warn':r.arrival?'good':'')+'</div><div class="r27-mileage"><strong>'+r.milesDone+' / '+r.miles+' mi</strong><span>'+left+' mi left</span></div><div class="bar"><span style="width:'+r.milesDone/r.miles*100+'%"></span></div><div class="r27-route-stops">'+[r.from,'Checkpoint 1','Checkpoint 2',r.to].map((x,i)=>'<div class="'+((i===0||i===3&&r.arrival||r.photos.includes(i))?'done':i===r.index+1?'active':'')+'"><i>'+((i===0||i===3&&r.arrival||r.photos.includes(i))?'✓':i+1)+'</i><small>'+esc(x)+'</small></div>').join('')+'</div>'+
+ '<div class="street63-status">'+metric('Street fuel',r.fuel.toFixed(1)+' / '+r.capacity+' gal')+metric('Coolant',r.coolant+'°F')+metric('Road time',roadTime(r.departMinute+r.minutes))+metric('Elapsed',sessionSpan(r.minutes))+metric('Fuel stops',r.fuelStops)+metric('Checkpoints',r.photos.length+' / 2')+'</div>'+
+ (!r.arrival?'<div class="street63-chips">'+[c.weather,c.light,c.rough?'Rough pavement':'Normal pavement',c.traffic?'Heavy traffic':'Light traffic',c.limit+' mph limit'].map(x=>'<span class="street63-chip">'+esc(x)+'</span>').join('')+'</div>':'')+'</section>'+
+ section(r.issue?'Roadside stop':r.arrival?'Next race day':'Continue route',next)+
+ (r.lastDrive?section('Last drive','<div class="metric-grid">'+metric('Driving score',r.lastDrive.score+' / 100')+metric('Distance',r.lastDrive.miles+' mi')+metric('Fuel used',r.lastDrive.burned.toFixed(2)+' gal')+metric('Travel time',sessionSpan(r.lastDrive.minutes))+'</div><p class="small">'+esc([r.lastDrive.weather,r.lastDrive.light,r.lastDrive.rough?'Rough pavement':'Normal pavement'].join(' · '))+'</p>'):'')+
+ section('Street schedule',overnightMarkup(G.roadTiming(state,estimate),!r.arrival))+
+ servicePanel()+section('Road log','<div class="metric-grid">'+metric('Fuel expenses',money(r.cost))+metric('Roadside issues',r.incidents)+'</div><details class="street63-log"><summary>Trip log · '+r.roadLog.length+' entries</summary>'+r.roadLog.slice(-30).reverse().map(x=>row('Mile '+x.mile+' · '+roadTime(r.departMinute+x.minute),x.label,'')).join('')+'</details><p class="small">Playable road sections represent longer simulated route distances. Fuel stops and checkpoint positions are generated for gameplay.</p>')+weekStandings();
+}
+function legacyRoadPage(){
  const t=state.trip,r=t.progress.road,v=G.car(state,t.car),next=['Checkpoint 1','Checkpoint 2',r.to][r.index]||r.to,waiting=r.index>0&&r.index<3&&!r.photos.includes(r.index),fuelQuote=G.roadFuelQuote(r),need=fuelQuote.total,m=G.metrics(v),ready=m.ready&&m.eligible.includes(t.className);
  const stops=[r.from,'Checkpoint 1','Checkpoint 2',r.to];
  return heading('Day '+r.day+' · Street leg',r.from+' → '+r.to)+(t.eventRules===31?'<div class="r31-road-banner" style="--event-color:'+G.eventIdentity(t.eventId).accent+'"><b>'+esc(G.eventById(t.eventId).name)+'</b><span>'+esc(G.eventIdentity(t.eventId).label)+' · Leg '+r.day+' / '+(G.routeTracks(state).length-1)+'</span></div>':'')+servicePanel()+
@@ -1557,10 +1583,14 @@ document.addEventListener('click',e=>{
  case 'pri-next-review':confirmAction('Start Year '+(Number(d.year)+1)+'?','<p>Advance to January 1. This closes the current season, processes regular expenses and jobs, and activates annual income and reserved sponsor contracts. Your entire career carries forward.</p>','Start next year','pri-next',{year:d.year});break;
  case 'pri-next':offseasonYear=Number(d.year);offseasonTab='plan';if(mutate(G.startNextSeason,y=>'Welcome to Year '+y+'.'))go('offseason');break;
  case 'archive-view':{const r=G.eventResult(state,d.id);if(!r)throw Error('Event result not found.');showModal(G.eventById(r.eventId).name+' · Year '+r.year,eventSummary(r,true),action('Close','close-modal',{},'secondary'));break;}
-  case 'road-start':{const p=G.roadPlan(state);confirmAction('Leave for the next track','<p>'+esc(p.from)+' → '+esc(p.to)+' · '+p.miles+' simulated miles.</p>'+overnightMarkup(G.roadDepartureQuote(state))+'<p>Change to street tires and fuel, attach the competition trailer and pass both photo checkpoints. Your race slip is locked.</p>','Start street leg','road-begin',{});break;}
+  case 'road-start':{const p=G.roadPlan(state);confirmAction('Leave for the next track','<p>'+esc(p.from)+' → '+esc(p.to)+' · '+p.miles+' simulated miles.</p>'+overnightMarkup(G.roadDepartureQuote(state))+'<p>Change to street tires and fuel, attach the competition trailer and pass both photo checkpoints. Start with a full street tank; fuel stations are separate stops along the route. Weather, road conditions, driving and delays affect your car and rest. Your race slip is locked.</p>','Start street leg','road-begin',{});break;}
   case 'road-begin':if(mutate(s=>G.beginRoad(s),'Street leg started.'))window.scrollTo(0,0);break;
   case 'road-photo':mutate(s=>G.roadCheckpoint(s),'Checkpoint photo recorded.');break;
   case 'road-refuel':mutate(s=>G.refuelRoad(s),'Street fuel tank filled.');break;
+  case 'street-open':{const mile=Number(d.mile),profile=G.streetProfile(state,mile),expected=state;
+   window.DRWStreet.open({profile,onResult:outcome=>{if(state!==expected){notify('Career changed. Select a road destination again.');return;}if(mutate(s=>G.driveStreet(s,mile,outcome),r=>r.issue?'Pulled over: '+r.issue:r.arrival?'Arrived at '+r.to:r.checkpoint?'Checkpoint reached.':r.pump?'Fuel station reached.':'Street section complete.'))window.scrollTo(0,0);},onCancel:()=>notify('Drive canceled. No road miles recorded.')});break;}
+  case 'road-resolve':mutate(s=>G.resolveStreetIssue(s),'Roadside check completed.');break;
+  case 'road-emergency-fuel':mutate(s=>G.refuelStreet(s,true),'Emergency fuel delivered.');break;
   case 'road-drive':if(mutate(s=>G.driveRoad(s),r=>r.arrival?'Arrived at '+r.to:'Checkpoint reached.'))window.scrollTo(0,0);break;
   case 'road-arrive':if(mutate(s=>G.arriveRoad(s),d=>'Day '+d+' pits ready.'))window.scrollTo(0,0);break;
   case 'tech-inspect':mutate(s=>G.inspectTech(s),r=>r.status==='approved'?'Tech approved.':'Inspection failed. Review the checklist.');break;

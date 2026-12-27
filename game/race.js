@@ -1175,5 +1175,6 @@ function draw(c,w,h,run,phase,now,greenAt,p,burnout,shutdown,stagePos=0,treeLigh
  c.fillStyle='#121619';c.fillRect(0,h*.96,w,h*.04);
 }
 API.open=open;
+API.drawCockpit=drawCockpit;
 root.DRWRace=API;if(typeof module!=='undefined')module.exports=API;
 })(typeof globalThis!=='undefined'?globalThis:window);
