@@ -1,3 +1,13 @@
+# DragRaceWeek — v0.54.1
+
+## Ultimate Iron image-loading hotfix
+
+Install over v0.54. Export a career backup first, replace the four included game JavaScript files at their existing paths, replace README.md, then upload index.html last. Confirm the game header shows V0.54.1 after GitHub Pages redeploys. All other files and assets stay untouched. **No image uploads are needed.**
+
+All 15 new Ultimate Iron illustrations from v0.54 are included as embedded WebP data in game/roster-data.js. The card and build popup now use that embedded artwork directly, rather than relying on files in assets/cars/. Previously existing illustrations and brand logos retain their established paths. No gameplay or roster data has been changed. The patch upgrades the saved version marker only; there are no changes to funds, vehicles, registrations, active race fields or results.
+
+---
+
 # DragRaceWeek — v0.54
 
 ## Ultimate Iron roster and consistent car artwork
