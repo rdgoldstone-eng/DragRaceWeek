@@ -1,3 +1,31 @@
+# DragRaceWeek — v0.56
+
+## Naturally Aspirated + results-based AI pace
+
+Install over v0.55. Export your career backup first. Replace game/app.js, data.js, model.js, roster-data.js and README.md at their existing paths, then upload index.html last. No separate artwork files are needed. After redeploy, the banner reads V0.56.
+
+### New Naturally Aspirated roster (all 12 reference averages are timed quarter-mile event averages)
+
+- Ed Ensor — 1985 Ford Mustang Convertible: 7.09600 s (Sick Week 2025 · final results (user PDF))
+- Randy Fuller — 1988 Ford Mustang: 7.72025 s (Sick Week 2026 · final results (user PDF))
+- Jeremiah Kirby — 1972 Chevrolet Chevelle: 7.80680 s (HOT ROD · Drag Week record book)
+- Scott Miller — 1968 Ford Mustang: 7.96940 s (HOT ROD Drag Week 2025 · final results)
+- Glen Sheeley — 1962 Chevrolet Corvette: 8.37200 s (Drag Drive Repeat · 2025 Drag Week class records)
+- Phil Tobin — 1993 Chevrolet Corvette: 8.51180 s (DIYAutoTune · 2025 All Motor Big Block class winner)
+- Jason Tabscott — 1970 Chevrolet Camaro: 8.54975 s (Sick Week 2026 · final results (user PDF))
+- Craig Ridenour — 1968 Chevrolet Chevy II: 9.37980 s (Sick Week 2025 · final results (user PDF))
+- Keith Seaman — 1970 Chevrolet Chevelle: 9.44800 s (Sick Week 2026 · final results (user PDF))
+- Rick Maguire — 1968 Chevrolet Nova: 9.50425 s (Sick Week 2026 · final results (user PDF))
+- Joshua Norris — 1967 Chevrolet Nova: 9.66300 s (Sick Summer 2026 · final results (user PDF))
+- Mckenzy Foley — 1973 Plymouth Duster: 9.78050 s (Sick Summer 2026 · final results (user PDF))
+
+- 12 original garage illustrations embedded into roster-data.js alongside 26 prior images. All are stylized approximations of real cars, not actual photographs. Newly supported cockpit opponents use approximated existing body models and matching paint colors.
+- Real-world result-based pace layer covers the complete named roster. Sources include four user-uploaded 2025–26 Sick Week and Sick Summer final-results PDFs, published HOT ROD Drag Week results, historical features and other event reports. The roster shows each car’s reference average/pass, evidence type and game target. Race performance is sampled around that target, with prep, heat, condition, random variation, occasional problem slips and fictional career-year progression.
+- The same vehicle/build must match the reference. A DNF’s valid submitted passes can establish an estimated target, but never a fictitious completed average. Incomplete and eighth-mile-only performance is labeled and estimated; unknown specs are identified. New calibration is used only for new game events; earlier events retain their original roster/pace version and save results. Historical configurations are not claimed as present-day builds.
+- The Naturally Aspirated class replaces fictional locals with 12 drivers. Small Tire, Unlimited, Ultimate Iron and other class assignments unchanged. Multi-car drivers still bring one distinct assigned class per event.
+
+---
+
 # DragRaceWeek — v0.55
 
 ## Small Tire roster
