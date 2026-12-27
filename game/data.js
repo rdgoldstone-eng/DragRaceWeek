@@ -273,12 +273,12 @@ const racers=[
   {id:'drw-124-tom-bailey-1',name:'1969 Chevrolet Camaro',nickname:'Sick Seconds 1.0',art:'racers-01',panel:0}]},
  {id:'alex-taylor',name:'Alex Taylor',cars:[{id:'drw-025-alex-taylor',name:'1955 Chevrolet 210',art:'racers-01',panel:1}]},
  {id:'dave-schroeder',name:'Dave Schroeder',cars:[{id:'drw-008-dave-schroeder',name:'2019 Chevrolet Corvette',art:'racers-01',panel:2}]},
- {id:'larry-larson',name:'Larry Larson',cars:[{id:'drw-005-larry-larson',name:'1998 Chevrolet S10',art:'racers-02',panel:0}]},
+ {id:'larry-larson',name:'Larry Larson',cars:[{id:'drw-005-larry-larson',name:'1998 Chevrolet S10',art:'racers-02',panel:0},{id:'drw-531-larson-nova',name:'1966 Chevrolet Chevy II Nova',note:'Historic alternate · game roster'}]},
  {id:'josh-davis',name:'Josh Davis',cars:[{id:'drw-014-josh-davis',name:'Ford Mustang GT350',nickname:'Reddi Whip',note:'Owner / tuner: Devin Vanderhoof',art:'racers-02',panel:1}]},
  {id:'ryan-hargett',name:'Ryan Hargett',cars:[{id:'drw-009-ryan-hargett',name:'1970 Chevrolet Camaro',art:'racers-02',panel:2}]},
  {id:'ned-dunphy',name:'Ned Dunphy',cars:[{id:'drw-006-ned-dunphy',name:'2013 Dodge Viper',art:'racers-03',panel:1,raceArt:'ned-dunphy-viper'}]},
  {id:'stefan-gustafsson',name:'Stefan Gustafson',cars:[{id:'drw-010-stefan-gustafsson',name:'1970 Chevrolet Camaro',art:'racers-03',panel:2}]},
- {id:'jeff-lutz',name:'Jeff Lutz',cars:[{id:'drw-007-jeff-lutz',name:'1969 Chevrolet Camaro',nickname:'Mad Max',art:'racers-03',panel:3}]},
+ {id:'jeff-lutz',name:'Jeff Lutz',cars:[{id:'drw-007-jeff-lutz',name:'1969 Chevrolet Camaro',nickname:'Mad Max',art:'racers-03',panel:3},{id:'drw-531-lutz-bel-air',name:'1957 Chevrolet Bel Air',note:'Original steel-bodied car · historic alternate'}]},
  {id:'craig-miller',name:'Craig Miller',cars:[{id:'drw-023-craig-miller',name:'1968 Chevrolet Camaro Pro Mod',note:'SMX • Provisional artwork',art:'craig-miller',panel:0}]},
  {id:'michael-westberg',name:'Michael Westberg',cars:[{id:'drw-011-michael-westberg',name:'1967 Chevrolet Camaro',art:'racers-04',panel:0}]},
  {id:'steve-morris',name:'Steve Morris',cars:[{id:'drw-026-steve-morris',name:'1993 Chevrolet Caprice wagon',nickname:'Boostmaster',art:'racers-04',panel:1}]},
@@ -534,6 +534,6 @@ const partShop=root.DRWPartShop||(typeof require==='function'&&require('./part-d
 parts.push(...partShop.packages);
 parts.push(P('eng49-twinboost','adder','Precision','High-output twin turbo race package',24500,{powerType:'Turbo',boosted:true,mult:2.85,response:.9,quality:95,fit:['COYOTE','LS','2JZ','BBC','HEMI','481X']}));
 for (const p of parts)if(['twin88','twin106','proF3','screwRace','nitrousMulti','turbo88','th400Stage2','th400Pro','glideRace','liberty5'].includes(p.id)&&p.fit&&!p.fit.includes('481X'))p.fit.push('481X');
-root.DRWData={brandLogos,engines,partShop,VERSION:'0.53',roster:root.DRWRoster,practiceTracks,sponsors,racers,opponentLooks,SCHEMA:1,slots,parts,models,marketModels,facilities,equipment,crew,events,rigs,trailers,supplies,trailerComponents,cargoSizes,stock,streetBuild,elite,classes:['Unlimited','Ultimate Iron','Small Tire','Naturally Aspirated','Stick Shift','Street']};
+root.DRWData={brandLogos,engines,partShop,VERSION:'0.53.1',roster:root.DRWRoster,practiceTracks,sponsors,racers,opponentLooks,SCHEMA:1,slots,parts,models,marketModels,facilities,equipment,crew,events,rigs,trailers,supplies,trailerComponents,cargoSizes,stock,streetBuild,elite,classes:['Unlimited','Ultimate Iron','Small Tire','Naturally Aspirated','Stick Shift','Street']};
 if(typeof module!=='undefined')module.exports=root.DRWData;
 })(typeof globalThis!=='undefined'?globalThis:window);

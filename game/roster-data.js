@@ -7,6 +7,30 @@ const profiles={
 'drw-001-bryant-goldstone-corvette':{
  snapshot:'Owner-family supplied build',engine:'SMX',builder:'Steve Morris Engines',assembler:'Brian Robbins',power:'Twin Stainless Diesel 98 mm',trans:'Rossler TH400 3-speed',tires:'Big slicks',hp:'3,500 hp (user supplied)',sources:[],note:'Owner-family specification; race weight and turbo model still to confirm.',
  sim:{hp:3500,weight:2800,typical:6.17,potential:5.945,consistency:.88,reliability:87,mph:243,traction:'Big slick',elite:true}},
+'drw-002-bryant-goldstone-javelin':{
+ snapshot:'Documented 1973 Javelin drag-and-drive build',engine:'Big-block Chevrolet',power:'Twin turbo',tires:'Big tires',best:'6.60–6.61 s · Sick Summer (documented passes)',
+ sources:[src('Sick The Magazine · Javelin history','https://www.sickthemagazine.com/news/bryant-goldstones-amc-javelin-coming-to-sick-week-to-blast-6-second-runs-and-claim-sixth-drag-and-drive-title'),src('Sick The Magazine · Sick Summer Day 2','https://www.sickthemagazine.com/news/goldstone-remains-overall-leader-alex-taylor-bounces-back-and-the-diehls-continue-their-6-second-path-on-day-two-of-sick-summer')],
+ note:'Exact current build components remain to confirm; game rating uses the documented performance and owner-family context.',
+ sim:{hp:2800,weight:3150,typical:6.64,potential:6.30,consistency:.90,reliability:92,mph:220,traction:'Big slick',elite:false},
+ look:['javelin','#303439','#25292e','solid','deck','big','dark']},
+'drw-003-bryant-goldstone-chevelle':{
+ snapshot:'2011–2013 Modified Power Adder historical configuration',engine:'580 ci BBC (2011 configuration)',power:'ProCharger F-3 (2011)',tires:'Drag radials (2011)',hp:'1,377 wheel hp (2011 reported)',best:'8.22 s at 167 mph · 2011 Drag Week',
+ sources:[src('HOT ROD · You Lose Chevelle','https://www.hotrod.com/features/hrdp-1205-1970-chevy-chevelle-you-lose'),src('Sick The Magazine · racing history','https://www.sickthemagazine.com/news/bryant-goldstones-amc-javelin-coming-to-sick-week-to-blast-6-second-runs-and-claim-sixth-drag-and-drive-title')],
+ note:'This is a historic reference, not claimed as the current configuration. Ultimate Iron is a provisional game classification.',
+ sim:{hp:1600,weight:3800,typical:8.12,potential:7.85,consistency:.92,reliability:95,mph:170,traction:'Big radial',elite:false},
+ look:['chevelle','#282c31','#1c2024','solid','lip','big','chrome']},
+'drw-531-larson-nova':{
+ snapshot:'2011–2012 Drag Week era Chevy II',engine:'565 ci BBC',builder:'Mike Moran',power:'Twin turbo',hp:'2,400 hp (2011 reported)',best:'6.94 s at 209 mph · 2012 Drag Week',
+ sources:[src('HOT ROD · 2011 Drag Week build','https://www.hotrod.com/news/hdrp-1201-2011-hot-rod-drag-week'),src('HOT ROD · 2012 6.94 pass','https://www.hotrod.com/news/larry-larson-runs-drag-weeks-fastest-pass-ever-6-94-209mph')],
+ note:'Historic configuration available in fictional game seasons; contemporary ownership, setup and activity are not assumed. Ultimate Iron is a simplified game classification.',
+ sim:{hp:2400,weight:3400,typical:7.02,potential:6.80,consistency:.92,reliability:94,mph:210,traction:'Big slick',elite:false},
+ look:['nova','#aeb3b9','#5e6871','solid','lip','big','chrome']},
+'drw-531-lutz-bel-air':{
+ snapshot:'Original steel-bodied 1957 Bel Air · pre-Evil Twin',engine:'632 ci BBC',power:'Twin Precision 88 mm',weight:'Approx. 3,800 lb (2013 report)',best:'6.89 s at over 200 mph',
+ sources:[src('Dragzine · original steel Bel Air','https://www.dragzine.com/features/car-features/jeff-lutz-headed-to-drag-week-and-street-outlaws-in-new-1957-chevy/'),src('Dragzine · original versus fiberglass twin','https://www.dragzine.com/features/pri-coverage/pri-2013-jeff-lutzs-lightweight-evil-twin-drag-week-1957-chevy/')],
+ note:'The original steel car, not the later fiberglass Evil Twin. Historic configuration enabled in the game; current activity not assumed. Ultimate Iron is a simplified game classification.',
+ sim:{hp:2500,weight:3800,typical:7.03,potential:6.79,consistency:.91,reliability:93,mph:211,traction:'Big slick',elite:false},
+ look:['tri5','#25272a','#25272a','solid','lip','big','chrome']},
 'drw-004-tom-bailey':{
  snapshot:'2019+ SMX configuration',engine:'526 ci SMX',builder:'Steve Morris Engines',power:'Twin Precision 98 mm',trans:'Rossler TH400 · Gear Vendors overdrive',tires:'Big slicks',hp:'3,500+ hp (reported target)',weight:'Approx. 2,800 lb (2019)',ecu:'Holley Dominator',best:'5.998 s · 2019 Drag Week',
  sources:[src('NHRA · Street Car Showdown','https://www.nhra.com/news/2019/inside-cars-nhra-street-car-showdown-chevrolet-performance-us-nationals'),src('Drag Illustrated · 2019 SMX build','https://dragillustrated.com/holley-efi-powers-tom-bailey-to-first-5-second-pass-in-drag-week-history/')],
@@ -95,6 +119,6 @@ const classes={
  'Stick Shift':{description:'Manual transmissions only; driver shift timing matters.',planned:12},
  Street:{description:'Street-oriented builds with less extensive racing modifications.',planned:12}
 };
-function classFor(driver,car){return ['drw-002-bryant-goldstone-javelin','drw-003-bryant-goldstone-chevelle'].includes(car?.id)||iron.includes(driver.id)?'Ultimate Iron':'Unlimited'}
+function classFor(driver,car){return ['drw-002-bryant-goldstone-javelin','drw-003-bryant-goldstone-chevelle','drw-531-larson-nova','drw-531-lutz-bel-air'].includes(car?.id)||iron.includes(driver.id)?'Ultimate Iron':'Unlimited'}
 root.DRWRoster={profiles:Object.freeze(profiles),classFor,classes};
 })(typeof window!=='undefined'?window:globalThis);
