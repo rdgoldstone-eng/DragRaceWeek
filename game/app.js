@@ -1319,8 +1319,8 @@ function rosterArt(r,c){
  return c.art?'<div class="vehicle-art roster-art deferred-art '+esc(c.art)+'-art" role="img" aria-label="'+esc(r.name+' — '+c.name+(c.nickname?' '+c.nickname:''))+'" style="background-position:'+rosterPosition(c)+'"></div>':'<div class="roster-pending"><span>Artwork pending</span></div>';
 }
 function rosterBrands(p){
- const all=[p.builder,p.assembler,p.power,p.trans,p.tires,p.ecu].filter(Boolean).join(' ').toLowerCase();
- const brands=['Steve Morris Engines','Stainless Diesel','Rossler','Precision','Holley','Gear Vendors','Hoosier','Reher-Morrison Racing Engines','PAR Racing Engines','HPT','FuelTech','Pro Line Racing','Noonan Race Engineering','BorgWarner','Garrett','Mickey Thompson','Coan Engineering','Whipple','Borowski Race Engines','ACE Racing Engines','Harrell Engine & Dyno','VS Racing','Harts','M&M Transmission'];
+ const all=[p.builder,p.assembler,p.engine,p.power,p.trans,p.tires,p.ecu].filter(Boolean).join(' ').toLowerCase();
+ const brands=['Steve Morris Engines','Stainless Diesel','Rossler','Precision','Holley','Gear Vendors','Hoosier','Reher-Morrison Racing Engines','PAR Racing Engines','HPT','FuelTech','Pro Line Racing','Noonan Race Engineering','BorgWarner','Garrett','Mickey Thompson','Coan Engineering','Whipple','Borowski Race Engines','ACE Racing Engines','Harrell Engine & Dyno','VS Racing','Harts','M&M Transmission','Dart','Haltech','Transmission Specialties'];
  return brands.filter(b=>all.includes(b.toLowerCase())).map(b=>brandMark(b)).join('');
 }
 function showRosterCar(carId){

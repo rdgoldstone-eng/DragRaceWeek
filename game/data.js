@@ -1,4 +1,4 @@
-/* DRAGRACEWEEK 0.54.1 — prototype catalog. Names are references; costs and performance are game values. */
+/* DRAGRACEWEEK 0.55 — prototype catalog. Names are references; costs and performance are game values. */
 (function(root){
 const slots=[
  ['engine','Engine assembly'],['adder','Power adder'],['trans','Transmission'],['tires','Race tires'],['streetTires','Street tires'],['suspension','Suspension'],['fuel','Fuel system'],['ecu','Engine management'],['dash','Race dash'],['rear','Rear end'],['cooling','Cooling'],['brakes','Brakes'],['oil','Engine oil'],['headers','Headers']
@@ -295,7 +295,7 @@ const racers=[
  {id:'scott-mueller',name:'Scott Mueller',cars:[{id:'drw-020-scott-mueller',name:'1934 Ford Coupe',art:'racers-06',panel:2}]},
  {id:'brett-lasala',name:'Brett LaSala',cars:[{id:'drw-024-brett-lasala',name:'2011 Ford Mustang',nickname:'Snot Rocket 3.0',art:'racers-07',panel:0}]},
  {id:'graham-hayes',name:'Graham Hayes',cars:[{id:'drw-029-graham-hayes',name:'1966 Chevrolet Nova',art:'racers-07',panel:1}]},
- {id:'david-diehl',name:'David Diehl',cars:[{id:'drw-046-david-diehl',name:'2001 Ford Mustang',nickname:'Phoenix',art:'racers-07',panel:2}]},
+ {id:'david-diehl',name:'David Diehl',cars:[{id:'drw-046-david-diehl',name:'2001 Ford Mustang',nickname:'Phoenix',art:'racers-07',panel:2},{"id":"drw-55-diehl-blue-mustang","name":"1994 Ford Mustang","image":"small55-diehl-blue-mustang.webp","introduced":55}]},
  {id:'nick-rinehart',name:'Nick Rinehart',cars:[{id:'drw-030-nick-rinehart',name:'1967 Chevrolet Nova',art:'racers-08',panel:0}]},
  {id:'les-smith',name:'Les Smith',cars:[{id:'drw-027-les-smith',name:'2011 Chevrolet Camaro',art:'racers-08',panel:1}]},
  {id:'will-fair',name:'Will Fair',cars:[{id:'drw-032-will-fair',name:'1956 Chevrolet Bel Air',note:'RedBull',image:'iron54-will-fair.webp'}]},
@@ -310,7 +310,17 @@ const racers=[
  {"id": "chris-ingle", "name": "Chris Ingle", "introduced": 54, "cars": [{"id": "drw-54-chris-ingle", "name": "1965 Chevrolet Nova", "image": "iron54-chris-ingle.webp"}]},
  {"id": "neil-torbett", "name": "Neil Torbett", "introduced": 54, "cars": [{"id": "drw-54-neil-torbett", "name": "1965 Ford F-100", "image": "iron54-neil-torbett.webp"}]},
  {"id": "jessie-harris", "name": "Jessie Harris", "introduced": 54, "cars": [{"id": "drw-54-jessie-harris", "name": "1980 Chevrolet C10", "image": "iron54-jessie-harris.webp"}]},
- {"id": "carl-stancell", "name": "Carl Stancell", "introduced": 54, "cars": [{"id": "drw-54-carl-stancell", "name": "1984 Chevrolet S10 Blazer", "nickname": "ProBlazer", "image": "iron54-carl-stancell.webp"}]}
+ {"id": "carl-stancell", "name": "Carl Stancell", "introduced": 54, "cars": [{"id": "drw-54-carl-stancell", "name": "1984 Chevrolet S10 Blazer", "nickname": "ProBlazer", "image": "iron54-carl-stancell.webp"}]},
+ {"id":"frank-webb","name":"Frank Webb","introduced":55,"cars":[{"id":"drw-55-frank-webb","name":"1978 Ford Fairmont Futura","image":"small55-frank-webb.webp","introduced":55}]},
+ {"id":"bob-hess","name":"Bob Hess Jr.","introduced":55,"cars":[{"id":"drw-55-bob-hess","name":"1982 Ford Mustang","image":"small55-bob-hess.webp","introduced":55}]},
+ {"id":"bradley-arnold","name":"Bradley Arnold","introduced":55,"cars":[{"id":"drw-55-bradley-arnold","name":"1987 Buick Regal T-Type","image":"small55-bradley-arnold.webp","introduced":55}]},
+ {"id":"corey-thompson","name":"Corey Thompson","introduced":55,"cars":[{"id":"drw-55-corey-thompson","name":"1967 Chevrolet Chevelle","image":"small55-corey-thompson.webp","introduced":55}]},
+ {"id":"richard-flint","name":"Richard Flint","introduced":55,"cars":[{"id":"drw-55-richard-flint","name":"2000 Honda S2000","image":"small55-richard-flint.webp","introduced":55}]},
+ {"id":"jordan-boudreaux","name":"Jordan Boudreaux","introduced":55,"cars":[{"id":"drw-55-jordan-boudreaux","name":"2002 Ford Mustang","image":"small55-jordan-boudreaux.webp","introduced":55}]},
+ {"id":"blayne-stark","name":"Blayne Stark","introduced":55,"cars":[{"id":"drw-55-blayne-stark","name":"1990 Ford Mustang","image":"small55-blayne-stark.webp","introduced":55}]},
+ {"id":"kevin-smith","name":"Kevin Smith","introduced":55,"cars":[{"id":"drw-55-kevin-smith","name":"1979 Chevrolet Camaro","image":"small55-kevin-smith.webp","introduced":55,"nickname":"Soccer Mom"}]},
+ {"id":"jamie-doller","name":"Jamie Doller","introduced":55,"cars":[{"id":"drw-55-jamie-doller","name":"1971 Chevrolet Camaro","image":"small55-jamie-doller.webp","introduced":55}]},
+ {"id":"eric-yost","name":"Eric Yost","introduced":55,"cars":[{"id":"drw-55-eric-yost","name":"1968 Chevrolet Camaro","image":"small55-eric-yost.webp","introduced":55}]}
 ];
 // Visual reference specifications for the active roster cars (not mechanical data).
 // family, paint, accent, livery, wing, rear tire, bumper, optional roof
@@ -544,6 +554,6 @@ const partShop=root.DRWPartShop||(typeof require==='function'&&require('./part-d
 parts.push(...partShop.packages);
 parts.push(P('eng49-twinboost','adder','Precision','High-output twin turbo race package',24500,{powerType:'Turbo',boosted:true,mult:2.85,response:.9,quality:95,fit:['COYOTE','LS','2JZ','BBC','HEMI','481X']}));
 for (const p of parts)if(['twin88','twin106','proF3','screwRace','nitrousMulti','turbo88','th400Stage2','th400Pro','glideRace','liberty5'].includes(p.id)&&p.fit&&!p.fit.includes('481X'))p.fit.push('481X');
-root.DRWData={brandLogos,engines,partShop,VERSION:'0.54.1',roster:root.DRWRoster,practiceTracks,sponsors,racers,opponentLooks,SCHEMA:1,slots,parts,models,marketModels,facilities,equipment,crew,events,rigs,trailers,supplies,trailerComponents,cargoSizes,stock,streetBuild,elite,classes:['Unlimited','Ultimate Iron','Small Tire','Naturally Aspirated','Stick Shift','Street']};
+root.DRWData={brandLogos,engines,partShop,VERSION:'0.55',roster:root.DRWRoster,practiceTracks,sponsors,racers,opponentLooks,SCHEMA:1,slots,parts,models,marketModels,facilities,equipment,crew,events,rigs,trailers,supplies,trailerComponents,cargoSizes,stock,streetBuild,elite,classes:['Unlimited','Ultimate Iron','Small Tire','Naturally Aspirated','Stick Shift','Street']};
 if(typeof module!=='undefined')module.exports=root.DRWData;
 })(typeof globalThis!=='undefined'?globalThis:window);
