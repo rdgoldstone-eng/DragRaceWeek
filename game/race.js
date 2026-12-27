@@ -637,7 +637,14 @@ const OPP_BODIES={
  c6:[15.1,23.5,2.03,3.60,.19,.43,.66,.91,.77,'round4'],
  maverick:[16.0,21.5,2.70,4.19,.23,.38,.68,.90,.84,'square'],
  truck51:[17.9,22.8,3.15,5.0,.42,.46,.72,.92,.74,'truck'],
- civic:[14.1,19.5,2.58,4.27,.04,.18,.69,.94,.86,'square']
+ civic:[14.1,19.5,2.58,4.27,.04,.18,.69,.94,.86,'square'],
+ s14:[15.0,21.3,2.43,3.96,.22,.39,.69,.90,.83,'thin'],
+ miata:[12.6,19.2,2.15,3.46,.23,.36,.66,.78,.70,'round2'],
+ gto65:[17.6,22.9,2.83,4.44,.24,.37,.67,.91,.88,'thin'],
+ s10_94:[17.1,22.0,2.89,4.63,.43,.47,.73,.93,.83,'truck'],
+ challenger:[17.8,24.4,2.85,4.36,.22,.40,.67,.95,.94,'thin'],
+ gen6:[16.1,23.1,2.42,3.90,.20,.40,.67,.90,.85,'c7'],
+ jeepwk:[17.0,23.4,3.76,5.45,.05,.17,.71,.98,.94,'wagon']
 };
 function opponentLook(r){
  if(r?.appearance&&OPP_BODIES[r.appearance.family])return r.appearance;
@@ -764,7 +771,7 @@ function drawOpponent(c,w,h,project,rival,position,{cx=47,lateral=1,vertical=h*.
  const front=position.delta+eyeOffset,rear=front-length;
  if(front<1||rear>700)return;
  const hw=width*lateral/2,paint=look.color,accent=look.accent||'#202428',roofPaint=look.roof||paint,dark='#161b20',chrome=look.bumper==='chrome';
- const pro=family.endsWith('pro'),hot=family==='hotrod',truck=['s10','truck51'].includes(family),wagon=['wagon','civic'].includes(family),round=['c1','c1pro','spitfire','viper','c7','c6','supra'].includes(family);
+ const pro=family.endsWith('pro'),hot=family==='hotrod',truck=['s10','truck51','s10_94'].includes(family),wagon=['wagon','civic','jeepwk'].includes(family),round=['c1','c1pro','spitfire','viper','c7','c6','supra','miata'].includes(family);
  const z=u=>rear+length*u;
  const P=(xf,y,u)=>{const q=project(cx+xf*hw,Math.max(0,z(u)));return {x:q.x,y:q.y-y*vertical*q.s,s:q.s};};
  const projected=[P(-1.16,0,0),P(-1.16,roof,1),P(1.16,0,0),P(1.16,roof,1)];

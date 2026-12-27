@@ -1,4 +1,4 @@
-/* DRAGRACEWEEK 0.57 — prototype catalog. Names are references; costs and performance are game values. */
+/* DRAGRACEWEEK 0.58 — prototype catalog. Names are references; costs and performance are game values. */
 (function(root){
 const slots=[
  ['engine','Engine assembly'],['adder','Power adder'],['trans','Transmission'],['tires','Race tires'],['streetTires','Street tires'],['suspension','Suspension'],['fuel','Fuel system'],['ecu','Engine management'],['dash','Race dash'],['rear','Rear end'],['cooling','Cooling'],['brakes','Brakes'],['oil','Engine oil'],['headers','Headers']
@@ -344,7 +344,19 @@ const racers=[
  {"id":"robert-sidley","name":"Robert Sidley","introduced":57,"cars":[{"id":"drw-57-robert-sidley","name":"2011 Chevrolet Corvette","image":"stick57-robert-sidley.webp","introduced":57}]},
  {"id":"skip-frizzelle","name":"Skip Frizzelle","introduced":57,"cars":[{"id":"drw-57-skip-frizzelle","name":"1992 GMC Sonoma","image":"stick57-skip-frizzelle.webp","introduced":57}]},
  {"id":"josh-gilmer","name":"Josh Gilmer","introduced":57,"cars":[{"id":"drw-57-josh-gilmer","name":"1951 Chevrolet 3600","image":"stick57-josh-gilmer.webp","introduced":57}]},
- {"id":"bryan-sparacino","name":"Bryan Sparacino","introduced":57,"cars":[{"id":"drw-57-bryan-sparacino","name":"1990 Honda Civic Si","image":"stick57-bryan-sparacino.webp","introduced":57}]}
+ {"id":"bryan-sparacino","name":"Bryan Sparacino","introduced":57,"cars":[{"id":"drw-57-bryan-sparacino","name":"1990 Honda Civic Si","image":"stick57-bryan-sparacino.webp","introduced":57}]},
+ {"id":"eric-bjerketvedt","name":"Eric Bjerketvedt","introduced":58,"cars":[{"id":"drw-58-eric-bjerketvedt","name":"2000 Chevrolet Camaro Z28","image":"street58-eric-bjerketvedt.webp","introduced":58}]},
+ {"id":"jeremy-ortiz","name":"Jeremy Ortiz","introduced":58,"cars":[{"id":"drw-58-jeremy-ortiz","name":"1995 Nissan 240SX","image":"street58-jeremy-ortiz.webp","introduced":58}]},
+ {"id":"randy-seward","name":"Randy Seward","introduced":58,"cars":[{"id":"drw-58-randy-seward","name":"1991 Ford Mustang","image":"street58-randy-seward.webp","introduced":58}]},
+ {"id":"brian-acton","name":"Brian Acton","introduced":58,"cars":[{"id":"drw-58-brian-acton","name":"1970 Chevrolet Nova","image":"street58-brian-acton.webp","introduced":58}]},
+ {"id":"matt-lamphier","name":"Matt Lamphier","introduced":58,"cars":[{"id":"drw-58-matt-lamphier","name":"1991 Mazda Miata","image":"street58-matt-lamphier.webp","introduced":58,"nickname":"The Turtle"}]},
+ {"id":"cameron-alley","name":"Cameron Alley","introduced":58,"cars":[{"id":"drw-58-cameron-alley","name":"1997 Ford Mustang Cobra","image":"street58-cameron-alley.webp","introduced":58}]},
+ {"id":"richard-guido","name":"Richard Guido","introduced":58,"cars":[{"id":"drw-58-richard-guido","name":"1965 Pontiac GTO","image":"street58-richard-guido.webp","introduced":58}]},
+ {"id":"nick-capobianco","name":"Nick Capobianco","introduced":58,"cars":[{"id":"drw-58-nick-capobianco","name":"1969 Chevrolet Camaro","image":"street58-nick-capobianco.webp","introduced":58}]},
+ {"id":"kj-kroeger","name":"KJ Kroeger","introduced":58,"cars":[{"id":"drw-58-kj-kroeger","name":"1994 Chevrolet S-10","image":"street58-kj-kroeger.webp","introduced":58}]},
+ {"id":"mark-mathey","name":"Mark Mathey","introduced":58,"cars":[{"id":"drw-58-mark-mathey","name":"2016 Dodge Challenger Hellcat","image":"street58-mark-mathey.webp","introduced":58}]},
+ {"id":"joe-fritz","name":"Joe Fritz","introduced":58,"cars":[{"id":"drw-58-joe-fritz","name":"2018 Chevrolet Camaro SS","image":"street58-joe-fritz.webp","introduced":58}]},
+ {"id":"jay-hansen","name":"Jay Hansen","introduced":58,"cars":[{"id":"drw-58-jay-hansen","name":"2008 Jeep Grand Cherokee SRT8","image":"street58-jay-hansen.webp","introduced":58}]}
 ];
 // Visual reference specifications for the active roster cars (not mechanical data).
 // family, paint, accent, livery, wing, rear tire, bumper, optional roof
@@ -578,6 +590,6 @@ const partShop=root.DRWPartShop||(typeof require==='function'&&require('./part-d
 parts.push(...partShop.packages);
 parts.push(P('eng49-twinboost','adder','Precision','High-output twin turbo race package',24500,{powerType:'Turbo',boosted:true,mult:2.85,response:.9,quality:95,fit:['COYOTE','LS','2JZ','BBC','HEMI','481X']}));
 for (const p of parts)if(['twin88','twin106','proF3','screwRace','nitrousMulti','turbo88','th400Stage2','th400Pro','glideRace','liberty5'].includes(p.id)&&p.fit&&!p.fit.includes('481X'))p.fit.push('481X');
-root.DRWData={brandLogos,engines,partShop,VERSION:'0.57',roster:root.DRWRoster,practiceTracks,sponsors,racers,opponentLooks,SCHEMA:1,slots,parts,models,marketModels,facilities,equipment,crew,events,rigs,trailers,supplies,trailerComponents,cargoSizes,stock,streetBuild,elite,classes:['Unlimited','Ultimate Iron','Small Tire','Naturally Aspirated','Stick Shift','Street']};
+root.DRWData={brandLogos,engines,partShop,VERSION:'0.58',roster:root.DRWRoster,practiceTracks,sponsors,racers,opponentLooks,SCHEMA:1,slots,parts,models,marketModels,facilities,equipment,crew,events,rigs,trailers,supplies,trailerComponents,cargoSizes,stock,streetBuild,elite,classes:['Unlimited','Ultimate Iron','Small Tire','Naturally Aspirated','Stick Shift','Street']};
 if(typeof module!=='undefined')module.exports=root.DRWData;
 })(typeof globalThis!=='undefined'?globalThis:window);

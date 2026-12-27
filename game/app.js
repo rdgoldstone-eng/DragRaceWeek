@@ -1320,7 +1320,7 @@ function rosterArt(r,c){
 }
 function rosterBrands(p){
  const all=[p.builder,p.assembler,p.engine,p.power,p.trans,p.tires,p.ecu].filter(Boolean).join(' ').toLowerCase();
- const brands=['Steve Morris Engines','Stainless Diesel','Rossler','Precision','Holley','Gear Vendors','Hoosier','Reher-Morrison Racing Engines','PAR Racing Engines','HPT','FuelTech','Pro Line Racing','Noonan Race Engineering','BorgWarner','Garrett','Mickey Thompson','Coan Engineering','Whipple','Borowski Race Engines','ACE Racing Engines','Harrell Engine & Dyno','VS Racing','Harts','M&M Transmission','Dart','Haltech','Transmission Specialties','JLo Competition Engines','Sonny’s Racing Engines','Late Model Engines','Valley Performance','ProCharger','TREMEC','Modular Head Shop','Demon Motorsports'];
+ const brands=['Steve Morris Engines','Stainless Diesel','Rossler','Precision','Holley','Gear Vendors','Hoosier','Reher-Morrison Racing Engines','PAR Racing Engines','HPT','FuelTech','Pro Line Racing','Noonan Race Engineering','BorgWarner','Garrett','Mickey Thompson','Coan Engineering','Whipple','Borowski Race Engines','ACE Racing Engines','Harrell Engine & Dyno','VS Racing','Harts','M&M Transmission','Dart','Haltech','Transmission Specialties','JLo Competition Engines','Sonny’s Racing Engines','Late Model Engines','Valley Performance','ProCharger','TREMEC','Modular Head Shop','Demon Motorsports','Baker Engineering','Bullseye','BTE','Forced Performance','G-Force','Edelbrock','Brian Tooley Racing'];
  return brands.filter(b=>all.includes(b.toLowerCase())).map(b=>brandMark(b)).join('');
 }
 function showRosterCar(carId){
@@ -1354,6 +1354,7 @@ function racers(){
  const p=D.roster.profiles[c.id],pace=D.roster.gameProfile(c.id),bench=D.roster.resultPace[c.id];
  return '<article class="roster-car" data-roster-car="'+esc(c.id)+'">'+rosterArt(r,c)+'<h3>'+esc(c.nickname||c.name)+'</h3>'+(c.nickname?'<p class="small">'+esc(c.name)+'</p>':'')+
  (p?'<p class="roster-engine">'+esc(p.engine||'Engine to confirm')+'</p><p class="small">'+esc(p.power||'Power adder to confirm')+'</p><div class="roster-brands">'+rosterBrands(p)+'</div>':(c.note?'<p class="small">'+esc(c.note)+'</p>':''))+
+ (rosterClass==='Street'&&p?.trans?'<p class="small">'+esc(p.trans)+'</p>':'')+
  (rosterClass==='Stick Shift'&&p?.trans?'<p class="small">'+esc(p.trans)+'</p>':'')+
  (pace?'<p class="small">Game target: '+pace.typical.toFixed(2)+' s · '+esc(bench?.kind==='estimate'?'Provisional':bench?.kind==='eighth'?'1/8-mile estimate':bench?.kind==='passes'?'Pass-based estimate':'Result-based')+'</p>':'')+
  action(p?'View build':'View car','roster-car',{car:c.id},'secondary','block')+'</article>';
