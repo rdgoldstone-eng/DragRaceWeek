@@ -7,6 +7,7 @@
 .street63-chips{display:flex;flex-wrap:wrap;gap:5px;margin:9px 0}
 .street63-next{padding:11px;background:#13191e;border:1px solid #303941;border-radius:10px;margin:9px 0}
 .street63-next .btn{width:100%;margin-top:9px;min-height:43px}
+.street64-choice{display:grid;grid-template-columns:1fr 1fr;gap:8px}.street64-choice .btn{margin-top:9px;min-width:0;white-space:normal}.street64-choice .btn:disabled{opacity:.5}
 .street63-alert{border:1px solid #b68548;background:#352a20;border-radius:10px;padding:13px;margin:10px 0}.street63-alert h3{color:#ffb665}
 .street63-log{margin-top:13px}.street63-log summary{font-weight:750;color:#b8c4d2}
 .drw-street-overlay{position:fixed;inset:0;z-index:11000;background:#10151b;color:#fff;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;font-family:system-ui,-apple-system,sans-serif}
