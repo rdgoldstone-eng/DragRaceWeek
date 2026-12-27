@@ -1,3 +1,16 @@
+# DragRaceWeek — v0.63.1
+
+## Street cockpit perspective and control layout
+
+Install over v0.63. Export your career first. Replace game/data.js, game/model.js, game/street.js, game/street.css and README.md; upload index.html last. Retain every other script and asset. The banner should read V0.63.1.
+
+- Windshield wiper switch moved from the right to the left, above the headlights switch. Steering arrows remain on the lower left. Green gas and red brake are stacked vertically on the right, gas above brake. Speed, speed limit, fuel and progress remain centered.
+- Street camera now uses a low 1.03 m eye-height and metre-based perspective. Normal-size sedan roofs are above the driver's eye level; wheels, road width, lane markings, posts and trees share the same projection. Improved skyline silhouettes, vehicle shading, road texture and night lighting. Existing cockpit and hood artwork are retained.
+- Street route, fuel consumption, road/weather mechanics, driving scoring, event/race controls, race graphics and physics are unchanged. Current street progress and career saves are preserved.
+- Rendered day, rain/twilight and rain/night at mobile aspect ratios. Tested the perspective relationship, safe/reckless driving and active route migration with identical road actions. Real-device iPhone/Safari layout and touch testing remain outstanding; the street scenery is still procedural, not full 3D.
+ 
+---
+
 # DragRaceWeek — v0.63
 
 ## Interactive street driving
