@@ -1,0 +1,14 @@
+.roster-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0 0 12px}
+.roster-tabs button{min-height:44px;background:#1d2329;color:#c8ced5;border:1px solid #434a53;border-radius:7px;font:inherit;font-size:13px;font-weight:700;padding:8px 3px}
+.roster-tabs button.active{background:#e5a322;color:#16191d;border-color:#e5a322}
+.roster-intro{margin-bottom:14px}.roster-intro p{color:#bdc4cc;font-size:14px;margin:8px 0}
+.roster-summary{display:flex;flex-wrap:wrap;gap:5px 16px;color:#e5a322;font-size:13px;font-weight:700}
+.roster-engine{font-weight:700;font-size:14px}
+.roster-brands{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.roster-brands .brand-mark{background:#232a31;padding:4px 6px;border:1px solid #414a54;border-radius:5px;font-size:11px;max-width:100%}
+.roster-brands .brand-logo{width:42px;height:24px;object-fit:contain}
+.roster-sources{display:grid;gap:9px;font-size:13px}.roster-sources a{color:#f0b44f;overflow-wrap:anywhere}
+.dialog .roster-art{max-height:220px;aspect-ratio:700/683;margin:auto}
+.dialog .list-row{align-items:flex-start;gap:12px}.dialog .list-row>.grow{flex:0 0 41%;min-width:0}.dialog .list-row h3{font-size:13px}
+.roster-car .btn{margin-top:8px}
+@media(min-width:760px){.roster-tabs{grid-template-columns:repeat(6,minmax(0,1fr))}}

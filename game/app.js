@@ -20,6 +20,7 @@ const heading=(title,sub='',buttons='')=>'<div class="page-head"><div><h1>'+esc(
 const section=(title,body,extra='')=>'<section class="panel"><div class="panel-title"><h2>'+esc(title)+'</h2>'+extra+'</div>'+body+'</section>';
 const empty=(a,b,button='')=>'<div class="empty"><h3>'+esc(a)+'</h3><p>'+esc(b)+'</p>'+(button?'<div style="margin-top:13px">'+button+'</div>':'')+'</div>';
 const row=(title,sub,right)=>'<div class="list-row"><div class="grow"><h3>'+esc(title)+'</h3>'+(sub?'<div class="small">'+esc(sub)+'</div>':'')+'</div>'+right+'</div>';
+let rosterClass='Unlimited';
 let championshipYear=null,championshipScope='Overall',offseasonYear=null,offseasonTab='overview';
 const symbol={offseason:'◆',championship:'★',garage:'⌂',practice:'⏱',paint:'◈',builder:'⚙',market:'▦',engines:'⚙',crew:'♟',more:'•••',cars:'▰',inventory:'▤',jobs:'◴',calendar:'▣',prep:'▤',travel:'↗',racers:'♜',driver:'♟',finance:'$',sponsors:'★',results:'▣',upgrades:'↑',settings:'☰'};
 const pages=[['garage','Garage'],['practice','Test Track'],['driver','My Driver'],['sponsors','Sponsors'],['cars','My Cars'],['builder','Car Builder'],['paint','Paint & Graphics'],['market','Marketplace'],['engines','Engine Shop'],['inventory','Inventory'],['jobs','Workshop'],['crew','Crew'],['calendar','Calendar'],['offseason','PRI & Offseason'],['championship','Championship'],['results','Career Results'],['prep','Event Prep'],['travel','Event Travel'],['racers','Driver Roster'],['upgrades','Garage Upgrades'],['finance','Finances'],['settings','Save & Settings']];
@@ -1256,16 +1257,47 @@ function settings(){return heading('Save & Settings','Career data and prototype 
  section('Race controls','<div class="input-wrap"><label for="driving-difficulty">Driving difficulty</label><select id="driving-difficulty">'+['Casual','Balanced','Simulation'].map(x=>'<option '+((state.settings.drivingDifficulty||'Balanced')===x?'selected':'')+'>'+x+'</option>').join('')+'</select><small class="small">Casual: forgiving launch & steering · Balanced: recommended · Simulation: demanding</small></div><div class="input-wrap" style="margin-top:12px"><label for="steering">Steering preference</label><select id="steering">'+['Tilt','Touch','Assisted'].map(x=>'<option '+(state.settings.steering===x?'selected':'')+'>'+x+'</option>').join('')+'</select></div><div class="input-wrap" style="margin-top:12px"><label for="tilt-sensitivity">Tilt sensitivity</label><select id="tilt-sensitivity">'+['Low','Normal','High'].map(x=>'<option '+((state.settings.tiltSensitivity||'Normal')===x?'selected':'')+'>'+x+'</option>').join('')+'</select></div><div class="grid" style="margin-top:12px"><div class="input-wrap"><label for="difficulty-setting">AI difficulty</label><select id="difficulty-setting">'+['Easy','Normal','Hard'].map(x=>'<option '+(state.settings.difficulty===x?'selected':'')+'>'+x+'</option>').join('')+'</select></div><div class="input-wrap"><label for="failure-setting">Failure frequency</label><select id="failure-setting">'+['Low','Normal','High'].map(x=>'<option '+(state.settings.failure===x?'selected':'')+'>'+x+'</option>').join('')+'</select></div></div><p class="small" style="margin-top:12px">Adjust tilt sensitivity here. Tilt permission is requested on cockpit entry; if unavailable, use the touch slider. Assisted steering does not control throttle or shifts.</p>')+
  section('Build information',row('DragRaceWeek', 'Version '+D.VERSION+' · Live racing cockpit',pill('Alpha','accent'))+'<div class="notice">Prototype data is fictional except the named reference details. Calendar and class candidates are preliminary.</div><div style="margin-top:14px">'+action('Start a new career','reset-confirm',{},'danger','block')+'</div>');
 }
+function rosterPosition(c){
+ const positions=['1.09% 49%','50% 49%','99.06% 49%'],square=['1.86% 1.86%','98.14% 1.86%','1.86% 98.14%','98.14% 98.14%'];
+ const special={'racers-04':['1.10% 46%','50.07% 46%','99.11% 46%'],'racers-05':['0% 50%','50% 50%','100% 50%']};
+ for(const sheet of ['racers-06','racers-07','racers-08'])special[sheet]=['1.09% 47.62%','50.14% 47.62%','99.05% 47.62%'];
+ return ['craig-miller','nick-cryer','sheldon-root','david-armentrout','glenn-hunter'].includes(c.art)?'center':(special[c.art]||(c.art==='racers-03'?square:positions))[c.panel];
+}
+function rosterArt(r,c){
+ return c.art?'<div class="vehicle-art roster-art deferred-art '+esc(c.art)+'-art" role="img" aria-label="'+esc(r.name+' — '+c.name+(c.nickname?' '+c.nickname:''))+'" style="background-position:'+rosterPosition(c)+'"></div>':'<div class="roster-pending"><span>Artwork pending</span></div>';
+}
+function rosterBrands(p){
+ const all=[p.builder,p.assembler,p.power,p.trans,p.tires,p.ecu].filter(Boolean).join(' ').toLowerCase();
+ const brands=['Steve Morris Engines','Stainless Diesel','Rossler','Precision','Holley','Gear Vendors','Hoosier','Reher-Morrison Racing Engines','PAR Racing Engines','HPT','FuelTech','Pro Line Racing','Noonan Race Engineering','BorgWarner','Garrett','Mickey Thompson','Coan Engineering','Whipple','Borowski Race Engines','ACE Racing Engines','Harrell Engine & Dyno','VS Racing','Harts','M&M Transmission'];
+ return brands.filter(b=>all.includes(b.toLowerCase())).map(b=>brandMark(b)).join('');
+}
+function showRosterCar(carId){
+ const r=D.racers.find(r=>r.cars.some(c=>c.id===carId));if(!r)return;
+ const c=r.cars.find(c=>c.id===carId),p=D.roster.profiles[carId],className=D.roster.classFor(r,c);
+ const fields=[['Engine platform','engine'],['Engine builder','builder'],['Assembly / refresh','assembler'],['Power adder','power'],['Transmission','trans'],['Race tires','tires'],['Horsepower','hp'],['Race weight','weight'],['ECU','ecu'],['Documented performance','best']];
+ const known=p?fields.filter(([,k])=>p[k]).map(([label,k])=>row(label,'',esc(p[k]))).join(''):'';
+ const pending=p?fields.filter(([,k])=>!p[k]&&k!=='assembler').map(([label])=>label).join(', '):'Mechanical specifications and performance profile';
+ const game=p?.sim;
+ showModal(r.name,rosterArt(r,c)+'<h3>'+esc(c.nickname||c.name)+'</h3><p class="small">'+esc((c.nickname?c.name+' · ':'')+className)+'</p>'+
+ (p?'<p class="small">'+esc(p.snapshot)+'</p><div class="roster-brands">'+rosterBrands(p)+'</div>':'')+
+ '<h3>Reference build</h3>'+ (known||'<p class="small">Reference research pending for this car.</p>')+
+ '<p class="small"><b>Needs confirmation:</b> '+esc(pending||'No missing main fields')+'</p>'+ (p?.note?'<p class="small">'+esc(p.note)+'</p>':'')+
+ (game?'<div class="hr"></div><h3>Game performance</h3><p class="small">Simulated ratings, not real records or dyno claims.</p><div class="metric-grid">'+metric('Typical clean ET',game.typical.toFixed(2)+' s')+metric('Best potential',game.potential.toFixed(3)+' s')+metric('Simulated power',game.hp.toLocaleString()+' hp')+metric('Simulated weight',game.weight.toLocaleString()+' lb')+metric('Reliability',game.reliability+'/100')+metric('Consistency',Math.round(game.consistency*100)+'/100')+'</div>':'')+
+ (p?.sources?.length?'<div class="hr"></div><h3>Sources</h3><div class="roster-sources">'+p.sources.map(x=>'<a href="'+esc(x.url)+'" target="_blank" rel="noopener noreferrer">'+esc(x.title)+'</a>').join('')+'</div>':''));
+}
 function racers(){
- const all=D.racers.flatMap(r=>r.cars),rendered=all.filter(c=>c.art).length;
- const positions=['1.09% 49%','50% 49%','99.06% 49%'];
- const squarePositions=['1.86% 1.86%','98.14% 1.86%','1.86% 98.14%','98.14% 98.14%'];
- // New sheets have different edge margins; align each car with its actual panel.
- const newPositions={'racers-04':['1.10% 46%','50.07% 46%','99.11% 46%'],'racers-05':['0% 50%','50% 50%','100% 50%']};
- for(const sheet of ['racers-06','racers-07','racers-08'])newPositions[sheet]=['1.09% 47.62%','50.14% 47.62%','99.05% 47.62%'];
- const rosterPosition=c=>['craig-miller','nick-cryer','sheldon-root','david-armentrout','glenn-hunter'].includes(c.art)?'center':(newPositions[c.art]||(c.art==='racers-03'?squarePositions:positions))[c.panel];
- return heading('Driver Roster',D.racers.length+' drivers · '+all.length+' cars · '+rendered+' rendered',action('Marketplace','nav',{view:'market'},'secondary','slim'))+
- '<div class="roster-list">'+D.racers.map(r=>'<section class="panel roster-team" data-racer="'+esc(r.id)+'"><div class="panel-title"><h2>'+esc(r.name)+'</h2><span class="small">'+r.cars.length+' car'+(r.cars.length===1?'':'s')+'</span></div><div class="roster-cars">'+r.cars.slice().sort((a,b)=>Number(!!b.art)-Number(!!a.art)).map(c=>'<article class="roster-car" data-roster-car="'+esc(c.id)+'">'+(c.art?'<div class="vehicle-art roster-art deferred-art '+esc(c.art)+'-art" role="img" aria-label="'+esc(r.name+' — '+c.name+(c.nickname?' '+c.nickname:''))+'" style="background-position:'+rosterPosition(c)+'"></div>':'<div class="roster-pending"><span>Artwork pending</span></div>')+'<h3>'+esc(c.nickname||c.name)+'</h3>'+(c.nickname?'<p class="small">'+esc(c.name)+'</p>':'')+(c.note?'<p class="small">'+esc(c.note)+'</p>':'')+'</article>').join('')+'</div></section>').join('')+'</div>';
+ const grouped=D.racers.map(r=>({r,cars:r.cars.filter(c=>D.roster.classFor(r,c)===rosterClass)})).filter(g=>g.cars.length);
+ const all=grouped.flatMap(g=>g.cars),info=D.roster.classes[rosterClass],profileCount=all.filter(c=>D.roster.profiles[c.id]).length;
+ const tabs='<div class="roster-tabs">'+D.classes.map(name=>'<button type="button" class="'+(name===rosterClass?'active':'')+'" data-action="roster-class" data-class="'+esc(name)+'" aria-pressed="'+(name===rosterClass)+'">'+esc(name)+'</button>').join('')+'</div>';
+ return heading('Driver Roster','Real-world references · simulated opponents')+tabs+
+ '<section class="panel roster-intro"><h2>'+esc(rosterClass)+'</h2><p>'+esc(info.description)+'</p><div class="roster-summary"><span>'+grouped.length+' drivers · '+all.length+' cars</span><span>'+profileCount+' build profiles</span></div>'+
+ (rosterClass!=='Unlimited'?'<p class="small">Planned roster: '+info.planned+' drivers. '+(grouped.length?'Additional builds and artwork are in development.':'Real drivers for this class are planned for a future update.')+'</p>':'')+'</section>'+
+ '<div class="roster-list">'+grouped.map(({r,cars})=>'<section class="panel roster-team" data-racer="'+esc(r.id)+'"><div class="panel-title"><h2>'+esc(r.name)+'</h2><span class="small">'+cars.length+' car'+(cars.length===1?'':'s')+'</span></div><div class="roster-cars">'+cars.map(c=>{
+ const p=D.roster.profiles[c.id];
+ return '<article class="roster-car" data-roster-car="'+esc(c.id)+'">'+rosterArt(r,c)+'<h3>'+esc(c.nickname||c.name)+'</h3>'+(c.nickname?'<p class="small">'+esc(c.name)+'</p>':'')+
+ (p?'<p class="roster-engine">'+esc(p.engine||'Engine to confirm')+'</p><p class="small">'+esc(p.power||'Power adder to confirm')+'</p><div class="roster-brands">'+rosterBrands(p)+'</div>':(c.note?'<p class="small">'+esc(c.note)+'</p>':''))+
+ action(p?'View build':'View car','roster-car',{car:c.id},'secondary','block')+'</article>';
+ }).join('')+'</div></section>').join('')+'</div>';
 }
 function sponsorRequirement(spec){
  return spec.requiredSlot?'Use '+spec.brand+' '+(D.slots.find(x=>x[0]===spec.requiredSlot)?.[1]||'equipment').toLowerCase()+' on the entered car at event completion.':'Any car qualifies.';
@@ -1393,6 +1425,8 @@ document.addEventListener('click',e=>{
   case 'session-retire-confirm':mutate(G.finishRaceSession,'Session ended without a valid slip. DNF recorded.');break;
   case 'race-submit':confirmAction('Submit daily timeslip','<p>This locks your Day '+G.currentDay(state)+' ET and '+(G.roadPlan(state)?'opens the next street leg.':'completes the event.')+'</p>'+(G.roadPlan(state)?overnightMarkup(G.roadDepartureQuote(state)):'')+'<p class="small">All valid passes already count for individual records.</p>','Submit','race-confirm',{n:d.n});break;
   case 'race-confirm':mutate(s=>G.submitSlip(s,Number(d.n)),'Daily timeslip submitted.');break;
+  case 'roster-class':if(D.classes.includes(d.class)){rosterClass=d.class;render();window.scrollTo(0,0)}break;
+  case 'roster-car':showRosterCar(d.car);break;
   case 'racer-week':weekDetail(d.key,d.entry);break;
   case 'support-shop':openSupportShop(d.slot,d.source);break;
   case 'support-review':reviewSupport(d);break;
