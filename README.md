@@ -1,3 +1,22 @@
+# DragRaceWeek — v0.53.1
+
+## Event-specific multi-car teams
+
+Install over v0.53. Export your career backup first, extract this ZIP, then replace the included files at the matching paths in your existing GitHub repository. Upload index.html last. Keep game/roster.css, all other game files, and all assets. The header should display v0.53.1 after GitHub Pages refreshes.
+
+- Bryant Goldstone: 1953 Corvette (Unlimited), 1973 Javelin and 1970 Chevelle (Ultimate Iron).
+- Tom Bailey: Sick Seconds 2.0 and 1.0 (Unlimited).
+- Larry Larson: S10 (Unlimited) and 1966 Chevy II Nova (Ultimate Iron).
+- Jeff Lutz: Mad Max Camaro (Unlimited) and original steel-bodied 1957 Bel Air (Ultimate Iron), not the fiberglass Evil Twin.
+- The historic cars are available in the fictional game, not a statement of their current ownership/activity or a claim of modern class legality. In-game Iron classification is provisional for the historic cars.
+- New build profiles include documented historical specifications where available, links, and separately labeled gameplay estimates. The Chevelle uses its documented 2011 configuration as a baseline, pending confirmation of its latest build.
+- Before each new event, teams compare their available cars to their projected competition in each class and overall, accounting for track prep, heat, race days, road mileage, pace, reliability, simulated service windows and prior-event breakdowns/turnaround. Player entries, where registered, inform the forecast. Premier events emphasize overall contention; Sick Summer is given a more class-focused strategy; endurance and regional events prioritize class contention and finishing. The car choice is deterministic for that event, season and settled history; only one entry per driver. Every car is available for manual selection in Test & Tune.
+- Expand Event schedule > Entry list to see the selected car, class and simulated selection rationale. Choice and class remain fixed throughout the event, and future background championship events use the same logic. Existing events and archived results retain their stored entries and timing rules.
+- No Cleetus or inactive Josh Davis convertible added. Existing artwork is reused where available; the two historic alternate cars use schematic cockpit opponent models (distinct body styles) until their dedicated roster artwork is approved. Javelin/Chevelle also have approximated model appearances, not replicas of the actual liveries. No image files are included.
+- Verification: JavaScript syntax, 96 simulated event fields across eight years (all nine cars used), unique entrants, stable field and car ID across race days and DNF, event and background consistency, roster and practice options, no self-opponents, migrated save balances/vehicles/market/archives, and unchanged v0.53 in-progress rival passes. Physical phone and GitHub Pages deployment have not been tested.
+
+---
+
 # DragRaceWeek — v0.53
 
 ## Unlimited roster and car-specific profiles (Phase 1)
