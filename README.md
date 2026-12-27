@@ -1,3 +1,21 @@
+# DragRaceWeek — v0.63
+
+## Interactive street driving
+
+Install over v0.62.1. Export your career first. Upload the updated game/data.js, game/model.js, game/app.js, game/race.js, **NEW game/street.js**, **NEW game/street.css**, and README.md. Upload index.html last. Keep all existing scripts and assets. The banner should read V0.63.
+
+- The two mandatory checkpoint photos remain. Fuel stations are independent generated stops, generally every 19–26 simulated miles. The 12-gallon street tank now consumes fuel based on power, streetability, weather, road surface, traffic and driving. Plan reachable stops, pay for actual fills and wait 12 minutes at the pump; emergency delivery is available if the car cannot reach a normal stop.
+- Each destination opens a playable first-person cockpit section with hold-to-steer buttons, gas/brake pedals, traffic, speed limits, potholes, headlights, wipers and a destination approach. Desktop arrow keys/WASD also work. Smooth driving and slowing for the stop improve the driving score; speeding, lane departures, tailgating, poor visibility and hitting rough spots increase time, fuel use and mechanical stress. Canceling does not record road mileage. Each short section represents a longer simulated road sector; this is not a full real-time journey or a fully modeled 3D street environment.
+- Rain, wet pavement, uneven roads, traffic, daylight, twilight and night are computed for each section. Time of departure and travel delays affect night driving and next-day fatigue. Conditions, current fuel, coolant, driving score and roadside incidents appear on the road dashboard.
+- Road trouble can interrupt a drive before its intended destination: coolant, fuel pressure, electrical issues, tire pressure, rough road vibration, traffic delays and real component failures. Use the existing packed spares, repair kits, vendors and racer assistance for significant damage; small issues take roadside inspection time. The co-driver's mechanic ability and the game's failure setting influence the risks.
+- Existing career autosave and portable backup format are retained. An already-started street leg uses its old rules to completion to avoid invalidating saved progress; the following leg uses v0.63. Race timing, competition roster, class rules and AI event outcomes are unchanged. Road station positions and fuel prices are fictional gameplay values, not real navigation information.
+
+### Verification
+
+Validated every action on 47 road legs covering all twelve scheduled events (7,540 simulated miles); the low-failure fixture made 170 fuel stops and recorded 19 incidents. A separate high-failure test made 166 fuel stops and recorded 43 incidents including four major failures (test fixture restored failed parts to isolate route progression). Tested completed legacy road migration, next-day arrival, all twelve unchanged AI simulations, safe vs reckless driving scores, day/rain/night cockpit rendering and simulated app interaction and save writes. Real-device iPhone/Safari touch testing remains outstanding. The street graphics are intentionally simple procedural scenery reusing the existing cockpit art. More detailed road environments and urban traffic signals are future work.
+
+---
+
 # DragRaceWeek — v0.62.1
 
 ## Career storage and autosave fix
