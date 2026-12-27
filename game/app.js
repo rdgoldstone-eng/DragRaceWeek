@@ -56,7 +56,7 @@ function save(message){
 async function load(){
  const loaded=await STORE.read();
  if(loaded.raw===null)return false;
- const parsed=JSON.parse(loaded.raw),prior=parsed.version,pending=!!parsed.practice?.outing?.pending;
+ const parsed=JSON.parse(loaded.raw),prior=parsed.version,pending=!!parsed.practice?.outing?.pending||!!parsed.trip?.race?.clock?.pending;
  state=G.upgradeSave(parsed);
  // Validate and commit the upgraded snapshot before replacing the legacy save.
  if(loaded.source==='legacy'||prior!==state.version||pending)await save();
@@ -250,7 +250,7 @@ function eventIdentityCard(e,year,entry=null,live=false){
  const count=entries?entries.length+1:p.fieldSize,day=live?G.currentDay(state):0,session=schedule[day-1];
  return '<section class="panel r31-event '+esc(p.tier)+'" style="--event-color:'+p.accent+'"><div class="r31-event-heading"><div><small>'+esc(p.label)+' · '+esc(p.region)+'</small><h2>'+esc(e.name)+'</h2></div><div class="r31-event-size"><b>'+raceDays+'</b><small>race days</small></div></div>'+
  (legacy?'<p class="small">Your in-progress event keeps its original field, road distances, track prep and rewards.</p>':'<div class="r31-event-metrics">'+metric(entries?'Entered racers':'Target field',String(count))+metric('Street miles',total.toLocaleString()+' mi')+metric('Class win',money(p.classPrizes[0]))+'</div>')+
- (session&&modern?'<div class="r31-session"><span><b>Day '+day+' · '+esc(session.track)+'</b><small>'+esc(session.weather)+' · '+session.temperature+'°F'+(session.delay?' · racing begins after dry-out':'')+'</small></span><span><b>'+session.prep+'%</b><small>Track prep</small></span></div>':'')+
+ (session&&modern?'<div class="r31-session"><span><b>Day '+day+' · '+esc(session.track)+'</b><small>'+esc(session.weather)+' · '+session.temperature+'°F'+(session.delay?' · racing begins after dry-out':'')+'</small></span><span><b>'+session.prep+'%</b><small>Opening prep</small></span></div>':'')+
  '<details class="r31-schedule"><summary>Event schedule & route</summary>'+schedule.map((x,i)=>'<div class="r31-schedule-row '+(day===x.day?'current':day>x.day?'complete':'')+'"><span>'+ (day>x.day?'✓':x.day)+'</span><div><b>Day '+x.day+' · '+esc(x.track)+'</b>'+(modern?'<small>'+esc(x.session)+' · '+esc(x.weather)+' · '+x.temperature+'°F'+(x.miles?' · '+x.miles+' mi onward':' · Final day')+'</small>':'')+'</div></div>').join('')+(modern?'<p class="small">Race sessions have a closing time. Early departures leave more rest before the next track; two checkpoint photos per street leg.</p>':'')+'</details>'+
  (modern&&!live?'<div class="r31-rewards"><span>Entry: <b>'+money(entry?.fee??e.entryFee)+'</b></span><span>Overall win: <b>'+money(p.overallPrize)+'</b></span><span>Daily points: <b>'+p.dailyPoints+'</b></span><span>Completion: <b>'+p.completionPoints+' pts</b></span></div>':'')+
  (entries?'<details class="r31-schedule"><summary>Entry list · '+count+' racers</summary><div class="r31-entry"><div><b>'+esc(state.driver.name)+' · You</b><small>'+esc(G.name(G.car(state,entry.car)))+' · '+esc(entry.className)+'</small></div></div>'+entries.map(x=>'<div class="r31-entry"><div><b>'+esc(x.name)+'</b><small>'+esc(x.carName)+' · '+esc(x.className)+'</small>'+(x.selectionReason?'<small>'+esc(x.selectionReason)+'</small>':'')+'</div>'+(x.retiredDay?pill('DNF','bad'):'')+'</div>').join('')+'</details>':'')+'</section>';
@@ -885,8 +885,8 @@ function departurePanel(r,q){
 function sessionSpan(m){return m>=60?Math.floor(m/60)+'h '+(m%60?m%60+'m':''):m+' min';}
 function sessionPanel(r,q){
  const c=q.clock,elapsed=c.minute-c.start,total=c.end-c.start,available=q.ready&&!r.submitted,valid=r.passes.filter(x=>x.valid),best=valid.slice().sort((a,b)=>a.et-b.et)[0];
- return '<div class="r34-session"><div class="row top"><div><small class="caps">SESSION CLOCK</small><div class="r34-clock">'+sessionTime(c.minute)+'</div></div>'+pill(r.submitted?'Slip submitted':available?'Track open':'No more attempts',available||r.submitted?'good':'warn')+'</div><div class="r34-session-bar"><i style="width:'+Math.min(100,elapsed/total*100)+'%"></i></div><div class="row small"><span>'+sessionTime(c.start)+' – '+sessionTime(c.end)+'</span><b>'+sessionSpan(q.remaining)+' left</b></div>'+
- (r.submitted?'':('<div class="r34-next"><div><small>Next pass cycle</small><b>'+sessionSpan(q.minutes)+'</b></div><div><small>Staging lanes</small><b>'+sessionSpan(q.queue)+'</b></div><div><small>Cleanup delay</small><b>'+(q.cleanup?sessionSpan(q.cleanup):'None')+'</b></div></div><p class="small">'+(available?'Includes preparation, staging, pass and cooldown. Repairs and tune changes also use session time.':best?'Not enough time left for another pass. Submit your best valid slip to continue.':'Not enough time for a pass and no valid slip. The entry must retire.')+'</p>'+
+ return '<div class="r34-session"><div class="row top"><div><small class="caps">SESSION CLOCK</small><div class="r34-clock">'+sessionTime(c.minute)+'</div></div>'+pill(r.submitted?'Slip submitted':c.pending?'Attempt in progress':available?'Time for another pass':'No more attempts',available||r.submitted?'good':'warn')+'</div><div class="r34-session-bar"><i style="width:'+Math.min(100,elapsed/total*100)+'%"></i></div><div class="row small"><span>'+sessionTime(c.start)+' – '+sessionTime(c.end)+'</span><b>'+sessionSpan(q.remaining)+' left</b></div>'+
+ (r.submitted?'':c.pending?action('Recover interrupted attempt','race-recover',{},'secondary','block'):('<div class="r34-next"><div><small>Next pass cycle</small><b>'+sessionSpan(q.minutes)+'</b></div><div><small>Staging lanes</small><b>'+sessionSpan(q.queue)+'</b></div><div><small>Track delay estimate</small><b>'+(q.cleanup?sessionSpan(q.cleanup):'None')+'</b></div></div><p class="small">'+(available?'Includes preparation, staging, pass and cooldown. Repairs and tune changes also use session time.':best?'Not enough time left for another pass. Submit your best valid slip to continue.':'Not enough time for a pass and no valid slip. The entry must retire.')+'</p>'+
  (best?'<div class="row r34-best"><span>Best valid ET <b>'+fmtRace(best.et)+' s</b></span>'+action('Submit best','race-submit',{n:best.number},'secondary','slim')+'</div>':!available?action('End day · DNF','session-end',{},'danger','block'):'') ))+
  (c.log.length?'<details class="r34-log"><summary>Day timeline · '+c.attempts+' attempts</summary>'+c.log.slice().reverse().map(x=>row(x.label,'',sessionSpan(x.minutes))).join('')+'</details>':'')+'</div>';
 }
@@ -993,13 +993,54 @@ function practiceTrack(){
  }else base+=section('Practice timeslips',empty('No practice passes yet','Complete a pass to see your reaction time, splits and feedback.'));
  return base;
 }
+function liveRacePanel(q,compact=false){
+ if(!q)return '';
+ const s=state.trip,r=s.race||{passes:[],submitted:null},clock=G.raceClock(state),open=!r.submitted&&!s.progress?.road&&!q.closed&&!clock.pending;
+ const feed=q.feed.filter(x=>x.type==='track'||x.className===s.className);
+ const news=[...feed.slice(0,3)];if(!news.length&&q.feed.length)news.push(...q.feed.slice(0,3));
+ const header='<div class="row top"><div><h3>Race control</h3><p class="small">'+sessionTime(q.minute)+' · '+q.prep+'% track prep</p></div>'+pill(q.closed?'Closed':q.active?'Lanes paused':'Track open',q.active?'warn':q.closed?'':'good')+'</div>';
+ const closure=q.active?'<p class="notice">'+esc(q.active.label)+' · '+esc(q.active.reason)+'. Estimated reopen '+sessionTime(q.active.end)+'.</p>':'';
+ const summary='<div class="r66-summary"><div><small>Class position</small><b>'+(q.rank?'#'+q.rank+' / '+q.classRows.length:'—')+'</b></div><div><small>Field with a slip</small><b>'+q.recorded+' / '+q.total+'</b></div><div><small>DNF</small><b>'+q.retired+'</b></div></div>';
+ const updates=news.length?'<div class="r66-feed">'+news.map(x=>'<div><time>'+sessionTime(x.minute)+'</time><span>'+esc(x.text)+'</span></div>').join('')+'</div>':'<p class="small">Waiting for the first class timeslips.</p>';
+ const advice='<div class="r66-advice"><b>'+esc(q.crewName)+' · '+esc(q.crewRole)+'</b><p>'+esc(q.advice)+'</p></div>';
+ const buttons='<div class="r66-buttons">'+action('Live standings','live-board',{},'secondary')+(open? action('Wait 30 min','live-wait-review',{kind:'wait'},'secondary')+action('Visit pits · 20 min','live-wait-review',{kind:'pits'},'secondary'):'')+(open&&q.active?action('Wait for reopening','live-wait-review',{kind:'reopen'},'secondary'):'')+'</div>';
+ return '<div class="r66-race-control'+(compact?' r66-compact':'')+'">'+header+closure+summary+(compact?'':updates+advice)+buttons+'</div>';
+}
+function liveBoard(){
+ const q=G.liveEventStatus(state);if(!q)return;
+ const rows=xs=>'<div class="r66-board">'+xs.map((x,i)=>{
+   const player=x.id==='__player__',valid=Number.isFinite(x.et)&&!x.retiredDay;
+   const left='<div class="r66-rank">'+(valid?i+1:'—')+'</div><div class="grow"><b>'+esc(x.name)+(player?' · You':'')+'</b><small>'+esc(x.carName)+' · '+esc(x.status)+'</small></div><div class="r66-et"><b>'+(valid?fmtRace(x.et)+' s':x.retiredDay?'DNF':'—')+'</b>'+(valid&&G.currentDay(state)>1?'<small>'+fmtRace(x.average)+' avg</small>':'')+'</div>';
+   return player?'<div class="r66-standing r66-you">'+left+'</div>':'<button class="r66-standing" data-action="live-racer" data-id="'+esc(x.id)+'">'+left+'</button>';
+ }).join('')+'</div>';
+ const feed='<details class="r30-service"><summary>Race-day feed · '+q.feed.length+' updates</summary><div class="r66-feed">'+q.feed.slice(0,50).map(x=>'<div><time>'+sessionTime(x.minute)+'</time><span>'+esc(x.text)+'</span></div>').join('')+'</div></details>';
+ showModal('Live standings','<div class="row"><span class="small">Day '+G.currentDay(state)+' · '+sessionTime(q.minute)+'</span>'+pill(q.closed?'Session closed':'Provisional',q.closed?'good':'warn')+'</div><p class="small">Ranked by week average for drivers with a valid slip today. Today’s best ET is shown; drivers can still improve or retire before cutoff.</p><h3>'+esc(state.trip.className)+'</h3>'+rows(q.classRows)+'<details class="r30-service"><summary>Overall field · '+q.racers.length+' entries</summary>'+rows(q.racers)+'</details>'+feed,action('Close','close-modal',{},'secondary'));
+}
+function liveRacer(id){
+ const q=G.liveEventStatus(state),x=q?.racers.find(x=>x.id===id&&x.id!=='__player__');if(!x)return;
+ const timeline=x.visible.slice().reverse().map(e=>{
+  let label=e.kind==='pass'?fmtRace(e.et)+' s @ '+fmtRace(e.mph,2)+' mph':e.kind==='submit'?'Daily slip submitted':e.kind==='dnf'?'DNF · '+e.reason:e.label;
+  const sub=e.kind==='pass'?'RT '+fmtRace(e.rt):e.kind==='failed'?'Invalid attempt':'';
+  return row(label,sub,sessionTime(e.minute));
+ }).join('');
+ showModal(x.name,'<p class="small">'+esc(x.carName)+' · '+esc(x.className)+'</p>'+pill(x.status,x.retiredDay?'bad':x.submitted?'good':'')+'<div class="metric-grid">'+metric('Best today',x.et===null?'—':fmtRace(x.et)+' s')+metric('Attempts',x.attempts)+metric('Week average',x.average===null?'—':fmtRace(x.average)+' s')+'</div><h3>Today in the pits & lanes</h3>'+(timeline||'<p class="small">No activity recorded yet.</p>')+'<p class="small">Only activity up to '+sessionTime(q.minute)+' is shown.</p>',action('Back to standings','live-board',{},'secondary')+action('Close','close-modal',{},'secondary'));
+}
+function liveWaitReview(kind){
+ const q=G.liveEventStatus(state),quote=G.raceQuote(state);if(!q||state.trip.race?.submitted||quote.clock.pending)return;
+ const minutes=Math.min(quote.remaining,kind==='pits'?20:kind==='reopen'&&q.active?q.active.end-q.minute:30);
+ const label=kind==='pits'?'Visit the pits':kind==='reopen'?'Wait until the lanes reopen':'Watch racing';
+ const best=state.trip.race?.passes?.some(p=>p.valid);
+ if(quote.ready&&minutes+quote.minutes>quote.remaining)confirmAction(label+'?','<p>'+sessionSpan(minutes)+' will pass. You could lose the chance for another attempt. '+(best?'You already have a valid backup slip.':'You do not have a valid timeslip yet.')+'</p>','Continue','live-wait',{kind});
+ else if(mutate(s=>G.waitRaceDay(s,kind),r=>sessionSpan(r.minutes)+' elapsed. Race-day results updated.')&&kind==='pits')liveBoard();
+}
+
 function racePanel(){
  const r=state.trip.race??{passes:[],submitted:null},m=G.metrics(G.car(state,state.trip.car)),day=G.currentDay(state),plan=G.roadPlan(state),open=r.submitted===null,ready=m.ready&&m.eligible.includes(state.trip.className);
  let top='<div class="row top"><div class="grow"><span class="caps orange">Day '+day+' · Quarter mile</span><h2>'+esc(G.currentTrack(state))+'</h2><p class="small">'+esc(state.trip.className)+' · Potential '+(m.et===null?'Needs service':m.et.toFixed(2)+' s')+'</p></div>'+pill(open?'Tech approved':'Slip submitted','good')+'</div>';
- const q=G.raceQuote(state);top+=sessionPanel(r,q);
+ const q=G.raceQuote(state),live=G.liveEventStatus(state);top+=sessionPanel(r,q)+(live?liveRacePanel(live):'');
  if(day>1){const prev=G.roadTiming(state,state.trip.progress?.legs?.at(-1));if(prev)top+='<div class="r34-next"><div><small>Overnight rest</small><b>'+sessionSpan(prev.rest)+'</b></div><div><small>Fatigue</small><b>'+prev.fatigue+' / 100</b></div><div><small>Extra prep / pass</small><b>'+sessionSpan(q.fatigueMinutes)+'</b></div></div>'+(prev.fatigue?'<p class="small">A late night makes driving slightly less settled and preparation slower.</p>':'<p class="small green">Rested and ready for the day.</p>');}
  if(plan&&r.passes.some(p=>p.valid))top+=departurePanel(r,q);
- if(open&&ready&&q.ready){const profile=G.raceProfile(state);top+=trackTunePanel()+'<div class="r27-session-grid">'+metric('Track prep',profile.prep+'%')+metric('Tires',P[G.car(state,state.trip.car).parts.tires?.sku]?.type||'Race')+metric('Other lane',profile.opponent.name,profile.opponent.carName)+'</div>'+cockpitPitControls(profile)+action('Enter racing cockpit','race-open',{},'','block')+'<p class="small race-panel-note">Hold gas for burnout. Release, tap Pre-stage, then hold Bump until fully staged. ' +(profile.transbrake&&!profile.manual&&profile.launchPreference!=='Conventional'?'Hold yellow (transbrake) and gas to start the tree. Watch all three ambers, then release yellow on green.':'Watch all three ambers, then press gas on green.')+' Pull chutes and brake after the stripe.</p>';}
+ if(open&&ready&&q.ready){const profile=G.raceProfile(state);top+=trackTunePanel()+'<div class="r27-session-grid">'+metric(live?'Next pass prep':'Track prep',profile.prep+'%')+metric('Tires',P[G.car(state,state.trip.car).parts.tires?.sku]?.type||'Race')+metric('Other lane',profile.opponent.name,profile.opponent.carName)+'</div>'+cockpitPitControls(profile)+action('Enter racing cockpit','race-open',{},'','block')+'<p class="small race-panel-note">Hold gas for burnout. Release, tap Pre-stage, then hold Bump until fully staged. ' +(profile.transbrake&&!profile.manual&&profile.launchPreference!=='Conventional'?'Hold yellow (transbrake) and gas to start the tree. Watch all three ambers, then release yellow on green.':'Watch all three ambers, then press gas on green.')+' Pull chutes and brake after the stripe.</p>';}
  else if(open){if(!ready)top+='<p class="notice">Repair the car before entering the cockpit, or retire from the event.</p>';}
  else {const p=r.passes.find(x=>x.number===r.submitted);if(plan&&ready)top+=trackTunePanel();top+='<div class="r27-submitted"><small>Submitted daily ET</small><strong>'+fmtRace(p.et)+' s</strong><span>'+fmtRace(p.mph,2)+' mph</span></div>'+(plan?prepButton('Pack up & start street leg','road-start',{},!ready,'block')+'<p class="small">Next: '+esc(plan.to)+' · '+plan.miles+' simulated road miles · 2 checkpoints</p>':'<p class="notice">All scheduled race tracks completed. Event results are available.</p>');}
  let html='<section class="panel r27-race-panel">'+top+'</section>'+servicePanel();
@@ -1011,7 +1052,7 @@ function racePanel(){
   return (marks.length?'<p class="small green"><b>'+marks.join(' · ')+'</b> · Saved to records</p>':'')+slipCard(p,r);
  }).join('')+'<p class="small">Every valid official pass counts toward your records, even if you submit a different slip or DNF.</p>'+action('View career records','nav',{view:'results'},'secondary','block'));
  }
- if(r.field&&r.submitted!==null)html+=section('Day '+day+' results',raceStandings(r));
+ if(r.field&&r.submitted!==null&&(!live||live.closed))html+=section('Day '+day+' results',raceStandings(r));
  html+=weekStandings();
  const past=state.trip.progress?.history||[];if(past.length)html+=section('Previous race days',past.map(x=>{const p=x.race.passes.find(p=>p.number===x.race.submitted);return row('Day '+x.day+' · '+x.track,fmtRace(p.et)+' s @ '+fmtRace(p.mph,2)+' mph',pill('Submitted','good'));}).join('')+ (r.submitted!==null?'<p class="small"><b>Combined average:</b> '+((past.reduce((sum,x)=>sum+x.race.passes.find(p=>p.number===x.race.submitted).et,0)+r.passes.find(p=>p.number===r.submitted).et)/(past.length+1)).toFixed(3)+' s</p>':''));
  return html;
@@ -1059,7 +1100,7 @@ function servicePanel(){
 }
 function resultKey(x){return x.id==='__player__'?'__player__':'racer:'+x.name.toLowerCase()+':'+x.className}
 function liveRaceDays(){
- const t=state.trip;return [...(t.progress?.history||[]),...(t.race?.field?[{day:G.currentDay(state),track:G.currentTrack(state),race:t.race}]:[])];
+ const t=state.trip,live=G.liveEventEnabled(state)?G.liveEventStatus(state):null;return [...(t.progress?.history||[]),...(t.race?.field&&(!live||live.closed)?[{day:G.currentDay(state),track:G.currentTrack(state),race:t.race}]:[])];
 }
 function rivalName(x){
  const d=D.racers.find(d=>d.id===x.id||d.name===x.name),c=d?.cars[0];return x.carName&&!['Race car','Class competitor'].includes(x.carName)?x.carName:c?c.name+(c.nickname?' · '+c.nickname:''):'Vehicle not recorded';
@@ -1094,7 +1135,7 @@ function weekStandings(){
  rows.sort((a,b)=>(a.average??Infinity)-(b.average??Infinity)||a.name.localeCompare(b.name));
  let rank=0,groups={};for(const x of rows){x.overall=x.average===null?null:++rank;x.classRank=x.average===null?null:(groups[x.className]=(groups[x.className]||0)+1);}
  const r={entryId:t.entryId,className:t.className,standings:rows};
- return section('Week standings · '+days.length+' / '+G.routeTracks(state).length+' days','<p class="small">Running averages. Select a racer to see their daily times, car and retirement status.</p>'+eventResultsTable(r,true)+'<details class="r27-overall"><summary>Overall standings · '+rows.length+' racers</summary>'+eventResultsTable(r)+'</details>');
+ return section('Week standings · '+days.length+' / '+G.routeTracks(state).length+' days','<p class="small">Completed race-day averages. Today’s provisional results are on the live board. Select a racer for their archived slips.</p>'+eventResultsTable(r,true)+'<details class="r27-overall"><summary>Overall standings · '+rows.length+' racers</summary>'+eventResultsTable(r)+'</details>');
 }
 function raceStandings(r){
  const p=r.passes.find(p=>p.number===r.submitted),all=[...r.field,{id:'__player__',name:state.driver.name,carName:G.name(G.car(state,state.trip.car)),className:state.trip.className,et:p.et}].sort((a,b)=>(a.et??Infinity)-(b.et??Infinity)||a.name.localeCompare(b.name));
@@ -1165,7 +1206,7 @@ function roadPage(){
  section(fault||r.issue?'Roadside stop':r.arrival?'Next race day':'Continue route',next+(!r.arrival&&!fault&&!r.issue&&!q.waiting&&q.recommended?'<p class="small">Cruise skips the cockpit, not fuel stops or roadside trouble.</p>':''))+
  (r.lastDrive?section('Last drive','<div class="metric-grid">'+metric('Driving score',r.lastDrive.score+' / 100')+metric('Distance',r.lastDrive.miles+' mi')+metric('Fuel used',r.lastDrive.burned.toFixed(2)+' gal')+metric('Travel time',sessionSpan(r.lastDrive.minutes))+'</div><p class="small">'+esc([r.lastDrive.roadLabel,r.lastDrive.mode,r.lastDrive.weather,r.lastDrive.light,r.lastDrive.rough?'Rough pavement':'Normal pavement',r.lastDrive.redLights?'Red light violation':null].filter(Boolean).join(' · '))+'</p>'):'')+
  section('Street schedule',overnightMarkup(G.roadTiming(state,estimate),!r.arrival))+
- (Object.keys(r.deferred||{}).length?'<p class="notice">Temporary repairs: '+Object.keys(r.deferred).length+' · Faults may return during this leg.</p>':'')+servicePanel()+section('Road log','<div class="metric-grid">'+metric('Fuel expenses',money(r.cost))+metric('Roadside issues',r.incidents)+'</div><details class="street63-log"><summary>Trip log · '+r.roadLog.length+' entries</summary>'+r.roadLog.slice(-30).reverse().map(x=>row('Mile '+x.mile+' · '+roadTime(r.departMinute+x.minute),x.label,'')).join('')+'</details><p class="small">Cruise or drive short road sections. Fuel stops, checkpoint positions and road environments are generated for gameplay.</p>')+weekStandings();
+ (Object.keys(r.deferred||{}).length?'<p class="notice">Temporary repairs: '+Object.keys(r.deferred).length+' · Faults may return during this leg.</p>':'')+(G.liveEventEnabled(state)?section('Track updates',liveRacePanel(G.liveEventStatus(state),true)):'')+servicePanel()+section('Road log','<div class="metric-grid">'+metric('Fuel expenses',money(r.cost))+metric('Roadside issues',r.incidents)+'</div><details class="street63-log"><summary>Trip log · '+r.roadLog.length+' entries</summary>'+r.roadLog.slice(-30).reverse().map(x=>row('Mile '+x.mile+' · '+roadTime(r.departMinute+x.minute),x.label,'')).join('')+'</details><p class="small">Cruise or drive short road sections. Fuel stops, checkpoint positions and road environments are generated for gameplay.</p>')+weekStandings();
 }
 function legacyRoadPage(){
  const t=state.trip,r=t.progress.road,v=G.car(state,t.car),next=['Checkpoint 1','Checkpoint 2',r.to][r.index]||r.to,waiting=r.index>0&&r.index<3&&!r.photos.includes(r.index),fuelQuote=G.roadFuelQuote(r),need=fuelQuote.total,m=G.metrics(v),ready=m.ready&&m.eligible.includes(t.className);
@@ -1586,10 +1627,15 @@ document.addEventListener('click',e=>{
   case 'practice-cancel':mutate(G.cancelPracticeAttempt,'Attempt canceled. Slot and hour already used.');break;
   case 'practice-open':{const cid=d.id,surface=practiceSurface,profile=G.practiceProfile(state,cid,surface);if(!mutate(s=>G.startPracticeAttempt(s,cid,surface)))break;
    try{window.DRWRace.open({profile,onResult:p=>{if(mutate(s=>G.practicePass(s,cid,surface,p),x=>x.valid?'Test slip: '+x.et.toFixed(3)+' s':x.reason+' · Test attempt used'))document.getElementById('practice-latest')?.scrollIntoView?.({block:'start'});},onCancel:msg=>mutate(G.cancelPracticeAttempt,msg||'Attempt canceled. One hour and one slot used.')});}catch(err){mutate(G.cancelPracticeAttempt);throw err;}break;}
-  case 'race-open':{const profile=G.raceProfile(state);if(!mutate(G.startRaceAttempt))break;window.DRWRace.open({profile,onResult:p=>mutate(s=>G.racePass(s,p),x=>x.valid?'Timeslip recorded: '+x.et.toFixed(3)+'s':x.reason+' — '+(x.reason==='Wreck'?'event DNF':'invalid pass')),onCancel:msg=>{mutate(G.cancelRaceAttempt,msg||'Attempt canceled. Session time used.');}});break;}
+  case 'live-board':liveBoard();break;
+  case 'live-racer':liveRacer(d.id);break;
+  case 'live-wait-review':liveWaitReview(d.kind);break;
+  case 'live-wait':if(mutate(s=>G.waitRaceDay(s,d.kind),r=>sessionSpan(r.minutes)+' elapsed. Race-day results updated.')&&d.kind==='pits')liveBoard();break;
+  case 'race-recover':mutate(G.cancelRaceAttempt,'Interrupted attempt recovered. Time already used.');break;
+  case 'race-open':{const profile=G.raceProfile(state);if(!mutate(G.startRaceAttempt))break;try{window.DRWRace.open({profile,onResult:p=>mutate(s=>G.racePass(s,p),x=>x.valid?'Timeslip recorded: '+x.et.toFixed(3)+'s':x.reason+' — '+(x.reason==='Wreck'?'event DNF':'invalid pass')),onCancel:msg=>{mutate(G.cancelRaceAttempt,msg||'Attempt canceled. Session time used.');}});}catch(err){mutate(G.cancelRaceAttempt);throw err;}break;}
   case 'session-end':confirmAction('End the race day?','<p>There is not enough session time for another pass and no valid timeslip to submit. Recording a DNF is final for this event.</p>','Record DNF','session-retire-confirm',{});break;
   case 'session-retire-confirm':mutate(G.finishRaceSession,'Session ended without a valid slip. DNF recorded.');break;
-  case 'race-submit':confirmAction('Submit daily timeslip','<p>This locks your Day '+G.currentDay(state)+' ET and '+(G.roadPlan(state)?'opens the next street leg.':'completes the event.')+'</p>'+(G.roadPlan(state)?overnightMarkup(G.roadDepartureQuote(state)):'')+'<p class="small">All valid passes already count for individual records.</p>','Submit','race-confirm',{n:d.n});break;
+  case 'race-submit':confirmAction('Submit daily timeslip','<p>This locks your Day '+G.currentDay(state)+' ET and '+(G.roadPlan(state)?'opens the next street leg.':'completes the event. Remaining competitors are simulated through the cutoff for final standings.')+'</p>'+(G.roadPlan(state)?overnightMarkup(G.roadDepartureQuote(state)):'')+'<p class="small">All valid passes already count for individual records.</p>','Submit','race-confirm',{n:d.n});break;
   case 'race-confirm':mutate(s=>G.submitSlip(s,Number(d.n)),'Daily timeslip submitted.');break;
   case 'roster-class':if(D.classes.includes(d.class)){rosterClass=d.class;render();window.scrollTo(0,0)}break;
   case 'roster-car':showRosterCar(d.car);break;
