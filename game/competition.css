@@ -1,0 +1,15 @@
+.r68-road-control{background:#191e25;border:1px solid #333b45;border-radius:14px;padding:14px;margin:12px 0;display:flex;flex-direction:column;gap:10px}
+.r68-road-control h3{margin:0 0 3px}
+.r68-road-counts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+.r68-road-counts>div{background:#242b34;border-radius:8px;padding:9px 3px;text-align:center}
+.r68-road-counts small{display:block;font-size:.66rem;color:#aeb8c5;white-space:nowrap}
+.r68-road-counts b{display:block;font-size:1.15rem;margin-top:3px}
+.r68-road-row{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:10px 11px;color:#f0f3f8;background:#20262e;border:1px solid #363d48;border-radius:9px;margin:5px 0}
+.r68-road-row small{display:block;color:#a7b2c0;font-size:.77rem;margin-top:3px}
+.r68-road-row .pill{flex-shrink:0;white-space:nowrap;font-size:.71rem}
+.r68-mile-bar{height:4px;background:#39414b;border-radius:5px;overflow:hidden;margin:7px 0 2px}
+.r68-mile-bar i{display:block;height:100%;background:#ffad43}
+.r68-arrival-note,.r68-arrival{border:1px solid #36414c;background:#19222a;border-radius:9px;margin:8px 0;padding:10px}
+.r68-arrival-note p{margin:4px 0 0}
+.r68-arrival .metric-grid{margin-top:8px}
+@media(max-width:370px){.r68-road-counts{grid-template-columns:repeat(3,minmax(0,1fr))}}
