@@ -1,4 +1,4 @@
-/* DRAGRACEWEEK 0.52 — prototype catalog. Names are references; costs and performance are game values. */
+/* DRAGRACEWEEK 0.53.2 — prototype catalog. Names are references; costs and performance are game values. */
 (function(root){
 const slots=[
  ['engine','Engine assembly'],['adder','Power adder'],['trans','Transmission'],['tires','Race tires'],['streetTires','Street tires'],['suspension','Suspension'],['fuel','Fuel system'],['ecu','Engine management'],['dash','Race dash'],['rear','Rear end'],['cooling','Cooling'],['brakes','Brakes'],['oil','Engine oil'],['headers','Headers']
@@ -218,9 +218,13 @@ const equipment=[
  {id:'toolbox',name:'Professional toolbox',cost:2500,benefit:'Basic work 10% faster.'},{id:'lift',name:'Vehicle lift',cost:5000,benefit:'Installations 15% faster.'},{id:'storage',name:'Parts shelving',cost:3000,benefit:'+12 stored parts.'},{id:'welding',name:'Welding station',cost:4000,benefit:'Chassis work 10% faster.'},{id:'engine',name:'Engine assembly station',cost:8000,benefit:'Engine work 20% faster.'},{id:'tire',name:'Tire machine',cost:5000,benefit:'Tire jobs 25% faster.'},{id:'transbench',name:'Transmission workbench',cost:7500,benefit:'Transmission work 20% faster.'},{id:'dyno',name:'Chassis dyno',cost:65000,benefit:'Unlocks in-house tuning test.'},{id:'bay',name:'Additional work bay',cost:20000,benefit:'+1 parallel job.'},{id:'parking',name:'Vehicle storage',cost:10000,benefit:'+2 car spaces.'}
 ];
 const crew=[
- {id:'mechanic',name:'Morgan Hale',role:'Mechanic',skill:88,mechanical:88,tuning:40,cost:400,description:'Cuts shop repair and installation times.'},
- {id:'tuner',name:'Casey Brooks',role:'Tuner',skill:92,mechanical:50,tuning:92,cost:500,description:'Reserved for upcoming race-week tuning assistance.'},
- {id:'allrounder',name:'Jamie Reed',role:'All-rounder',skill:76,mechanical:76,tuning:76,cost:350,description:'Reduces shop work times; tuning assistance planned.'},
+ {id:'mechanic',name:'Morgan Hale',role:'Mechanic',skill:88,mechanical:88,tuning:40,cost:400,description:'Service priorities, repairs and roadside preparedness. Cuts shop work and repair times.'},
+ {id:'tuner',name:'Casey Brooks',role:'Tuner',skill:92,mechanical:50,tuning:92,cost:500,description:'Recommends race tune, power ramp, launch setup and test-track adjustments.'},
+ {id:'allrounder',name:'Jamie Reed',role:'Shop Technician',skill:76,mechanical:76,tuning:76,cost:350,description:'Identifies incomplete assemblies, road reliability and budget-friendly workshop fixes.'},
+ {id:'engine-builder',name:'Taylor Mercer',role:'Engine Builder',skill:92,mechanical:92,tuning:64,cost:850,description:'Plans engine platform, power adder and compatible power targets. Helps assemble in-house engines and speeds up engine work.'},
+ {id:'trans-specialist',name:'Jordan Pierce',role:'Transmission Specialist',skill:89,mechanical:89,tuning:55,cost:650,description:'Matches transmission and rear-end capacity to horsepower and class. Speeds up drivetrain work.'},
+ {id:'chassis-specialist',name:'Avery Cole',role:'Chassis & Suspension Specialist',skill:87,mechanical:87,tuning:68,cost:650,description:'Recommends tire and suspension packages for traction and class eligibility. Speeds up chassis work.'},
+ {id:'crew-chief',name:'Drew Bennett',role:'Crew Chief',skill:91,mechanical:82,tuning:81,cost:950,description:'Balances class competition, build priorities, budget and event preparation.'}
 ];
 const events=[
  ['Sick Week',2,1,6,'Gainesville → South Georgia → Bradenton → Orlando → Gainesville'],
@@ -534,6 +538,6 @@ const partShop=root.DRWPartShop||(typeof require==='function'&&require('./part-d
 parts.push(...partShop.packages);
 parts.push(P('eng49-twinboost','adder','Precision','High-output twin turbo race package',24500,{powerType:'Turbo',boosted:true,mult:2.85,response:.9,quality:95,fit:['COYOTE','LS','2JZ','BBC','HEMI','481X']}));
 for (const p of parts)if(['twin88','twin106','proF3','screwRace','nitrousMulti','turbo88','th400Stage2','th400Pro','glideRace','liberty5'].includes(p.id)&&p.fit&&!p.fit.includes('481X'))p.fit.push('481X');
-root.DRWData={brandLogos,engines,partShop,VERSION:'0.53.1',roster:root.DRWRoster,practiceTracks,sponsors,racers,opponentLooks,SCHEMA:1,slots,parts,models,marketModels,facilities,equipment,crew,events,rigs,trailers,supplies,trailerComponents,cargoSizes,stock,streetBuild,elite,classes:['Unlimited','Ultimate Iron','Small Tire','Naturally Aspirated','Stick Shift','Street']};
+root.DRWData={brandLogos,engines,partShop,VERSION:'0.53.2',roster:root.DRWRoster,practiceTracks,sponsors,racers,opponentLooks,SCHEMA:1,slots,parts,models,marketModels,facilities,equipment,crew,events,rigs,trailers,supplies,trailerComponents,cargoSizes,stock,streetBuild,elite,classes:['Unlimited','Ultimate Iron','Small Tire','Naturally Aspirated','Stick Shift','Street']};
 if(typeof module!=='undefined')module.exports=root.DRWData;
 })(typeof globalThis!=='undefined'?globalThis:window);

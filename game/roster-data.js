@@ -119,6 +119,6 @@ const classes={
  'Stick Shift':{description:'Manual transmissions only; driver shift timing matters.',planned:12},
  Street:{description:'Street-oriented builds with less extensive racing modifications.',planned:12}
 };
-function classFor(driver,car){return ['drw-002-bryant-goldstone-javelin','drw-003-bryant-goldstone-chevelle','drw-531-larson-nova','drw-531-lutz-bel-air'].includes(car?.id)||iron.includes(driver.id)?'Ultimate Iron':'Unlimited'}
+function classFor(driver,car){return ['drw-002-bryant-goldstone-javelin','drw-003-bryant-goldstone-chevelle','drw-531-larson-nova','drw-531-lutz-bel-air','drw-124-tom-bailey-1'].includes(car?.id)||iron.includes(driver.id)?'Ultimate Iron':'Unlimited'}
 root.DRWRoster={profiles:Object.freeze(profiles),classFor,classes};
 })(typeof window!=='undefined'?window:globalThis);

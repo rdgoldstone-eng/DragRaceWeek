@@ -224,10 +224,11 @@ function carSaleQuote(s,cid){
  else if(activeJobs(s).some(j=>j.car===cid))reason='Finish active workshop work before selling.';
  return {price,after:s.cash+price,allowed:!reason,reason};
 }
-function sellCar(s,cid){homeOnly(s);let v=car(s,cid);need(!(s.registrations||[]).some(r=>r.status==='registered'&&r.car===cid),'This car is entered in an event. Change or withdraw the entry before selling.');need(!activeJobs(s).some(j=>j.car===cid),'Finish active work before selling this vehicle.');let val=valueCar(v);post(s,val,'Sold '+name(v),'Cars');record(s,v,'Sold for '+money(val));v.owner='Marketplace';s.cars=s.cars.filter(x=>x.id!==cid);s.market.push({id:id(s,'listing'),vehicle:v,price:Math.round(val*1.18/50)*50,source:'Previous owner',status:'active'});if(s.selected===cid)s.selected=s.cars[0]?.id||null}
+function sellCar(s,cid){homeOnly(s);let v=car(s,cid);need(!(s.registrations||[]).some(r=>r.status==='registered'&&r.car===cid),'This car is entered in an event. Change or withdraw the entry before selling.');need(!activeJobs(s).some(j=>j.car===cid),'Finish active work before selling this vehicle.');let val=valueCar(v);post(s,val,'Sold '+name(v),'Cars');record(s,v,'Sold for '+money(val));v.owner='Marketplace';delete v.targetClass;s.cars=s.cars.filter(x=>x.id!==cid);s.market.push({id:id(s,'listing'),vehicle:v,price:Math.round(val*1.18/50)*50,source:'Previous owner',status:'active'});if(s.selected===cid)s.selected=s.cars[0]?.id||null}
 function buyPart(s,sku,used=false){homeOnly(s);const p=P[sku];need(p&&p.price>0&&!p.custom,'Item not offered for direct purchase. Use the custom builder.');need(inventoryUsed(s)<caps(s).storage,'Parts storage is full.');const q=partPurchaseQuote(s,sku,used);post(s,-q.price,'Purchased '+p.brand+' '+p.name+(q.savings?' · '+q.sponsor+' discount':''),'Parts');if(q.savings)sponsorContracts(s).find(c=>c.sponsorId===q.sponsorId).discountSaved+=q.savings;s.inventory.push(part(s,sku,used?65:100));return q}
 // A custom assembly is a durable deterministic SKU. No arbitrary engine stats live in a save.
-function engineBuildSkill(s){return Math.max(0,Math.min(100,Math.round(s.driver.profile?.skills.mechanical??(s.mode==='goldstone'?70:20))))}
+function driverBuildSkill(s){return Math.max(0,Math.min(100,Math.round(s.driver.profile?.skills.mechanical??(s.mode==='goldstone'?70:20))))}
+function engineBuildSkill(s){return Math.max(driverBuildSkill(s),s.crew.some(c=>c.active&&c.id==='engine-builder')?C['engine-builder'].mechanical:0);}
 function engineBuildQuote(s,config,adder='na',cid=null){
  const spec=D.engines.customSpec(config,engineBuildSkill(s));need(spec,'Choose compatible internal components.');
  const p=P[adder];need(p?.slot==='adder'&&(!p.fit||p.fit.includes(spec.family)),'Choose a compatible power adder.');
@@ -257,7 +258,7 @@ function finishEngineOrder(s,o){
 }
 // Non-engine custom packages reserve storage and complete on the career clock.
 function assemblyBuildQuote(s,config,cid=null){
- const spec=D.partShop.customSpec(config,engineBuildSkill(s));need(spec,'Choose valid assembly components.');
+ const spec=D.partShop.customSpec(config,driverBuildSkill(s));need(spec,'Choose valid assembly components.');
  const purchase=partPurchaseQuote(s,spec.id),v=cid?s.cars.find(c=>c.id===cid):selected(s);
  const hours=Math.max(6,Math.ceil(spec.hours*(spec.config.assembly==='self'&&hasEquip(s,'toolbox')?.85:1)));
  let reason='';
@@ -303,7 +304,10 @@ function workTime(s,slot,op='install'){
  const standard={engine:60,adder:12,trans:24,tires:1,streetTires:1,suspension:24,fuel:8,ecu:5,dash:3,rear:14,cooling:5,brakes:5,oil:1,headers:5};
  let hours=standard[slot]||4;if(op==='remove')hours*=.5;if(op==='repair')hours*=1.4;
  if(hasEquip(s,'toolbox'))hours*=.9;if(hasEquip(s,'lift'))hours*=.85;if(slot==='engine'&&hasEquip(s,'engine'))hours*=.8;if(slot==='trans'&&hasEquip(s,'transbench'))hours*=.8;if(['tires','streetTires'].includes(slot)&&hasEquip(s,'tire'))hours*=.75;
- if(s.crew.some(c=>c.active&&['mechanic','allrounder'].includes(c.id)))hours*=.72;
+ let crewMultiplier=s.crew.some(c=>c.active&&['mechanic','allrounder'].includes(c.id))?.72:1;
+ const specialist=['engine','adder','headers'].includes(slot)?'engine-builder':['trans','rear'].includes(slot)?'trans-specialist':['tires','streetTires','suspension','brakes'].includes(slot)?'chassis-specialist':null;
+ if(specialist&&s.crew.some(c=>c.active&&c.id===specialist))crewMultiplier=Math.min(crewMultiplier,.65);
+ hours*=crewMultiplier;
  return Math.max(1,Math.ceil(hours))
 }
 function checkJob(s,v){need(!activeJobs(s).some(j=>j.car===v.id),'This car already has work in progress.');need(activeJobs(s).length<caps(s).bays,'All work bays are occupied.')}
@@ -365,6 +369,183 @@ function metrics(v){
  let eligible=[];if(ready){eligible.push('Unlimited');if(['AMC','Chevrolet','Ford','Dodge','Pontiac','Plymouth','Buick','Oldsmobile'].includes(v.make))eligible.push('Ultimate Iron');if(ti?.size==='Small')eligible.push('Small Tire');if(!adder||adder.id==='na')eligible.push('Naturally Aspirated');if(trans?.manual)eligible.push('Stick Shift');if(classET>=8.5)eligible.push('Street')}
  return {rated,hp,health,traction,drive,reliability,streetability,et:et?Math.round(et*100)/100:null,issues,ready,eligible};
 }
+// A race-team designation belongs to the owned car, not to an individual entry.
+// It can be set while a project is incomplete; tech/registration still check the build.
+function carClass(v){return v?.targetClass||null;}
+function registrationClasses(v){const eligible=v?metrics(v).eligible:[];return carClass(v)?eligible.filter(c=>c===carClass(v)):eligible;}
+function setCarClass(s,cid,className){
+ homeOnly(s);const v=car(s,cid),target=className||null,old=carClass(v);
+ need(target===null||D.classes.includes(target),'Choose a valid competition class.');
+ if(target===old)return target;
+ const conflicts=(s.registrations||[]).filter(r=>r.status==='registered'&&r.car===cid&&target&&r.className!==target);
+ need(!conflicts.length,'This car is already entered in '+conflicts[0]?.className+'. Edit or withdraw that entry first.');
+ if(target)v.targetClass=target;else delete v.targetClass;
+ for(const p of s.offseason?.plans||[])if(target&&p.year>=date(s.hour).year&&p.carId===cid)p.className=target;
+ record(s,v,target?'Assigned to '+target:'Competition class assignment cleared');
+ return target;
+}
+function crewAdvice(s,cid){
+ const v=car(s,cid),m=metrics(v),assigned=carClass(v),target=assigned||m.eligible[0]||'Unlimited';
+ const crew=s.crew.filter(c=>c.active&&C[c.id]).map(c=>C[c.id]);
+ if(!crew.length)return {carId:cid,assigned,target,benchmark:null,eventName:null,advice:[]};
+ const next=nextEvent(s),nextRace=next.race?next:D.events.find(e=>e.race);
+ const yr=next.race?date(next.hour).year:date(next.hour).year+1;
+ const peers=eventEntrants(s,nextRace.id,yr,target,cid,true).filter(x=>x.className===target&&Number.isFinite(x.base)).sort((a,b)=>a.base-b.base);
+ const benchmark=peers.length?Number((peers[Math.min(peers.length-1,2)].base+.10).toFixed(2)):null;
+ const installed=k=>P[v.parts[k]?.sku],condition=k=>v.parts[k]?.condition??0;
+ const label=k=>D.slots.find(([slot])=>slot===k)?.[1]||k;
+ const weakest=Object.entries(v.parts).filter(([,p])=>p.condition<80&&p.sku!=='na').sort((a,b)=>a[1].condition-b[1].condition)[0];
+ const keyClassIssue=target==='Naturally Aspirated'&&installed('adder')&&installed('adder').id!=='na'?'adder':
+  target==='Stick Shift'&&!installed('trans')?.manual?'trans':
+  target==='Small Tire'&&installed('tires')?.size!=='Small'?'tires':null;
+ const ironBody=['AMC','Chevrolet','Ford','Dodge','Pontiac','Plymouth','Buick','Oldsmobile'].includes(v.make);
+ const budget=Math.max(0,s.cash);
+ const needsSpeed=m.et===null||benchmark!==null&&m.et>benchmark+.20;
+ // Pick from the actual game's current catalog and unpacked usable inventory.
+ // No candidate may introduce a new under-rating, incompatibility or class violation.
+ function pick(slot,predicate,score){
+  const items=new Map();
+  for(const p of D.parts)if(p.slot===slot&&p.price>0&&!p.custom&&partAvailable(s,p.id))items.set(p.id,{spec:p,part:null});
+  for(const part of s.inventory){
+   const p=P[part.sku];if(p?.slot!==slot||!p.price||isPacked(s,part.id)||part.condition<70)continue;
+   const existing=items.get(p.id);if(!existing?.part||existing.part.condition<part.condition)items.set(p.id,{spec:p,part});
+  }
+  const candidates=[];
+  for(const {spec:p,part} of items.values()){
+   if(p.id===v.parts[slot]?.sku||!predicate(p)||fit(v,slot,p.id))continue;
+   if(slot==='trans'&&target==='Stick Shift'&&!p.manual||slot==='tires'&&target==='Small Tire'&&p.size!=='Small'||slot==='adder'&&target==='Naturally Aspirated')continue;
+   const q=partFitQuote(v,p.id,part?.condition??100),projected=q.projected;
+   if(!projected||q.status==='incompatible')continue;
+   if(projected.issues.some(x=>!m.issues.includes(x)&&(/under-rated|mismatch|does not fit|Critical component wear/i.test(x))))continue;
+   if(assigned&&m.eligible.includes(assigned)&&!projected.eligible.includes(assigned))continue;
+   if(target==='Street'&&projected.ready&&!projected.eligible.includes('Street'))continue;
+   const price=part?0:partPurchaseQuote(s,p.id).price,installCost=Math.max(0,Math.round(p.price*.025)),total=price+installCost;
+   const merit=score(p,projected);if(!Number.isFinite(merit)||merit<=0)continue;
+   candidates.push({sku:p.id,slot,brand:p.brand,name:p.name,inventoryId:part?.id??null,price,installCost,total,affordable:total<=budget,projectedET:projected.et,projectedHP:projected.hp,projectedReliability:projected.reliability,score:merit-Math.log1p(total/2500)*.22});
+  }
+  candidates.sort((a,b)=>Number(b.affordable)-Number(a.affordable)||b.score-a.score||a.total-b.total||a.sku.localeCompare(b.sku));
+  return candidates[0]||null;
+ }
+ const advice=[];
+ const push=(p,title,detail,extra={})=>advice.push({crewId:p.id,name:p.name,role:p.role,title,detail,...extra});
+ const partTip=(p,title,detail,item)=>{
+  if(!item)return false;
+  push(p,title,detail+(item.affordable?'':' This exceeds current available funds; plan the purchase rather than spending now.'),{part:item,action:'part'});return true;
+ };
+ const service=(p,slot,title,detail)=>push(p,title,detail,{action:'service',slot});
+ function mechanic(p){
+  if(weakest){const [slot,part]=weakest;service(p,slot,'Service '+label(slot).toLowerCase(),label(slot)+' is at '+part.condition+'% condition. Restore it before pushing for quicker passes.');return;}
+  const missing=D.slots.find(([slot])=>!v.parts[slot]&&['engine','trans','tires','streetTires','fuel','cooling','brakes','oil','rear','suspension','ecu','headers'].includes(slot));
+  if(missing){const [slot]=missing,item=pick(slot,()=>true,(q,x)=>q.quality*.04+(x.ready?1:0));if(partTip(p,'Complete the '+label(slot).toLowerCase(), 'This assembly is missing; finish the car before attempting a full pass.',item))return;push(p,'Finish the incomplete build','Install '+label(slot).toLowerCase()+' and check engine family compatibility.',{action:'builder'});return;}
+  if(m.issues.length){push(p,'Resolve build issues',m.issues.join(' '),{action:'builder'});return;}
+  if(m.streetability<80){
+   const slot=(installed('cooling')?.quality||0)<80?'cooling':(installed('fuel')?.dual? 'streetTires':'fuel');
+   const item=pick(slot,()=>true,(q,x)=>(x.streetability-m.streetability)*.12);
+   if(partTip(p,'Strengthen the road package','Road reliability matters just as much as a quick pass. Improve '+label(slot).toLowerCase()+' first.',item))return;
+  }
+  push(p,'Road-ready service plan','Condition is '+m.health+'%. Keep spare fluids, tools and tires ready for the next event. No urgent service stands out.',{action:'builder'});
+ }
+ for(const p of crew){
+  if(p.id==='engine-builder'){
+   if(keyClassIssue==='adder'){push(p,'Remove the power adder','Naturally Aspirated requires no power adder. Build the engine for all-motor output and test again.',{action:'remove',slot:'adder'});continue;}
+   if(target==='Street'&&m.ready&&!m.eligible.includes('Street')){push(p,'Dial back the power target','Street needs an estimated ET of 8.50 s or slower. Try a conservative tune before purchasing more power; a milder engine or adder may be needed.',{action:'builder'});continue;}
+   if(v.parts.engine&&condition('engine')<75){service(p,'engine','Refresh the engine first','Engine condition is '+condition('engine')+'%. Service the existing assembly before ordering a replacement.');continue;}
+   if(m.issues.some(x=>/under-rated/i.test(x))){push(p,'Support the existing power','The current '+m.hp.toLocaleString()+' HP estimate is beyond one or more support ratings. Upgrade the drivetrain or fuel system before adding horsepower.',{action:'builder'});continue;}
+   const engine=installed('engine'),scorePower=(q,x)=>((x.rated-m.rated)/Math.max(m.rated,300))*4+(x.reliability-m.reliability)*.035+(engine?0:q.quality*.035);
+   const candidate=pick('engine',q=>!engine||q.hp>engine.hp||q.quality>engine.quality,scorePower);
+   const adder=target!=='Naturally Aspirated'&&target!=='Street'&&engine?pick('adder',q=>(q.mult||1)>(installed('adder')?.mult||1),(q,x)=>((x.rated-m.rated)/Math.max(m.rated,300))*4+(x.reliability-m.reliability)*.025):null;
+   const best=[candidate,adder].filter(Boolean).sort((a,b)=>Number(b.affordable)-Number(a.affordable)||b.score-a.score)[0];
+   if((!engine||needsSpeed)&&best&&partTip(p,'Recommended '+label(best.slot).toLowerCase(),engine?'This fits the current engine/drivetrain combination in the game and moves the build toward '+target+'.':'Start with this compatible engine package; match the transmission and power adder to its family.',best))continue;
+   push(p,engine?'Develop the '+engine.family+' package':'Choose the engine platform',engine?('Current rated potential: '+m.rated.toLocaleString()+' HP. '+(needsSpeed?'No sensible single-part power upgrade fits without changing the supporting build. Review engine and drivetrain as a matched package.':'The current engine is competitive enough for the projected class pace. Prioritize consistency and service life.')+(target==='Naturally Aspirated'?' Stay all-motor.':'')):'Choose a class and budget before selecting an engine family; match the adder, transmission, fuel system and cooling.',{action:'builder'});
+  }else if(p.id==='trans-specialist'){
+   const cur=installed('trans'),required=Math.max(m.hp,Math.round(m.rated*.95));
+   const needs=keyClassIssue==='trans'||!cur||cur.limit<required||condition('trans')<70;
+   if(cur&&condition('trans')<70&&keyClassIssue!=='trans'&&cur.limit>=required){service(p,'trans','Service the transmission','Transmission condition is '+condition('trans')+'%. Restore it before high-power testing.');continue;}
+   if(needs){
+    const item=pick('trans',q=>q.limit>=required&&(target!=='Stick Shift'||q.manual),(q,x)=>2+Math.min(1.5,q.limit/Math.max(1,required))*.45+q.quality*.015);
+    if(partTip(p,target==='Stick Shift'?'Fit a class-legal manual':'Match the transmission to the engine','Aim for capacity above the car’s current '+m.hp.toLocaleString()+' HP output and rated potential. Choose the matching engine family.',item))continue;
+    push(p,'Rebalance engine and transmission','No single compatible '+(target==='Stick Shift'?'manual ':'')+'transmission meets the current power target. Reduce output or revise the engine family before committing.',{action:'builder'});continue;
+   }
+   const rear=installed('rear');if(!rear||rear.limit&&rear.limit<required||rear.quality<78&&m.rated>900){
+    const item=pick('rear',q=>!q.limit||q.limit>=required,(q,x)=>Math.max(0,q.quality-(rear?.quality||0))*.065+1);
+    if(partTip(p,'Strengthen the rear end','The transmission is matched; reinforce the rear axle before adding more power.',item))continue;
+   }
+   push(p,'Keep the matched drivetrain',cur.brand+' '+cur.name+' is rated for '+cur.limit.toLocaleString()+' HP in the game. Review condition after each event.',{action:'builder'});
+  }else if(p.id==='chassis-specialist'){
+   const tire=installed('tires'),susp=installed('suspension');
+   if(!tire||keyClassIssue==='tires'||m.traction<80){
+    const item=pick('tires',q=>target!=='Small Tire'||q.size==='Small',(q,x)=>Math.max(0,x.traction-m.traction)*.13+(!tire||keyClassIssue==='tires'?2:0));
+    if(partTip(p,target==='Small Tire'?'Build around small tires':'Improve tire grip','The tire package must fit your chassis and assigned class. This improves the simulated launch package.',item))continue;
+   }
+   if(!susp||susp.quality<90||m.traction<87){
+    const item=pick('suspension',()=>true,(q,x)=>Math.max(0,x.traction-m.traction)*.19+(!susp?2:0));
+    if(partTip(p,'Match the suspension to the tires','Current traction is '+m.traction+'%. Upgrade the suspension rather than relying on power alone.',item))continue;
+   }
+   push(p,'Work on launch consistency','Traction is '+m.traction+'%. Keep the existing tire/chassis setup, then compare power ramp and suspension settings at the test track.',{action:'builder'});
+  }else if(p.id==='tuner'){
+   const c=calibration(v),highPower=m.hp>1200,lowGrip=m.traction<80||highPower&&c.early>=95;
+   if(!m.ready){push(p,'Finish the build before tuning','Resolve '+(m.issues[0]||'missing assemblies')+' before trying to increase power.',{action:'builder'});continue;}
+   if(target==='Street'&&!m.eligible.includes('Street')){push(p,'Aim for the Street limit','Try the Conservative preset and recheck the estimated ET. Street must be 8.50 s or slower under the game’s rules.',{action:'builder'});continue;}
+   if(lowGrip){push(p,'Soften the launch','Try a '+(c.early>75?'75':'65')+'% early power ramp in Advanced tuning; keep the top end unchanged. Compare 60-foot times at the test track instead of changing multiple settings at once.',{action:'builder'});continue;}
+   if(m.reliability<80||v.tune==='Aggressive'){
+    push(p,'Save the race tune for planted passes','Reliability is '+m.reliability+'%. Try Balanced or Conservative for a multi-day event; only use Aggressive once the car is consistent.',{action:'builder'});continue;
+   }
+   push(p,'Test one setup change at a time','The current '+v.tune+' tune projects '+m.et.toFixed(2)+' s. Run a test pass and compare reaction, 60-foot and quarter-mile slips before changing the power ramp.',{action:'practice'});
+  }else if(p.id==='crew-chief'){
+   if(!assigned){push(p,'Choose a competition class','Assign this car a class first so the engine builder, chassis specialist and tuner can target the correct field.',{action:'class'});continue;}
+   if(target==='Ultimate Iron'&&!ironBody){push(p,'Reconsider the class assignment','This make does not qualify for Ultimate Iron under the current game rules. Choose Unlimited or a different eligible car.',{action:'class'});continue;}
+   if(!m.ready||!m.eligible.includes(target)){push(p,'Make the car eligible for '+target,(!m.ready?m.issues.join(' '):keyClassIssue==='trans'?'Fit a manual transmission.':keyClassIssue==='tires'?'Fit small race tires.':keyClassIssue==='adder'?'Remove the power adder.':'Review the estimated ET and class limitations.')+' Keep the assignment as a build goal.',{action:'builder'});continue;}
+   if(benchmark&&m.et>benchmark+.20){push(p,'Target the '+target+' field','The projected front of the field at '+nextRace.name+' is around '+benchmark.toFixed(2)+' s. Your '+m.et.toFixed(2)+' s build needs improvement. Focus on the biggest bottleneck; reserve funds for event travel and weekly payroll.',{action:'builder'});continue;}
+   push(p,'Prioritize finishing the event','Your '+m.et.toFixed(2)+' s estimate '+(benchmark?'is competitive with the '+target+' field.':'has no roster benchmark yet.')+' Check condition, test the setup and retain a repair budget before '+nextRace.name+'.',{action:'practice'});
+   }else if(p.id==='allrounder'){
+   const support=['fuel','cooling','streetTires','ecu','brakes','oil','headers'];
+   const missing=support.find(slot=>!v.parts[slot]);
+   if(missing){const item=pick(missing,()=>true,(q,x)=>q.quality*.045);if(partTip(p,'Complete the supporting systems','Install '+label(missing).toLowerCase()+' before testing.',item))continue;}
+   const worn=support.filter(slot=>v.parts[slot]&&condition(slot)<75).sort((a,b)=>condition(a)-condition(b))[0];
+   if(worn){service(p,worn,'Service the road equipment',label(worn)+' is at '+condition(worn)+'% condition. It is a better use of the budget than another power upgrade.');continue;}
+   const candidates=support.filter(slot=>!installed(slot)||installed(slot).quality<85).map(slot=>pick(slot,()=>true,(q,x)=>Math.max(0,x.streetability-m.streetability)*.14+Math.max(0,q.quality-(installed(slot)?.quality||0))*.045)).filter(Boolean).sort((a,b)=>Number(b.affordable)-Number(a.affordable)||b.score-a.score);
+   if(candidates.length&&partTip(p,'Improve supporting equipment','Prioritize '+label(candidates[0].slot).toLowerCase()+' before buying more power. Balanced road and race systems reduce avoidable problems.',candidates[0]))continue;
+   const spares=s.inventory.filter(p=>P[p.sku]?.price>0&&!isPacked(s,p.id)&&condition(P[p.sku].slot)>0).length;
+   push(p,'Organize the spare-parts inventory',spares?'There are '+spares+' unpacked assemblies in storage. Keep compatible spares for the next event instead of purchasing duplicates.':'Supporting systems are in good shape. Keep a budget for compatible spares and consumables.',{action:'builder'});
+  }else mechanic(p);
+ }
+ // Recommend a complete, editable internal-parts recipe only for supported
+ // custom families. The current engine's existing fit and class rules remain.
+ const engineAdvisor=advice.find(a=>a.crewId==='engine-builder');
+ if(engineAdvisor&&needsSpeed&&keyClassIssue!=='adder'&&target!=='Street'&&engineAdvisor.action!=='service'){
+  const dg=D.engines,installedEngine=installed('engine'),adder=installed('adder')?.id||'na',trans=installed('trans');
+  const families=(installedEngine?[installedEngine.family]:Object.keys(dg.familyDefs)).filter(f=>dg.familyDefs[f]&&(!trans?.fit||trans.fit.includes(f))&&(!P[adder]?.fit||P[adder].fit.includes(f)));
+  const recipes=[];
+  for(const family of families.slice(0,3)){
+   const foundation=dg.familyDefs[family];
+   // Economy, forged race, and high-output recipes all use the same actual
+   // custom-builder catalog and calculation. Select a feasible one by fit,
+   // projected output, quality and cash; never order it automatically.
+   for(const tier of [0,1,2]){
+    const cfg=dg.defaults(family);
+    cfg.ci=tier===0?foundation.sizes[Math.min(1,foundation.sizes.length-1)]:foundation.sizes[foundation.sizes.length-1];
+    cfg.assembly=tier===2?'pro':tier===1?'local':'self';
+    for(const [slot] of dg.steps){
+     const picks=dg.choices(family,slot).slice().sort((a,b)=>a.price-b.price);
+     const choice=tier===2?picks.slice().sort((a,b)=>b.q-a.q||b.limit-a.limit||a.price-b.price)[0]:
+      tier===1?picks.slice().sort((a,b)=>(b.q-0.0016*b.price)-(a.q-0.0016*a.price)||a.price-b.price)[0]:picks[0];
+     cfg[slot]=choice.id;
+    }
+    const q=engineBuildQuote(s,cfg,adder,cid),p=q.spec,x=q.simulated;
+    if(!x||fit(v,'engine',p.id)||x.issues.some(i=>!m.issues.includes(i)&&/under-rated|mismatch|does not fit|Critical component wear/i.test(i)))continue;
+    if(assigned&&m.eligible.includes(assigned)&&!x.eligible.includes(assigned))continue;
+    if(installedEngine&&x.rated<=m.rated*1.04&&x.reliability<=m.reliability+3)continue;
+    const total=q.purchase.price+Math.round(p.price*.025);
+    const improvement=(x.rated-m.rated)/Math.max(300,m.rated)*4+(x.reliability-m.reliability)*.04;
+    recipes.push({config:cfg,adder,name:p.name,material:p.material,components:p.components.map(c=>({label:c.label,brand:c.brand,name:c.name})),price:q.purchase.price,total,affordable:total<=budget,et:x.et,hp:x.hp,rated:x.rated,score:improvement-Math.log1p(total/2500)*.18});
+   }
+  }
+  recipes.sort((a,b)=>Number(b.affordable)-Number(a.affordable)||b.score-a.score||a.total-b.total);
+  if(recipes.length)engineAdvisor.enginePlan=recipes[0];
+ }
+ return {carId:cid,assigned,target,benchmark,eventName:nextRace.name,advice};
+}
+
 // Registration is per driver/event/year. The six existing garage class estimates
 // are provisional game rules; official tech inspection is a later module.
 function eventById(eventId){const e=D.events.find(e=>e.id===eventId);need(e&&e.race,'Choose a racing event.');return e}
@@ -374,6 +555,7 @@ function registrationIssues(s,cid,className,coDriver){
  if(!v)issues.push('Choose a car from your garage.');
  else{
    const m=metrics(v);
+   if(carClass(v)&&className!==carClass(v))issues.push('This car is assigned to '+carClass(v)+'. Choose its assigned class or edit the assignment at home.');
    if(!m.ready)issues.push(...m.issues);
    else if(!D.classes.includes(className)||!m.eligible.includes(className))issues.push('Choose a class this build qualifies for.');
  }
@@ -733,10 +915,10 @@ function eventSchedule(eventId,year){
  });
 }
 function eventEntrants(s,eventId=s.trip?.eventId,year=s.trip?.year,className=s.trip?.className,cid=s.trip?.car,modern=s.trip?.eventRules===31){
- if(!s.trip&&modern&&s.version==='0.53.1')return championshipEntrants(s,eventId,year,531);
+ if(!s.trip&&modern&&['0.53.1','0.53.2'].includes(s.version))return championshipEntrants(s,eventId,year,531);
  if(!s.trip&&modern&&s.version==='0.53')return championshipEntrants(s,eventId,year,53);
  if(s.trip?.fieldVersion===42)return s.trip.entrants||championshipEntrants(s,eventId,year,s.trip.rosterVersion||0);
- const revised=s.trip?.paceVersion===411||s.trip?.paceVersion===412||(!s.trip&&['0.41.1','0.41.2','0.42','0.43','0.43.1','0.44','0.45','0.46','0.47','0.47.1','0.47.2','0.47.3','0.47.4','0.47.5','0.48','0.48.1','0.49','0.50','0.51','0.51.1','0.52','0.53','0.53.1'].includes(s.version));
+ const revised=s.trip?.paceVersion===411||s.trip?.paceVersion===412||(!s.trip&&['0.41.1','0.41.2','0.42','0.43','0.43.1','0.44','0.45','0.46','0.47','0.47.1','0.47.2','0.47.3','0.47.4','0.47.5','0.48','0.48.1','0.49','0.50','0.51','0.51.1','0.52','0.53','0.53.1','0.53.2'].includes(s.version));
  const all=D.racers.filter(d=>d.name.toLowerCase()!==s.driver.name.toLowerCase()).map((d,i)=>({id:d.id,name:d.name,carName:rivalCar(d),className:IRON_RACERS.includes(d.id)?'Ultimate Iron':'Unlimited',base:revised?rivalRatings(d.id,year).typical:(s.trip?.paceVersion===41||!s.trip&&s.version==='0.41')?(AI_PACE[d.id]??7):(AI_BASE[d.id]??(6.6+i%7*.32))}));
  let entrants=all;
  if(modern){
@@ -1102,7 +1284,7 @@ function saveTuningLog(s,v,slip,context){
  q.entries=q.entries.slice(0,60);return id;
 }
 function validateTuningLogs(s){
- if(s.tuningLogs===undefined){need(!['0.45','0.46','0.47','0.47.1','0.47.2','0.47.3','0.47.4','0.47.5','0.48','0.48.1','0.49','0.50','0.51','0.51.1','0.52','0.53','0.53.1'].includes(s.version),'Missing tuning logs.');return;}
+ if(s.tuningLogs===undefined){need(!['0.45','0.46','0.47','0.47.1','0.47.2','0.47.3','0.47.4','0.47.5','0.48','0.48.1','0.49','0.50','0.51','0.51.1','0.52','0.53','0.53.1','0.53.2'].includes(s.version),'Missing tuning logs.');return;}
  const q=s.tuningLogs;need(q&&Number.isSafeInteger(q.next)&&q.next>=1&&Array.isArray(q.entries)&&q.entries.length<=60,'Invalid tuning log.');
  for(let i=0;i<q.entries.length;i++){const x=q.entries[i];need(x&&x.id===q.next-i-1&&x.id>=1&&typeof x.car==='string'&&typeof x.carName==='string'&&Number.isInteger(x.hour)&&x.hour>=0&&x.hour<=s.hour&&typeof x.track==='string'&&typeof x.event==='string'&&['practice','event'].includes(x.kind)&&Number.isInteger(x.day)&&x.day>=1&&EVENT_TUNES.includes(x.tune)&&(x.calibration===null||validCalibration(x.calibration))&&validNewSlip(x.slip)&&validTelemetry(x.telemetry),'Invalid pass data log.');}
 }
@@ -1810,7 +1992,7 @@ function championshipProfile(s,id,all=null){
  return {entries:results.length,finishes:averages.length,dnfs:results.length-averages.length,overallWins:results.filter(x=>x.overall===1).length,classWins:results.filter(x=>x.classRank===1).length,bestET:id==='__player__'?careerStats(s).bestET:valid.length?Math.min(...valid):null,bestAverage:averages.length?Math.min(...averages):null,titles:championshipHistory(s,events).filter(y=>y.awarded).flatMap(y=>y.champions.filter(x=>x.id===id).map(x=>({...x,year:y.year})))};
 }
 function validateWorld(s){
- if(s.worldResults===undefined){need(!['0.42','0.43','0.43.1','0.44','0.45','0.46','0.47','0.47.1','0.47.2','0.47.3','0.47.4','0.47.5','0.48','0.48.1','0.49','0.50','0.51','0.51.1','0.52','0.53','0.53.1'].includes(s.version),'Missing championship archive.');return;}
+ if(s.worldResults===undefined){need(!['0.42','0.43','0.43.1','0.44','0.45','0.46','0.47','0.47.1','0.47.2','0.47.3','0.47.4','0.47.5','0.48','0.48.1','0.49','0.50','0.51','0.51.1','0.52','0.53','0.53.1','0.53.2'].includes(s.version),'Missing championship archive.');return;}
  need(Array.isArray(s.worldResults),'Invalid championship archive.');
  const seen=new Set((s.eventResults||[]).map(eventKey));if(s.trip)seen.add(eventKey(s.trip));
  for(const e of s.worldResults){
@@ -1931,7 +2113,7 @@ function activatePRISponsors(s,year){
 }
 function seasonPlan(s,year){
  const p=s.offseason?.plans.find(p=>p.year===year),v=selected(s);
- return p||{year,carId:v?.id??null,carName:v?name(v):'',className:v?metrics(v).eligible[0]||'Unlimited':'Unlimited',goal:PRI_GOALS[0],eventIds:[]};
+ return p||{year,carId:v?.id??null,carName:v?name(v):'',className:v?carClass(v)||metrics(v).eligible[0]||'Unlimited':'Unlimited',goal:PRI_GOALS[0],eventIds:[]};
 }
 function saveSeasonPlan(s,year,patch={}){
  const current=date(s.hour).year;need(Number.isInteger(year)&&year>=current&&year<=current+1,'Only current and next seasons can be planned.');
@@ -1939,9 +2121,9 @@ function saveSeasonPlan(s,year,patch={}){
  const prior=seasonPlan(s,year),p={...copy(prior)};
  if(Object.hasOwn(patch,'carId')){
   const v=patch.carId?s.cars.find(v=>v.id===patch.carId):null;
-  need(!patch.carId||v,'Choose an owned car.');p.carId=v?.id??null;p.carName=v?name(v):'';
+  need(!patch.carId||v,'Choose an owned car.');p.carId=v?.id??null;p.carName=v?name(v):'';if(carClass(v))p.className=carClass(v);
  }
- if(Object.hasOwn(patch,'className')){need(D.classes.includes(patch.className),'Choose a valid racing class.');p.className=patch.className;}
+ if(Object.hasOwn(patch,'className')){need(D.classes.includes(patch.className),'Choose a valid racing class.');const assigned=carClass(s.cars.find(v=>v.id===p.carId));need(!assigned||patch.className===assigned,'This car is assigned to '+assigned+'. Edit its assignment in My Cars first.');p.className=patch.className;}
  if(Object.hasOwn(patch,'goal')){need(PRI_GOALS.includes(patch.goal),'Choose a valid season goal.');p.goal=patch.goal;}
  if(Object.hasOwn(patch,'eventIds')){
   need(Array.isArray(patch.eventIds)&&new Set(patch.eventIds).size===patch.eventIds.length&&patch.eventIds.every(id=>D.events.some(e=>e.race&&e.id===id)),'Choose valid racing events.');
@@ -1957,7 +2139,7 @@ function startNextSeason(s){
  return date(s.hour).year;
 }
 function validateOffseason(s){
- if(s.offseason===undefined){need(!['0.43','0.43.1','0.44','0.45','0.46','0.47','0.47.1','0.47.2','0.47.3','0.47.4','0.47.5','0.48','0.48.1','0.49','0.50','0.51','0.51.1','0.52','0.53','0.53.1'].includes(s.version),'Missing offseason history.');return;}
+ if(s.offseason===undefined){need(!['0.43','0.43.1','0.44','0.45','0.46','0.47','0.47.1','0.47.2','0.47.3','0.47.4','0.47.5','0.48','0.48.1','0.49','0.50','0.51','0.51.1','0.52','0.53','0.53.1','0.53.2'].includes(s.version),'Missing offseason history.');return;}
  const q=s.offseason;need(q&&Array.isArray(q.visits)&&Array.isArray(q.plans),'Invalid offseason history.');
  const years=new Set(),current=date(s.hour).year;
  let active=0;
@@ -2137,6 +2319,7 @@ function upgradeSave(s){
  if(s.version==='0.51.1'){s.version='0.52';s.notices.unshift('v0.52: Tire shake, wheelstand physics and throttle control.');}
  if(s.version==='0.52'){s.version='0.53';s.notices.unshift('v0.53: Unlimited car builds and class-filtered roster. New events use car-specific performance.');}
  if(s.version==='0.53'){s.version='0.53.1';s.notices.unshift('v0.53.1: Multi-car teams choose cars by event, competition and simulated garage readiness.');}
+ if(s.version==='0.53.1'){s.version='0.53.2';s.notices.unshift('v0.53.2: Assign your garage cars to classes and hire specialized crew for build advice.');}
  if(s.practice?.outing?.pending){s.practice.outing.pending=null;s.notices.unshift('Interrupted test attempt counted against the day.');}
  return validate(s);
 }
@@ -2180,12 +2363,12 @@ function validate(s){
     need(validNewSlip(p)&&p.reason!=='Mechanical breakdown'&&p.number===q.nextPass-1-i&&p.number>=1&&typeof p.car==='string'&&typeof p.carName==='string'&&Number.isInteger(p.hour)&&p.hour>=0&&p.hour<=s.hour&&surface&&p.prep===surface.prep&&typeof p.tireType==='string'&&EVENT_TUNES.includes(p.tune)&&Number.isFinite(p.potential),'Invalid practice timeslip.');
     if(p.opponent!==undefined){const r=p.opponent;need(r&&typeof r.id==='string'&&typeof r.name==='string'&&typeof r.carName==='string'&&Number.isFinite(r.et)&&r.et>=4&&r.et<=45&&Number.isFinite(r.rt)&&r.rt>=0&&r.rt<=5&&Number.isFinite(r.mph)&&r.mph>=0&&r.mph<=350,'Invalid test opponent result.');}}
  }
- if(['0.38','0.38.1','0.39','0.39.1','0.39.2','0.39.3','0.39.4','0.39.4.1','0.39.5','0.39.5.1','0.40','0.41','0.44','0.45','0.46','0.47','0.47.1','0.47.2','0.47.3','0.47.4','0.47.5','0.48','0.48.1','0.49','0.50','0.51','0.51.1','0.52','0.53','0.53.1'].includes(s.version)){
+ if(['0.38','0.38.1','0.39','0.39.1','0.39.2','0.39.3','0.39.4','0.39.4.1','0.39.5','0.39.5.1','0.40','0.41','0.44','0.45','0.46','0.47','0.47.1','0.47.2','0.47.3','0.47.4','0.47.5','0.48','0.48.1','0.49','0.50','0.51','0.51.1','0.52','0.53','0.53.1','0.53.2'].includes(s.version)){
    const q=s.practice,cfg=q.homeTrack,validCfg=c=>c&&typeof c.name==='string'&&c.name.trim()===c.name&&c.name.length>=1&&c.name.length<=80&&Number.isInteger(c.miles)&&c.miles>=1&&c.miles<=500;
    need(validCfg(cfg)&&Array.isArray(q.outings)&&q.outings.length<=30,'Invalid home test track configuration.');
    const integer=n=>Number.isSafeInteger(n)&&n>=0;
    need(q.lastDay===null||(q.lastDay&&integer(q.lastDay.day)&&q.lastDay.day<=Math.floor(s.hour/DAY)&&integer(q.lastDay.attempts)&&q.lastDay.attempts<=PRACTICE_DAY.maxAttempts),'Invalid daily test count.');
-   if(['0.44','0.45','0.46','0.47','0.47.1','0.47.2','0.47.3','0.47.4','0.47.5','0.48','0.48.1','0.49','0.50','0.51','0.51.1','0.52','0.53','0.53.1'].includes(s.version)){const d=q.destination;need(d&&(d.id==='home'||D.practiceTracks.some(t=>t.id===d.id))&&(d.miles===null||d.id!=='home'&&Number.isInteger(d.miles)&&d.miles>=1&&d.miles<=5000),'Invalid selected test track.');}
+   if(['0.44','0.45','0.46','0.47','0.47.1','0.47.2','0.47.3','0.47.4','0.47.5','0.48','0.48.1','0.49','0.50','0.51','0.51.1','0.52','0.53','0.53.1','0.53.2'].includes(s.version)){const d=q.destination;need(d&&(d.id==='home'||D.practiceTracks.some(t=>t.id===d.id))&&(d.miles===null||d.id!=='home'&&Number.isInteger(d.miles)&&d.miles>=1&&d.miles<=5000),'Invalid selected test track.');}
    const validTravel=o=>o.season===undefined?validCfg({name:o.track,miles:o.miles})&&o.travelHours===practiceTravelHours(o.miles):typeof o.track==='string'&&o.track.trim()===o.track&&o.track.length>=1&&o.track.length<=80&&(o.trackId==='home'||D.practiceTracks.some(t=>t.id===o.trackId))&&PRACTICE_SEASONS[o.season]&&['woods','palms','plains','desert'].includes(o.scenery)&&Number.isInteger(o.miles)&&o.miles>=1&&o.miles<=5000&&o.travelHours===practiceTravelHours(o.miles)+Math.max(0,Math.ceil(Math.ceil(o.miles/55)/10)-1)*12&&integer(o.travelCost)&&integer(o.overnightCost)&&integer(o.stayCost);
    const validOuting=o=>o&&typeof o.id==='string'&&typeof o.car==='string'&&typeof o.carName==='string'&&validTravel(o)&&integer(o.departedAt)&&o.arrivedAt===o.departedAt+o.travelHours&&integer(o.firstOpenAt)&&o.firstOpenAt>=o.arrivedAt&&o.firstOpenAt<=s.hour&&integer(o.days)&&o.days>=1&&integer(o.attempts)&&o.attempts<=o.days*PRACTICE_DAY.maxAttempts&&integer(o.slips)&&o.slips<=o.attempts;
    need(q.outings.every(o=>validOuting(o)&&integer(o.returnedAt)&&o.returnedAt>=o.firstOpenAt+o.travelHours&&o.returnedAt<=s.hour),'Invalid test outing history.');
@@ -2194,16 +2377,16 @@ function validate(s){
     need(o.pending===null||(o.pending&&o.pending.car===o.car&&(o.pending.opponentId??'solo')===(q.opponentId??'solo')&&validPracticeOpponent(o.pending.opponentId??'solo')&&PRACTICE_SURFACES.some(p=>p.id===o.pending.surface)&&integer(o.pending.startedAt)&&o.pending.startedAt+PRACTICE_DAY.attemptHours===s.hour&&practiceUsed(s)>0&&o.slips<o.attempts),'Invalid active test attempt.');
    }
  }
- let ids=[],add=x=>{need(typeof x.id==='string','Missing identity.');ids.push(x.id)},checkPart=p=>{add(p);need(P[p.sku]&&Number.isFinite(p.condition)&&p.condition>=0&&p.condition<=100,'Invalid part.');if(p.engineLife!==undefined){const l=p.engineLife;need(P[p.sku].slot==='engine'&&l&&['assembledAt','passes','miles','services'].every(k=>Number.isSafeInteger(l[k])&&l[k]>=0)&&l.assembledAt<=s.hour,'Invalid engine history.')}},checkCar=v=>{add(v);need(M[v.model]&&v.parts&&Array.isArray(v.history),'Invalid vehicle.');if(v.calibration!==undefined)need(validCalibration(v.calibration),'Invalid vehicle calibration.');if(v.photo!==undefined)need(validPhoto(v.photo),'Invalid vehicle photo.');if(v.appearance!==undefined){normalizeAppearance(v.appearance);need(!v.reference,'Reference appearance is locked.');}for(const [slot,p] of Object.entries(v.parts)){checkPart(p);need(P[p.sku].slot===slot,'Wrong installed component.')}};
+ let ids=[],add=x=>{need(typeof x.id==='string','Missing identity.');ids.push(x.id)},checkPart=p=>{add(p);need(P[p.sku]&&Number.isFinite(p.condition)&&p.condition>=0&&p.condition<=100,'Invalid part.');if(p.engineLife!==undefined){const l=p.engineLife;need(P[p.sku].slot==='engine'&&l&&['assembledAt','passes','miles','services'].every(k=>Number.isSafeInteger(l[k])&&l[k]>=0)&&l.assembledAt<=s.hour,'Invalid engine history.')}},checkCar=v=>{add(v);need(M[v.model]&&v.parts&&Array.isArray(v.history),'Invalid vehicle.');need(v.targetClass===undefined||D.classes.includes(v.targetClass),'Invalid car class assignment.');if(v.calibration!==undefined)need(validCalibration(v.calibration),'Invalid vehicle calibration.');if(v.photo!==undefined)need(validPhoto(v.photo),'Invalid vehicle photo.');if(v.appearance!==undefined){normalizeAppearance(v.appearance);need(!v.reference,'Reference appearance is locked.');}for(const [slot,p] of Object.entries(v.parts)){checkPart(p);need(P[p.sku].slot===slot,'Wrong installed component.')}};
  s.cars.forEach(checkCar);s.market.forEach(l=>{add(l);checkCar(l.vehicle);need(Number.isFinite(l.price)&&l.price>=0,'Invalid listing price.')});s.inventory.forEach(checkPart);
- if(['0.49','0.50','0.51','0.51.1','0.52','0.53','0.53.1'].includes(s.version)||s.engineOrders!==undefined){
+ if(['0.49','0.50','0.51','0.51.1','0.52','0.53','0.53.1','0.53.2'].includes(s.version)||s.engineOrders!==undefined){
   need(Array.isArray(s.engineOrders)&&s.engineOrders.filter(o=>o.status==='active').length<=1,'Invalid engine orders.');
   for(const o of s.engineOrders){add(o);const spec=P[o.sku];
    need(spec?.custom&&spec.slot==='engine'&&Number.isSafeInteger(o.start)&&o.start>=0&&o.start<=s.hour&&Number.isSafeInteger(o.due)&&o.due>o.start&&Number.isSafeInteger(o.cost)&&o.cost>0&&o.cost<=spec.price&&['active','complete'].includes(o.status),'Invalid custom engine order.');
    need(o.status==='active'?o.due>s.hour:o.finished===o.due&&o.finished<=s.hour&&typeof o.partId==='string','Invalid custom engine completion.');
   }
  }
- if(['0.50','0.51','0.51.1','0.52','0.53','0.53.1'].includes(s.version)||s.assemblyOrders!==undefined){
+ if(['0.50','0.51','0.51.1','0.52','0.53','0.53.1','0.53.2'].includes(s.version)||s.assemblyOrders!==undefined){
   need(Array.isArray(s.assemblyOrders)&&s.assemblyOrders.filter(o=>o.status==='active').length<=1,'Invalid assembly orders.');
   for(const o of s.assemblyOrders){add(o);const spec=P[o.sku];
    need(spec?.customAssembly&&Number.isSafeInteger(o.start)&&o.start>=0&&o.start<=s.hour&&Number.isSafeInteger(o.due)&&o.due>o.start&&Number.isSafeInteger(o.cost)&&o.cost>0&&o.cost<=spec.price&&['active','complete'].includes(o.status),'Invalid custom assembly order.');
@@ -2223,6 +2406,7 @@ function validate(s){
      if(r.status==='registered'){
        const key=r.eventId+':'+r.year;need(!active.has(key),'Duplicate registration.');active.add(key);
        need((Math.max(start,r.registeredAt)>=s.hour||s.trip?.entryId===r.id)&&s.cars.some(v=>v.id===r.car),'Active entry is past its event or missing its car.');
+       const assigned=carClass(s.cars.find(v=>v.id===r.car));need(!assigned||assigned===r.className,'Active entry conflicts with the car’s saved class assignment.');
      }else if(r.status==='completed')need(Number.isInteger(r.completedAt)&&r.completedAt>=start&&r.completedAt<=s.hour&&eventResult(s,r.id)?.returnTrip,'Invalid completed entry.');
      else if(r.status==='missed')need(Number.isInteger(r.missedAt)&&r.missedAt>Math.max(start,r.registeredAt)&&r.missedAt<=s.hour,'Invalid missed entry.');
      else need(Number.isInteger(r.withdrawnAt)&&r.withdrawnAt>=r.updatedAt&&r.withdrawnAt<=s.hour&&r.withdrawnAt<start+DAY&&r.refund===r.fee,'Invalid entry refund.');
@@ -2307,6 +2491,6 @@ function validate(s){
  need(new Set(ids).size===ids.length,'Duplicate identity in save.');need(s.cars.length<=caps(s).cars&&inventoryUsed(s)<=caps(s).storage&&activeJobs(s).length<=caps(s).bays,'Capacity exceeded.');need(s.ledger.length===0||s.ledger[0].balance===s.cash,'Ledger balance mismatch.');
  return s;
 }
-root.DRW={assemblyBuildQuote,orderAssembly,activeAssemblyOrders,engineBuildQuote,engineBuildSkill,orderEngine,activeEngineOrders,carSaleQuote,partFitQuote,isBoosted,CAL_DEFAULT,POWER_STEPS,calibration,setCalibration,tuningLogs,PRI_GOALS,priStatus,priVisit,activePRI,attendPRI,leavePRI,visitPRIHall,priAwards,revealPRIAward,priSponsorOffer,priSponsorReservations,reservePRISponsor,cancelPRISponsor,priProductPreviews,partAvailable,seasonPlan,saveSeasonPlan,startNextSeason,championshipEvents,championshipStandings,championshipHistory,championshipProfile,officialPasses,passRecords,trackRecordBook,careerBenchmark,isWeeklyEvent,rivalRatings,roadTiming,roadDepartureQuote,dayFatigue,reputation,reputationGain,sponsorOffers,sponsorOffer,signSponsor,sponsorContracts,sponsorSummary,sponsorEventQuote,partPurchaseQuote,D,P,M,C,E,T,S,ROOKIE_SKILLS,DRIVER_AVATARS,rookieProfile,money,date,eventHour,nextEvent,eventById,eventIdentity,eventSchedule,eventEntrants,activeEntrants,registration,registrationIssues,registerEvent,withdrawEvent,registeredEventStart,entryById,trailerValue,buyTrailer,sellTrailer,assignTrailer,unloadTrailer,customizeTrailer,serviceTrailer,cargoSize,isPacked,trailerLoad,spareReason,packPart,unpackPart,buyPackedPart,supplyOwned,supplyPacked,packSupply,unpackSupply,prepStatus,confirmPreparation,rig,upgradeRig,defaultTravelMiles,travelQuote,travelToEvent,setupPits,techStatus,inspectTech,racePass,submitSlip,raceClock,raceQuote,startRaceAttempt,cancelRaceAttempt,finishRaceSession,trackTuneOptions,trackTune,raceProfile,PRACTICE_SURFACES,PRACTICE_DAY,practiceTrackConfig,practiceTrackOptions,practiceDestination,setPracticeDestination,practiceCompetition,practiceDepartureQuote,practiceDepart,practiceReturnQuote,practiceReturn,practiceStayQuote,practiceStay,practicePassQuote,practiceTune,practiceStatus,practiceOpponents,setPracticeOpponent,practiceProfile,startPracticeAttempt,cancelPracticeAttempt,practicePass,raceField,currentDay,currentTrack,routeTracks,roadPlan,beginRoad,roadFuelNeeded,roadFuelQuote,refuelRoad,roadCheckpoint,driveRoad,arriveRoad,serviceOptions,servicePart,supportAvailable,supportSlots,supportStock,supportQuote,useSupport,activeService,activeRetirement,retireEvent,plannedFailure,eventFinished,eventResult,eventResultFor,previewEvent,completeEvent,packReturn,returnQuote,returnHome,careerStats,seasonPoints,name,copy,create,facility,hasEquip,caps,activeJobs,inventoryUsed,car,selected,buyCar,sellCar,valueCar,buyPart,sellPart,fit,installable,workTime,schedule,tune,metrics,upgradeGarage,buyEquipment,hire,fire,setCo,advance,testRun,cheat,validate,upgradeSave,setPhoto,validPhoto,DEFAULT_LOOK,GRAPHICS,HOOD_DECALS,appearance,paintQuote,applyAppearance};
+root.DRW={carClass,registrationClasses,setCarClass,crewAdvice,assemblyBuildQuote,orderAssembly,activeAssemblyOrders,engineBuildQuote,engineBuildSkill,orderEngine,activeEngineOrders,carSaleQuote,partFitQuote,isBoosted,CAL_DEFAULT,POWER_STEPS,calibration,setCalibration,tuningLogs,PRI_GOALS,priStatus,priVisit,activePRI,attendPRI,leavePRI,visitPRIHall,priAwards,revealPRIAward,priSponsorOffer,priSponsorReservations,reservePRISponsor,cancelPRISponsor,priProductPreviews,partAvailable,seasonPlan,saveSeasonPlan,startNextSeason,championshipEvents,championshipStandings,championshipHistory,championshipProfile,officialPasses,passRecords,trackRecordBook,careerBenchmark,isWeeklyEvent,rivalRatings,roadTiming,roadDepartureQuote,dayFatigue,reputation,reputationGain,sponsorOffers,sponsorOffer,signSponsor,sponsorContracts,sponsorSummary,sponsorEventQuote,partPurchaseQuote,D,P,M,C,E,T,S,ROOKIE_SKILLS,DRIVER_AVATARS,rookieProfile,money,date,eventHour,nextEvent,eventById,eventIdentity,eventSchedule,eventEntrants,activeEntrants,registration,registrationIssues,registerEvent,withdrawEvent,registeredEventStart,entryById,trailerValue,buyTrailer,sellTrailer,assignTrailer,unloadTrailer,customizeTrailer,serviceTrailer,cargoSize,isPacked,trailerLoad,spareReason,packPart,unpackPart,buyPackedPart,supplyOwned,supplyPacked,packSupply,unpackSupply,prepStatus,confirmPreparation,rig,upgradeRig,defaultTravelMiles,travelQuote,travelToEvent,setupPits,techStatus,inspectTech,racePass,submitSlip,raceClock,raceQuote,startRaceAttempt,cancelRaceAttempt,finishRaceSession,trackTuneOptions,trackTune,raceProfile,PRACTICE_SURFACES,PRACTICE_DAY,practiceTrackConfig,practiceTrackOptions,practiceDestination,setPracticeDestination,practiceCompetition,practiceDepartureQuote,practiceDepart,practiceReturnQuote,practiceReturn,practiceStayQuote,practiceStay,practicePassQuote,practiceTune,practiceStatus,practiceOpponents,setPracticeOpponent,practiceProfile,startPracticeAttempt,cancelPracticeAttempt,practicePass,raceField,currentDay,currentTrack,routeTracks,roadPlan,beginRoad,roadFuelNeeded,roadFuelQuote,refuelRoad,roadCheckpoint,driveRoad,arriveRoad,serviceOptions,servicePart,supportAvailable,supportSlots,supportStock,supportQuote,useSupport,activeService,activeRetirement,retireEvent,plannedFailure,eventFinished,eventResult,eventResultFor,previewEvent,completeEvent,packReturn,returnQuote,returnHome,careerStats,seasonPoints,name,copy,create,facility,hasEquip,caps,activeJobs,inventoryUsed,car,selected,buyCar,sellCar,valueCar,buyPart,sellPart,fit,installable,workTime,schedule,tune,metrics,upgradeGarage,buyEquipment,hire,fire,setCo,advance,testRun,cheat,validate,upgradeSave,setPhoto,validPhoto,DEFAULT_LOOK,GRAPHICS,HOOD_DECALS,appearance,paintQuote,applyAppearance};
 if(typeof module!=='undefined')module.exports=root.DRW;
 })(typeof globalThis!=='undefined'?globalThis:window);
