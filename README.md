@@ -1,3 +1,32 @@
+# DragRaceWeek — v0.61
+
+## All track environments
+
+Install over v0.60.1. Export your career first. Upload the updated game/data.js, game/model.js, game/race.js, **NEW game/track-expansion.js**, and README.md; upload index.html last. Banner: V0.61. Retain game/track-data.js and all previously installed assets and other files. No separate artwork files are necessary.
+
+**42 dedicated venue environments:** the five from v0.60 plus 37 original, compressed venue-specific WebP plates embedded in the single new script. Each plate is calibrated to the live lane geometry and uses an individually tuned facility silhouette, distance anchor, horizon, lighting spacing and scenery. The continuous track renderer from v0.60.1 is used for every venue: no switch from a staging image to a different downtrack scene.
+
+New venues, grouped by the existing game calendar (repeated visits reuse the venue):
+- Carolina Drag Cruise: Shadyside, Mooresville.
+- The Circuit: Tulsa, Thunder Valley.
+- Back to the Streets: Wabash Valley, Wagler, Brown County, Bunker Hill.
+- Rocky Mountain Race Week: SRCA, Kearney, Pueblo.
+- Sick Summer: Byron, Cordova, Tri-State, Great Lakes.
+- Big Sky Race Week: Yellowstone, Lost Creek, Helena, Lewistown, Hi-Line.
+- Miles of Mayhem: RAD Torque, Central Alberta, Medicine Hat, Saskatchewan International, Area 53.
+- Sick Michigan Miles: Mid-Michigan, Northern Michigan, Ubly, Lapeer.
+- HOT ROD Drag Week: National Trail, Indianapolis Raceway Park, Milan (US 131 already dedicated).
+- Sick 66: Mo-Kan, Bonne Terre, Midstate.
+- Race Week 2.0: all venues covered by the new art above.
+- Additional Test & Tune venues: Texas Motorplex and Tucson Dragway.
+
+Artwork is venue-inspired and approximate, not a surveyed reproduction or an exact model of real-life buildings, dimensions, operational status or race distances. A custom home track not in the game catalog still uses a regional fallback. No changes to calendar, rules, track prep values, conditions, cars, rivals, timing, controls, race physics, cars' class assignments or career progression.
+
+### Verification
+All 51 scheduled and practice track name spellings resolve to 42 dedicated, distinct image profiles. All 12 event simulations (84 rival entries each) matched v0.60.1 with identical test seeds. Career migration preserves the test state except for version and notice. All 37 new staging scenes and sample downtrack sequences were visually reviewed. All 42 venues passed 630 fixed-camera distance renders with identical central skyline pixels and 168 extreme steering/wheelie renders with no transparent gaps. Physical iPhone/Safari testing remains outstanding.
+
+---
+
 # DragRaceWeek — v0.60.1
 
 ## Continuous track rendering
