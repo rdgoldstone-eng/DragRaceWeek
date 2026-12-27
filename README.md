@@ -1,3 +1,40 @@
+# DragRaceWeek — v0.58
+
+## Street Class and completed real-racer roster
+
+Install over v0.57: back up your career, replace game/data.js, game/model.js, game/app.js, game/roster-data.js, game/race.js, README.md and finally index.html. No separate image uploads. Banner: V0.58.
+
+Street is our simplified 8.50-second-and-slower class, based on real Sick Street Race and Street Race 275 entrants. Existing player eligibility still uses projected ET, not a new breakout penalty. Close-to-index AI opponents now tune and aim their submitted slips at the 8.50 number; slower entrants use their individual result-calibrated pace. No Street AI slip can be quicker than 8.500. All prior events retain their previously recorded fields and pace versions.
+
+### 12 new racers (2026 completed event averages)
+
+- Eric Bjerketvedt — 2000 Chevrolet Camaro Z28: 8.50850 s average / 8.500 s best submitted (Sick Summer 2026, Sick Street Race).
+- Jeremy Ortiz — 1995 Nissan 240SX: 8.51175 s average / 8.502 s best submitted (Sick Summer 2026, Street Race 275).
+- Randy Seward — 1991 Ford Mustang: 8.51375 s average / 8.508 s best submitted (Sick Week 2026, Street Race 275).
+- Brian Acton — 1970 Chevrolet Nova: 8.52100 s average / 8.502 s best submitted (Sick Summer 2026, Sick Street Race).
+- Matt Lamphier — 1991 Mazda Miata: 8.54800 s average / 8.514 s best submitted (Sick Week 2026, Street Race 275).
+- Cameron Alley — 1997 Ford Mustang Cobra: 8.55225 s average / 8.517 s best submitted (Sick Summer 2026, Sick Street Race).
+- Richard Guido — 1965 Pontiac GTO: 8.56725 s average / 8.503 s best submitted (Sick Week 2026, Street Race 275).
+- Nick Capobianco — 1969 Chevrolet Camaro: 8.92275 s average / 8.900 s best submitted (Sick Week 2026, Street Race 275).
+- KJ Kroeger — 1994 Chevrolet S-10: 9.10500 s average / 8.891 s best submitted (Sick Summer 2026, Street Race 275).
+- Mark Mathey — 2016 Dodge Challenger Hellcat: 9.48875 s average / 9.438 s best submitted (Sick Summer 2026, Sick Street Race).
+- Joe Fritz — 2018 Chevrolet Camaro SS: 9.50750 s average / 9.417 s best submitted (Sick Summer 2026, Street Race 275).
+- Jay Hansen — 2008 Jeep Grand Cherokee SRT8: 10.77175 s average / 10.393 s best submitted (Sick Summer 2026, Sick Street Race).
+
+12 new original game-style garage portraits and distinct approximate cockpit models. Mechanical details that cannot be verified are left unconfirmed or identified as historical or factory-platform references; sim HP, weight and tire type are estimates. Every new ET anchor comes from a completed quarter-mile average in the two 2026 final-results PDFs. Richard Guido is assigned to Street based on his actual 2026 Street Race 275 finish, not duplicated in Stick Shift.
+
+### Completed roster
+
+84 named racers / 90 cars total: Unlimited 19, Ultimate Iron 23, Small Tire 12, Naturally Aspirated 12, Stick Shift 12, Street 12. A driver with multiple cars can bring only one assigned car per event. Provided the player is not a named competitor, each new event has all 84 named entrants and no fictional filler racers. Prior save archives and active fields stay intact.
+
+### Verification
+
+- Ran 60 new event fields and 290 simulated race days across five seasons. All fields contained 84 named racers (12 Street) with no filler. Each of the 12 Street targets was within 0.03 seconds of its simulated mean (maximum difference 0.0291 s); all valid Street slips obeyed the 8.500-second floor.
+- Checked 300 historical event fields and 1,450 race days against v0.57 across roster markers 54, 542, 55, 56 and 57; outputs matched exactly. The test save migration changed only the version number.
+- Verified 62 embedded WebP portraits (12 new, 50 preserved), all six class tabs, new build dialogs and cockpit body registrations. JavaScript syntax passed. Real-device Safari testing remains outstanding.
+
+---
+
 # DragRaceWeek — v0.57
 
 ## Stick Shift roster
