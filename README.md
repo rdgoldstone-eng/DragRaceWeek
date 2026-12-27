@@ -1,3 +1,19 @@
+# DragRaceWeek — v0.59.1
+
+## Owned-car menu cleanup
+
+Install over v0.59. Export your career first, replace game/data.js, game/model.js, game/app.js and README.md, then index.html last. No new images or assets.
+
+- A sale clears the sold vehicle's live/future season-plan reference and resets outstanding car-selection drafts. Historical events, results, earlier season plans, and vehicle history remain intact.
+- During loading, stale selections are cleared. A duplicate garage record is reconciled only when the identical vehicle ID, model, installed part IDs, sale-history prefix and recorded sale payment match one active previous-owner listing. No duplicate payment or new sale is performed. Different car IDs are never deleted simply because the models match. Active event entrants, test cars and workshop cars are protected.
+- The editable season planner no longer offers sold vehicles. The My Cars page lists owned vehicle instances only. A sold vehicle remains available in the marketplace and can be repurchased normally.
+- If saving fails (for example browser storage is full), a sale or other action will no longer replace the warning with a success toast.
+- All v0.59 AI behavior and historical event version markers are retained.
+
+Verified with the legacy 1973 AMC Javelin Pro Mod and 1987 Chevrolet Camaro IROC-Z models, ordinary purchase and sale, existing stale plans, a confirmed same-ID duplicate, and a separate owned car of the same model. Checked repurchase, cash and sale history preservation, old-save migration, owned-card rendering, and identical v0.59 AI event fields. Exact cause in the player's actual save remains unverified; if the cars still appear after the update, export the career from Save & Settings for targeted diagnosis.
+
+---
+
 # DragRaceWeek — v0.59
 
 ## Living AI competitors
