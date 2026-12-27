@@ -1,3 +1,48 @@
+# DragRaceWeek — v0.55
+
+## Small Tire roster
+
+Install over v0.54.2. Export a career backup first. Replace the included game files and README.md in your GitHub Pages repository, then upload index.html last. Leave all other files and assets alone. Confirm the banner reads V0.55.
+
+Small Tire now has 12 named drivers / 12 cars:
+
+- Bryant Goldstone — 1970 Chevrolet Chevelle
+- Frank Webb — 1978 Ford Fairmont Futura
+- Bob Hess Jr. — 1982 Ford Mustang
+- Bradley Arnold — 1987 Buick Regal T-Type
+- Corey Thompson — 1967 Chevrolet Chevelle
+- Richard Flint — 2000 Honda S2000
+- Jordan Boudreaux — 2002 Ford Mustang
+- Blayne Stark — 1990 Ford Mustang
+- Kevin Smith — 1979 Chevrolet Camaro (Soccer Mom)
+- Jamie Doller — 1971 Chevrolet Camaro
+- Eric Yost — 1968 Chevrolet Camaro
+- David Diehl — 1994 Ford Mustang
+
+- Eleven new matching generated garage illustrations are embedded alongside the 15 existing ones. No asset-folder uploads are necessary.
+- All 12 cars have separately labeled reference builds, sources and fictional game performance estimates. Unknown or changing specifications are marked for confirmation. Historical builds and eighth-mile event figures are not represented as current specs or measured quarter-mile performance.
+- David Diehl now has an Ultimate Iron Phoenix and a Small Tire blue Mustang. Bryant retains his three classes. Multi-car drivers still choose one car per event using competition, road reliability and preparation status. Depending on their choices, not all 12 Small Tire drivers appear at every event.
+- The new roster replaces fictional local Small Tire competitors in future event fields. Other classes are unchanged. Active event fields and past results retain their original roster version and original scoring.
+- New cockpit opponents use approximate existing body models and tailored colors (not exact 3D models); the garage art is generated and not a reference photograph. Class eligibility is a simplified game rule and does not establish eligibility in a real event.
+
+---
+
+# DragRaceWeek — v0.54.2
+
+## Bryant Goldstone — three distinct classes
+
+Install over v0.54.1 (or v0.54; the prior image fix is included). Back up your career. Replace the included files in the existing GitHub Pages repository, uploading index.html last. No assets need to be uploaded. All other files stay unchanged. Confirm V0.54.2 after redeploy.
+
+- 1953 Chevrolet Corvette — Unlimited.
+- 1973 AMC Javelin — Ultimate Iron.
+- 1970 Chevrolet Chevelle — Small Tire.
+
+Every named AI driver's available cars now have distinct class assignments. Drivers continue to select just one car for each event, accounting for event priorities, projected opponents (including local class entrants), performance and reliability. The Chevelle retains its existing historical build data and performance ratings, with small radials assumed for the new game class. This is a fictional game classification, not a claim about actual tire size or real event eligibility. Previously registered event fields, completed results, finances, and player-owned car assignments remain unchanged. Player-owned cars remain freely configurable.
+
+The 15 embedded Ultimate Iron illustrations from v0.54.1 are preserved; no separate image upload is needed.
+
+---
+
 # DragRaceWeek — v0.54.1
 
 ## Ultimate Iron image-loading hotfix
