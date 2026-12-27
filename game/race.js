@@ -1,4 +1,4 @@
-/* DragRaceWeek v0.60 — original dependency-free quarter-mile simulation and canvas cockpit. */
+/* DragRaceWeek v0.60.1 — original dependency-free quarter-mile simulation and canvas cockpit. */
 (function(root){
 'use strict';
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)), MPH=3600/5280, DIST=1320, K=2.45;
@@ -325,49 +325,99 @@ function perspectiveCamera(w,h,run,now){
  const vanX=center-16*w*.052*Math.tan(yaw);
  return {project,center,vanX,vanY,bank,yaw,lat};
 }
-// Photo-based scenery with independent foreground/canvas, projected moving track texture,
-// lane offset, wheelie pitch, stage indicators and opponent. Not a static screen mockup.
-// World-space perspective textured roadway. The mountains stay distant; asphalt,
-// track-edge blocks, guardwalls and lighting pylons advance by actual distance.
-function movingStrip(c,w,h,track,d,speed,vanX,vanY,project,quad,blend,visual){
- if(blend<=0)return;
+// One continuous photographic environment. Only the distant landscape is a
+// stationary plate. Road, walls, stand fronts, towers, lamps and markers use
+// the same world-space camera during staging, racing and shutdown.
+// The silhouettes below are normalized outlines of the existing track plates.
+// Each photographed facility has a fixed roadside anchor, rather than crossfading
+// into a different scene. Values are illustrative visual geometry, not surveys.
+const FACILITY_OUTLINES={
+ gainesville:[[0,.245],[.13,.279],[.14,.296],[.235,.329],[.236,.301],[.375,.300],[.391,.357],[.402,.382]],
+ southgeorgia:[[0,.309],[.039,.298],[.150,.285],[.205,.295],[.277,.320],[.278,.349],[.345,.367],[.389,.385]],
+ bradenton:[[0,.345],[.10,.350],[.154,.369],[.158,.332],[.220,.329],[.295,.340],[.310,.363],[.355,.380]],
+ orlando:[[0,.325],[.044,.310],[.065,.285],[.110,.267],[.142,.280],[.167,.317],[.22,.303],[.251,.320],[.282,.359],[.287,.342],[.395,.342],[.402,.383]],
+ us131:[[0,.294],[.080,.308],[.105,.281],[.195,.281],[.247,.304],[.264,.346],[.330,.367],[.383,.385]],
+ woods:[[0,.306],[.10,.313],[.15,.341],[.206,.350],[.208,.342],[.293,.344],[.312,.365],[.38,.382]],
+ plains:[[0,.317],[.07,.335],[.17,.365],[.252,.380],[.306,.350],[.337,.351],[.35,.398]],
+ desert:[[0,.299],[.05,.302],[.122,.326],[.19,.344],[.248,.382],[.29,.362],[.355,.365],[.375,.409]],
+ palms:[[0,.311],[.055,.327],[.17,.369],[.265,.385],[.300,.365],[.346,.365],[.365,.405]],
+ mountains:[[0,.254],[.08,.276],[.15,.296],[.24,.311],[.31,.33],[.352,.343]]
+};
+// Project each photographed facility as a coherent roadside object. Its
+// silhouette is clipped once as a whole, keeping the building rigid as it
+// approaches and clears the side window. Avoid magnifying distant pixels into
+// tall individual blocks (a single photograph cannot provide this depth).
+const FACILITY_STATIONS={gainesville:158,southgeorgia:142,bradenton:118,orlando:126,us131:152,woods:112,plains:95,desert:105,palms:110,mountains:130};
+function photoFacilities(c,w,h,art,visual,d,vanY,project){
+ const id=visual?.id||'mountains',outline=FACILITY_OUTLINES[id]||FACILITY_OUTLINES.woods;
+ const vx=visual?.vanish||.39,hy=visual?.horizon||.345,iw=art.naturalWidth,ih=art.naturalHeight;
+ const station=FACILITY_STATIONS[id]||125,z=station-d;
+ if(z<=1)return;
+ const extent=outline[outline.length-1][0],mid=extent*.5,s0=16/(station+16),side=-.50/(.052*s0);
+ const m=project(side,z),scale=m.s/s0;
+ // At the line, the art aligns to its original vanishing point. The entire
+ // fixture travels with a single anchor in world space, not a horizontal crop.
+ const bottom=hy+.008,baseX=m.x+w*(mid-vx-side*.052*s0),baseY=m.y-h*.055*m.s;
+ const left=baseX-mid*w*scale,right=left+extent*w*scale,top=baseY-(bottom-Math.min(...outline.map(a=>a[1])))*h*scale;
+ if(right<-2||left>w+2||top>h)return;
+ const destY=baseY-bottom*h*scale;
+ c.save();c.beginPath();
+ outline.forEach(([u,v],i)=>{const x=left+u*w*scale,y=destY+v*h*scale;if(i)c.lineTo(x,y);else c.moveTo(x,y);});
+ c.lineTo(right,baseY-h*.009*scale);c.lineTo(left,baseY);c.closePath();c.clip();
+ c.drawImage(art,0,0,iw,ih,left,destY,w*scale,h*scale);
+ c.restore();
+}
+const PHOTO_STRIPES={
+ gainesville:[.2855,.7885,-2.23,3.83],southgeorgia:[.289,.7745,-2.267,3.817],
+ bradenton:[.2875,.7815,-2.25,3.825],orlando:[.3065,.7855,-2.40,3.825],
+ us131:[.3045,.7835,-2.365,3.825],woods:[.2935,.7855,-2.30,3.84],
+ plains:[.3325,.6235,-1.85,3.08],desert:[.333,.624,-1.85,3.07],
+ palms:[.3315,.622,-1.85,3.07],mountains:[.144,.955,-2.50,4.24]
+};
+function drawPavement(c,w,h,track,visual,vanX,vanY,project){
+ const [lx,rx,ls,rs]=PHOTO_STRIPES[visual?.id||'mountains']||PHOTO_STRIPES.woods;
+ // Infer the source road's vanishing point from its actual painted stripes.
+ // Fit the same two lines to the live camera. The affine texture shares the
+ // projected lane edges and timing equipment instead of introducing a
+ // differently textured, differently aligned track after launch.
+ const hy=(lx-ls*.44-rx+rs*.48)/(rs-ls),vx=lx+ls*(hy-.44);
+ const slope=x=>{const p=project(x,0);return (p.x-vanX)/w/Math.max(.0001,(p.y-vanY)/h);};
+ const left=slope(-16),right=slope(26),A=clamp((right-left)/(rs-ls),.65,1.60),B=left-A*ls;
+ // Invert the affine x-boundaries at the top and bottom of the visible
+ // road. Overscan enough to keep the photo covering the frame even during
+ // strong steering; this also prevents exposing a gray triangular base.
+ const offsets=[-.07-vanX/w,1.07-vanX/w,-.07-vanX/w-B*.34,1.07-vanX/w-B*.34];
+ const desired=Math.max(1.05,-Math.min(...offsets)/vx,Math.max(...offsets)/(1-vx));
+ const sy=Math.max(1.12,desired/A),sx=A*sy,shear=B*sy;
+ c.save();c.clip();c.globalAlpha=.94;
+ c.transform(sx,0,shear*w/h,sy,vanX-sx*vx*w-shear*hy*w,vanY-sy*hy*h);
+ c.drawImage(track,0,0,w,h);c.restore();
+}
+function continuousStrip(c,w,h,track,d,vanX,vanY,project,quad,visual){
  const poly=(pts,color)=>{c.beginPath();pts.forEach((v,i)=>i?c.lineTo(v.x,v.y):c.moveTo(v.x,v.y));c.closePath();c.fillStyle=color;c.fill();};
- c.save();c.globalAlpha=blend;
- // Use the same scene's distant horizon. Crop toward the vanishing point
- // to leave near starting-line buildings behind without swapping climates.
- const iw=track.naturalWidth,ih=track.naturalHeight;
- const horizon=visual?.horizon||.345,vx=visual?.vanish||.39;
- // As the car clears the grandstands and timing booth, frame progressively
- // farther down the SAME plate, toward its open infield and tree line.
- const progress=clamp((d-45)/320,0,1),clear=progress*progress*(3-2*progress);
- const cropW=iw*(.64-.11*clear),nearX=iw*vx-cropW*.39;
- const cropX=clamp(nearX*(1-clear)+iw*.47*clear,0,iw-cropW);
- const skyW=w*1.18,skyH=h*.40,skyX=clamp(vanX-(iw*vx-cropX)/cropW*skyW,w-skyW,0);
- c.drawImage(track,cropX,0,cropW,ih*horizon,skyX,vanY-skyH,skyW,skyH);
+ const iw=track.naturalWidth,ih=track.naturalHeight,horizon=visual?.horizon||.345;
+ // Fixed portion of the original photograph beyond the near grandstands.
+ // This is independent of traveled distance, so clouds, far trees and hills
+ // never slide sideways, stretch, fade or switch to another background.
+ const skyW=w*1.14,skyH=h*.48,skyX=clamp(vanX-w*.39-(skyW-w)*.5,w-skyW,0);
+ c.drawImage(track,iw*.46,0,iw*.54,ih*horizon,skyX,vanY-skyH,skyW,skyH);
  const earth=visual?.ground||['#879776','#677b50','#3f5338'],surface=visual?.surface||['#6e747b','#454b55','#252a32'];
- const grass=c.createLinearGradient(0,vanY,0,h*.55);earth.forEach((color,i)=>grass.addColorStop([0,.30,1][i],color));c.fillStyle=grass;c.fillRect(0,vanY,w,h-vanY);
- const road=c.createLinearGradient(0,vanY,0,h*.55);surface.forEach((color,i)=>road.addColorStop([0,.16,1][i],color));
- quad(-16.8,68.8,0,1800,road);
- // Fine asphalt grain is deliberately stable, with gentle perspective and
- // low contrast. Scrolling high-frequency scanlines at hundreds of feet/sec
- // caused aliasing (bright streaks and flicker) on mobile displays.
- // Only identifiable pavement details and roadside objects move in world space.
- const nearY=Math.min(h*.56,vanY+h*.339),farY=vanY+h*.013,span=nearY-farY;
- if(span>0){
-  // One stable asphalt sample rather than many overlapping fractional scanlines.
-  // Clip only to the road polygon, so no pavement texture touches the sky or grass.
-  c.save();c.clip();c.globalAlpha=blend*.43;
-  c.drawImage(track,iw*.22,ih*.68,iw*.50,ih*.24,-w*.25,farY,w*1.50,span);
-  c.restore();
- }
+ const grass=c.createLinearGradient(0,vanY,0,h*.62);earth.forEach((color,i)=>grass.addColorStop([0,.30,1][i],color));c.fillStyle=grass;c.fillRect(-w*.15,vanY,w*1.3,h-vanY);
+ // True continuous track perspective: the same road boundaries, same texture,
+ // same white stripes and same guardwalls from the burnout to shutdown.
+ const road=c.createLinearGradient(0,vanY,0,h*.62);surface.forEach((color,i)=>road.addColorStop([0,.16,1][i],color));
+ quad(-16.8,68.8,0,3000,road);
+ // The original photographic pavement stays visible all the way down
+ // the track; finite projected repair patches and seams supply optic flow.
+ drawPavement(c,w,h,track,visual,vanX,vanY,project);
  // Broad, matte rubbered-in grooves remain continuous from the horizon.
  for(const x of [-6,10,36,52]){
-  quad(x-2.5,x+2.5,0,1800,'rgba(15,18,22,.10)');
-  quad(x-1.45,x+1.45,0,1800,'rgba(13,16,20,.19)');
-  quad(x-.6,x+.6,0,1800,'rgba(10,12,16,.12)');
+  quad(x-3.5,x+3.5,0,3000,'rgba(15,18,22,.09)');
+  quad(x-2.35,x+2.35,0,3000,'rgba(13,16,20,.22)');
+  quad(x-.8,x+.8,0,3000,'rgba(10,12,16,.15)');
  }
- // Double center stripe with just enough space for the timing blocks.
- for(const x of [-16,24.96,27.04,68])quad(x-.26,x+.26,0,1800,'#d7d7d0');
+ // The center divider and edge lines remain identical throughout the pass.
+ for(const x of [-16,26,68])quad(x-.27,x+.27,0,3000,'#e2e0d8');
  // Finite, irregular dark repair patches & subtle transverse seams supply
  // optic flow. Sparse features remain tied to actual distance rather than
  // drawing stretched highlights toward the player or scaling their length.
@@ -381,6 +431,7 @@ function movingStrip(c,w,h,track,d,speed,vanX,vanY,project,quad,blend,visual){
   if(k%3===0)quad(-15.5,25.5,z,z+.30,'rgba(20,23,27,'+(.23*fade)+')');
   if(k%4===0)quad(25.6,26.4,z,z+1.6,'rgba(213,212,201,'+(.46*fade)+')');
  }
+ photoFacilities(c,w,h,track,visual,d,vanY,project);
  // Concrete barrier segments and cap surfaces. Their joints and reflectors
  // shoot outward with the car's speed; distant barriers converge into the horizon.
  const wall=visual?.wall||['#bcbeb7','#b7b9b3','#e2dfd4','#757975'],accent=visual?.accent||'#82463a';
@@ -405,7 +456,6 @@ function movingStrip(c,w,h,track,d,speed,vanX,vanY,project,quad,blend,visual){
   c.strokeStyle='#535b5f';c.lineWidth=Math.max(1,w*.009*a.s);c.beginPath();c.moveTo(a.x,a.y);c.lineTo(a.x,a.y-hh);c.lineTo(a.x+(x<0?1:-1)*w*.055*a.s,a.y-hh);c.stroke();
   c.fillStyle='#e1e2d8';c.fillRect(a.x+(x<0?0:-1)*w*.06*a.s,a.y-hh-h*.014*a.s,w*.061*a.s,Math.max(1,h*.020*a.s));
  }}
- c.restore();
 }
 // The supplied cockpit artwork includes a partial wheel. Reproject only its
 // upper rim (where the orange center mark is visible), so that the mark turns
@@ -988,20 +1038,14 @@ function drawOpponent(c,w,h,project,rival,position,{cx=47,lateral=1,vertical=h*.
  }
 }
 function drawPhoto(c,w,h,run,phase,now,greenAt,p,burnout,stagePos,assets,shutdown,treeLights={},approach=1){
- const d=sceneDistance(run,phase,stagePos,approach),speed=run?.speed||0;
- // The road photo must remain intact throughout burnout, bump and staged waiting.
- const travel=run?clamp((d-3)/48,0,1):0,blend=travel*travel*(3-2*travel);
- const {project,center,vanX,vanY,yaw,bank,lat}=perspectiveCamera(w,h,run,now);
- // The view rotates around the driver's eye. The cockpit remains attached to
- // the car; near lane edges move much more than the distant horizon.
+ const d=sceneDistance(run,phase,stagePos,approach);
+ const {project,vanX,vanY,bank,lat}=perspectiveCamera(w,h,run,now);
+ // All track geometry shares the same camera. The cockpit stays attached to
+ // the car; wheelstand pitch and steering remain legitimate camera motion.
  c.save();c.translate(w*.39,vanY);c.rotate(bank);c.translate(-w*.39,-vanY);
- const dx=-Math.tan(yaw)*w*.83-lat*w*.028+(center-w*.39);
- const visual=assets.visual,vx=visual?.vanish||.39,horizon=visual?.horizon||.345;
- const zoom=Math.max(1.05+Math.min(.15,Math.max(0,d)/1200),1+Math.abs(dx/w)*3, .39/vx,(1-.39)/(1-vx));
- c.fillStyle='#375a8a';c.fillRect(-w*.09,-h*.09,w*1.18,h*1.18);
- c.drawImage(assets.track,w*.39+dx-w*zoom*vx,vanY-zoom*h*horizon,w*zoom,h*zoom);
+ c.fillStyle='#375a8a';c.fillRect(-w*.15,-h*.15,w*1.3,h*1.3);
  const quad=(a,b,z,z2,color)=>{const pts=[project(a,z),project(b,z),project(b,z2),project(a,z2)];c.beginPath();pts.forEach((v,i)=>i?c.lineTo(v.x,v.y):c.moveTo(v.x,v.y));c.closePath();c.fillStyle=color;c.fill();};
- if(blend>0)movingStrip(c,w,h,assets.track,d,speed,vanX,vanY,project,quad,blend,visual);
+ continuousStrip(c,w,h,assets.track,d,vanX,vanY,project,quad,assets.visual);
  {
   // The actual timing stripe and markers pass through the view at real distances.
   const marks=[10,60,330,660,1000,1320];
