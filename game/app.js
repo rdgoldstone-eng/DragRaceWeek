@@ -220,15 +220,15 @@ function tuningPanel(v,disabled=false){
  (disabled?'<p class="notice">Changes are unavailable while a pass is in progress or the day’s slip has been submitted.</p>':'<div class="row" style="margin-top:10px">'+action(state.trip?'Apply setup · 12 min':'Apply setup','cal-save',{id:v.id})+(v.calibration?action('Restore preset','cal-reset',{id:v.id},'secondary'):'')+'</div>')+'</details><div style="margin-top:10px">'+action('Data logs'+(G.tuningLogs(state,v.id).length?' ('+G.tuningLogs(state,v.id).length+')':''),'data-logs',{id:v.id},'secondary','block')+'</div></div>';
 }
 function dataLogTable(log){
- const t=log.telemetry,cols=['FT','ET','MPH','RPM','GEAR','POWER','GRIP','SPIN','PEDAL'];
- return '<div class="cal-scroll"><table class="cal-table"><thead><tr>'+cols.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+t.samples.map(a=>'<tr>'+[a.ft,fmtRace(a.time),fmtRace(a.mph,1),a.rpm,a.gear,a.power+'%',a.grip+'%',a.spin+'%',a.pedal+'%'].map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+ const t=log.telemetry,extended=t.samples.some(a=>a.shake!==undefined||a.wheelie!==undefined),cols=['FT','ET','MPH','RPM','GEAR','POWER','GRIP','SPIN','PEDAL',...(extended?['SHAKE','LIFT']:[])];
+ return '<div class="cal-scroll"><table class="cal-table"><thead><tr>'+cols.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+t.samples.map(a=>'<tr>'+[a.ft,fmtRace(a.time),fmtRace(a.mph,1),a.rpm,a.gear,a.power+'%',a.grip+'%',a.spin+'%',a.pedal+'%',...(extended?[a.shake===undefined?'—':a.shake+'%',a.wheelie===undefined?'—':a.wheelie+'%']:[])].map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
 }
 function logLabel(x){return '#'+x.id+' · '+x.track+' · '+(x.slip.et==null?x.slip.reason:fmtRace(x.slip.et)+' s');}
 function logSetup(x){
  const c=x.calibration||G.CAL_DEFAULT,p=x.slip,t=x.telemetry;
  return '<div class="cal-log-summary"><div class="metric-grid">'+metric('ET',fmtRace(p.et)+' s')+metric('60 ft',fmtRace(p.sixty)+' s')+metric('MPH',fmtRace(p.mph,1))+metric('Prep',t.prep+'%')+metric('Temperature',t.temperature+'°F')+metric('Preset HP',t.hp.toLocaleString())+'</div><p class="small">'+esc(x.tune)+' · '+(x.calibration?'Custom setup':'Preset only')+' · '+c.early+'/'+c.mid+'/'+c.top+'% ramp · '+esc(c.gearing)+' gearing · '+esc(c.suspension)+' suspension · '+esc(t.difficulty)+' driving</p>'+
  (p.launch?'<p class="small">'+esc(p.launch.method)+(p.launch.rpm!=null?' · '+p.launch.rpm+' RPM':'')+(p.launch.boost!=null?' · '+p.launch.boost+'% boost':'')+' · '+p.launch.charge+'% charge</p>':'')+
- (p.driving?'<p class="small">Wheelspin '+p.driving.spinSeconds.toFixed(2)+' s · Wheelie '+p.driving.wheelieSeconds.toFixed(2)+' s · Lift '+p.driving.liftSeconds.toFixed(2)+' s</p>':'')+
+ (p.driving?'<p class="small">Wheelspin '+p.driving.spinSeconds.toFixed(2)+' s · Wheelie '+p.driving.wheelieSeconds.toFixed(2)+' s · Lift '+p.driving.liftSeconds.toFixed(2)+' s</p>'+(p.driving.shakeSeconds!==undefined?'<p class="small">Tire shake '+p.driving.shakeSeconds.toFixed(2)+' s · '+p.driving.shakeEvents+' episodes · Peak front lift '+p.driving.peakWheelie+'%</p>':''):'')+
  (p.burnout?'<p class="small">Burnout '+p.burnout.seconds.toFixed(1)+' s · Heat '+p.burnout.heat+'%</p>':'')+'</div>';
 }
 function showDataLogs(cid,first=null,second=null){
@@ -243,12 +243,14 @@ function showDataLogs(cid,first=null,second=null){
  '<div class="cal-scroll"><table class="cal-table"><thead><tr><th>Split</th><th>A</th><th>B</th><th>A − B</th></tr></thead><tbody>'+[['60 ft','sixty'],['330 ft','threeThirty'],['⅛ ET','eighth'],['1000 ft','thousand'],['¼ ET','et'],['Trap MPH','mph']].map(([l,k])=>{const x=a.slip[k],y=b.slip[k],d=Number.isFinite(x)&&Number.isFinite(y)?x-y:null;return '<tr><td>'+l+'</td><td>'+fmtRace(x)+'</td><td>'+fmtRace(y)+'</td><td class="'+(d===null?'':(k==='mph'?d>0:d<0)?'green':d===0?'':'red')+'">'+(d===null?'—':(d>0?'+':'')+d.toFixed(3))+'</td></tr>'}).join('')+'</tbody></table></div><h3 style="margin-top:12px">Reference setup · B</h3>'+logSetup(b);
  }
  const p=a.slip,advice=[];
+ if(p.driving?.shakeSeconds>.12)advice.push('Tire shake detected. Compare a gentler in-game launch, better tire heat and an early throttle lift.');
+ if(p.driving?.peakWheelie>60)advice.push('Large wheelstand. Less initial throttle or early power can help keep the front end down.');
  if(p.driving?.spinSeconds>.12)advice.push('Wheelspin detected. Try reducing early power or a softer setup on a low-grip surface.');
  if(p.driving?.liftSeconds>.15)advice.push('Throttle lifts cost time. Compare runs with similar pedal inputs.');
  if(p.burnout&&p.burnout.heat>77)advice.push('Burnout heat was high; check the tire heat window.');
  if(p.reason!=='Complete')advice.push('This run did not produce a valid complete timeslip. Check the reason before changing the tune.');
  if(!advice.length)advice.push('Change one setting at a time and compare the 60 ft and trap speed on similar runs.');
- body+='<div class="hr"></div><h3>Run notes</h3><ul class="small">'+advice.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul><div class="hr"></div><h3>Checkpoint data · A</h3>'+dataLogTable(a)+(b?'<h3 style="margin-top:12px">Checkpoint data · B</h3>'+dataLogTable(b):'')+'<p class="small">Power = commanded preset percentage; grip and spin are simulated indices at each timing block. Up to 60 recent passes across all cars are retained.</p>';
+ body+='<div class="hr"></div><h3>Run notes</h3><ul class="small">'+advice.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul><div class="hr"></div><h3>Checkpoint data · A</h3>'+dataLogTable(a)+(b?'<h3 style="margin-top:12px">Checkpoint data · B</h3>'+dataLogTable(b):'')+'<p class="small">Power = commanded preset percentage; grip, spin, shake and front lift are simulated indices at each timing block. Up to 60 recent passes across all cars are retained.</p>';
  showModal('Data logs · '+G.name(v),body,action('Close','close-modal',{},'secondary'));
 }
 function builder(){let v=G.selected(state);if(!v)return heading('Car Builder','Install branded assemblies')+section('No car selected',empty('Your garage is empty','Buy a car first.',action('Shop cars','nav',{view:'market'})));
@@ -778,7 +780,7 @@ function slipCard(p,r,allowSubmit=true){
  (p.valid?'<p class="small">'+(Math.abs((p.rt+p.et)-(p.opponent.rt+p.opponent.et))<.0005?'Dead heat':Math.abs((p.rt+p.et)-(p.opponent.rt+p.opponent.et)).toFixed(3)+' s '+(p.rt+p.et<p.opponent.rt+p.opponent.et?'ahead':'behind')+' at the finish')+'</p>':''):'')+
  (p.launch?'<div class="r28-slip-notes"><span>'+esc(p.launch.method)+' launch · '+esc(p.launch.difficulty)+' driving</span>'+(p.launch.method==='Transbrake'?'<span>'+p.launch.rpm.toLocaleString()+' RPM target'+(p.launch.boost===null?'':' · '+p.launch.boost+'% boost target')+' · '+p.launch.charge+'% charge</span>':'')+'</div>':'')+
  (p.potential!==undefined&&Number.isFinite(p.et)?'<div class="r34-slip-delta"><span>Build potential '+p.potential.toFixed(2)+' s</span><b>'+(p.et>=p.potential?'+':'')+(p.et-p.potential).toFixed(3)+' s</b></div>':'')+
- (p.driving?'<div class="r33-slip-driving"><b>Pass analysis</b><div>Launch '+p.driving.launchThrottle+'% · '+esc(p.driving.mode)+' steering</div><div>Wheelspin '+p.driving.spinSeconds.toFixed(2)+' s · Wheelie '+p.driving.wheelieSeconds.toFixed(2)+' s</div><div>Lifted '+p.driving.liftSeconds.toFixed(2)+' s · Shifts '+p.driving.shifts+' · Lane offset '+p.driving.maxOffset.toFixed(1)+' ft</div>'+(p.driving.nitrousSeconds!==undefined?'<div>Nitrous '+p.driving.nitrousSeconds.toFixed(2)+' s</div>':'')+'</div>':'')+
+ (p.driving?'<div class="r33-slip-driving"><b>Pass analysis</b><div>Launch '+p.driving.launchThrottle+'% · '+esc(p.driving.mode)+' steering</div><div>Wheelspin '+p.driving.spinSeconds.toFixed(2)+' s · Wheelie '+p.driving.wheelieSeconds.toFixed(2)+' s</div><div>Lifted '+p.driving.liftSeconds.toFixed(2)+' s · Shifts '+p.driving.shifts+' · Lane offset '+p.driving.maxOffset.toFixed(1)+' ft</div>'+(p.driving.shakeSeconds!==undefined?'<div>Tire shake '+p.driving.shakeSeconds.toFixed(2)+' s · '+p.driving.shakeEvents+' episodes · Peak front lift '+p.driving.peakWheelie+'%</div>':'')+(p.driving.nitrousSeconds!==undefined?'<div>Nitrous '+p.driving.nitrousSeconds.toFixed(2)+' s</div>':'')+'</div>':'')+
  (p.reason&&p.et===null?'<p class="small">'+esc(reason)+(p.failureSlot?' · '+esc(D.slots.find(x=>x[0]===p.failureSlot)?.[1]||p.failureSlot):'')+' · '+Math.round(p.distance||0)+' ft completed</p>':'')+
  (p.logId&&state.tuningLogs?.entries.some(x=>x.id===p.logId&&state.cars.some(v=>v.id===x.car))?action('View data log','data-logs',{id:state.tuningLogs.entries.find(x=>x.id===p.logId).car,log:p.logId},'secondary','block'):'')+
  (allowSubmit&&r.submitted===null&&valid?action('Submit this timeslip','race-submit',{n:p.number},'secondary','block'):'')+'</article>';
@@ -830,6 +832,8 @@ function practiceAdvice(p){
   if(p.burnout.heat>w.max)tips.push('Tire heat was high. Back off when the burnout indicator reaches TIRES READY.');
  }
  if(p.launch?.method==='Transbrake'&&p.launch.charge<75)tips.push('Launch charge was low. Hold yellow and gas while the tree is counting down.');
+ if(p.driving?.shakeSeconds>.12)tips.push('Tire shake: briefly release the in-game gas pedal, then ease back into power. Sliding down the held gas pedal reduces throttle.');
+ if(p.driving?.peakWheelie>60)tips.push('Large wheelstand: ease off the gas to settle the front end and regain steering response.');
  if(p.driving?.spinSeconds>.6)tips.push('Wheelspin cost time. Try the Balanced tune, better track prep or a softer launch setting.');
  if(p.driving?.maxOffset>3&&p.reason!=='Lane violation'&&p.reason!=='Wreck')tips.push('Large lane corrections: use a lighter touch on the steering slider.');
  if(p.shutdown&&(p.shutdown.chuteAt===null||!p.shutdown.braked||p.shutdown.status!=='Complete'))tips.push('Finish shutdown by releasing gas, tapping CHUTES and holding BRAKE until the car stops.');

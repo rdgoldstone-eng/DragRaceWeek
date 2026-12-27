@@ -1,4 +1,4 @@
-/* DragRaceWeek v0.51 — original dependency-free quarter-mile simulation and canvas cockpit. */
+/* DragRaceWeek v0.52 — original dependency-free quarter-mile simulation and canvas cockpit. */
 (function(root){
 'use strict';
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)), MPH=3600/5280, DIST=1320, K=2.45;
@@ -43,7 +43,7 @@ function launchPower(l){return l?.method==='Transbrake'?clamp(.94+(l.rpm-4000)/1
 function create(profile,rt=0){
  const et=clamp(profile.et,5.3,30),base=curve(et),ratio=(profile.calibration?.gearing==='Short'?.975:profile.calibration?.gearing==='Tall'?1.025:1)*(profile.axleRatio?clamp(3.5/profile.axleRatio,.96,1.04):1);
  const vmax=base.vmax*ratio,rate=base.rate/(ratio*ratio);
- return {profile:{...profile,et},rt,rate,vmax,time:0,distance:0,speed:0,x:0,sideSpeed:0,spin:0,wheelie:0,throttle:0,steer:0,steerFiltered:0,peakSpeed:0,gear:1,manualShift:!!profile.manual,shiftTime:0,bogTime:0,shifts:0,nitrousActive:false,nitrousSeconds:0,spinSeconds:0,wheelieSeconds:0,liftSeconds:0,maxOffset:0,launchThrottle:null,samples:[],mode:'Unknown',done:false,reason:null,splits:{sixty:null,threeThirty:null,eighth:null,eighthMph:null,thousand:null,et:null,mph:null}};
+ return {profile:{...profile,et},rt,rate,vmax,time:0,distance:0,speed:0,x:0,sideSpeed:0,spin:0,wheelie:0,shake:0,shakeLoad:0,shakeActive:false,shakeClear:0,shakeSeconds:0,shakeEvents:0,peakWheelie:0,throttle:0,steer:0,steerFiltered:0,peakSpeed:0,gear:1,manualShift:!!profile.manual,shiftTime:0,bogTime:0,shifts:0,nitrousActive:false,nitrousSeconds:0,spinSeconds:0,wheelieSeconds:0,liftSeconds:0,maxOffset:0,launchThrottle:null,samples:[],mode:'Unknown',done:false,reason:null,splits:{sixty:null,threeThirty:null,eighth:null,eighthMph:null,thousand:null,et:null,mph:null}};
 }
 function gearCount(p){return clamp(Math.round(p.gears||3),2,6)}
 function shiftPoint(r,gear=r.gear){const n=gearCount(r.profile);return (.29+.60*(gear/n)**.75)*(r.profile.calibration?.gearing==='Short'?.965:r.profile.calibration?.gearing==='Tall'?1.035:1);}
@@ -107,9 +107,35 @@ function step(r,dt,pedal,steering,assisted=false,nitrousHeld=false){
   const delivered=sim?clamp(requested,0,1):clamp(Math.min(requested,cap+Math.max(0,allowance)),0,1);
   const excess=Math.max(0,delivered-cap),spinTarget=clamp(excess/(p.tireType==='Radial'?.22:.27),0,1);
   r.spin+=(spinTarget-r.spin)*Math.min(1,h*(spinTarget>r.spin?11:delivered<cap-.03?16:sim?4.5:9));
-  const wheelieTarget=p.tireSize==='Big'&&p.tireType==='Slick'?
-   clamp((p.hp/Math.max(1000,p.weight)-.72)*2.1,0,1)*clamp((delivered-cap+.055)*5,0,1)*clamp(1-speedRatio/.30,0,1)*(1-r.spin*.35):0;
-  r.wheelie+=(wheelieTarget-r.wheelie)*Math.min(1,h*(wheelieTarget>r.wheelie?8:9));
+  // Tire shake is a recoverable oscillation of traction under load, not a
+  // random failure or a cosmetic effect. A sustained lift unloads the tire.
+  const ratio=p.hp/Math.max(1000,p.weight)*shotScale;
+  const strong=clamp((ratio-.48)*1.65,0,1.30),early=clamp(1-speedRatio/.65,0,1);
+  const threshold=casual?.22:sim?.045:.087;
+  const tireStress=(p.tireType==='Slick'?1.06:p.tireType==='Radial'?.88:.75)*(1+Math.max(0,90-(p.tireCondition??90))*.006);
+  const shakeDemand=clamp((requested-cap-threshold)*8.2*strong*tireStress*early,0,1);
+  r.shakeLoad+=(shakeDemand-r.shakeLoad)*Math.min(1,h*(shakeDemand>r.shakeLoad?10:7));
+  if(!r.shakeActive&&r.shakeLoad>.21&&speedRatio<.52&&r.distance<220){r.shakeActive=true;r.shakeClear=0;r.shakeEvents++;}
+  if(r.shakeActive){
+   // Briefly unloading or easing below available grip clears the shake.
+   // At road speed the launch-related oscillation also naturally subsides.
+   const unloaded=throttle<.32||requested<cap*.89;
+   r.shakeClear=unloaded?r.shakeClear+h:Math.max(0,r.shakeClear-h*2);
+   if(r.shakeClear>.15||speedRatio>.64||r.distance>330){r.shakeActive=false;r.shakeLoad=0;r.shakeClear=0;}
+  }
+  const shakeTarget=r.shakeActive?clamp(.48+r.shakeLoad*.55,.48,1)*clamp((.66-speedRatio)/.26,0,1):0;
+  r.shake+=(shakeTarget-r.shake)*Math.min(1,h*(shakeTarget>r.shake?14:13));
+  if(r.shake>.18)r.shakeSeconds+=h;
+  // Strong traction transfers load rearward. A small-tire car can lift too,
+  // but on a weak surface it tends to spin or shake before it wheelstands.
+  const hooked=clamp((cap-.55)/.38,0,1)*(1-r.spin*.63)*(1-r.shake*.70);
+  const liftPower=clamp((ratio-.55)*1.48,0,1.25);
+  const leverage=p.tireSize==='Big'&&p.tireType==='Slick'?1:p.tireType==='Radial'?.72:.60;
+  const suspension=p.calibration?.suspension==='Soft'?1.13:p.calibration?.suspension==='Firm'?.86:1;
+  const launchWindow=clamp(1-speedRatio/.40,0,1);
+  const wheelieTarget=clamp(liftPower*hooked*leverage*suspension*clamp((delivered-.48)*2.55,0,1.25)*launchWindow*(l?.method==='Transbrake'?clamp(.97+(lp-.94)*1.8,.8,1.28):.93)*(casual?.70:1),0,1);
+  r.wheelie+=(wheelieTarget-r.wheelie)*Math.min(1,h*(wheelieTarget>r.wheelie?8:throttle<.5?15:7.5));
+  r.peakWheelie=Math.max(r.peakWheelie,r.wheelie);
   if(r.spin>.18)r.spinSeconds+=h;if(r.wheelie>.18)r.wheelieSeconds+=h;if(throttle<.2)r.liftSeconds+=h;
   if(!r.manualShift&&r.gear<gearCount(p)&&speedRatio>=shiftPoint(r)&&r.shiftTime<=0){r.gear++;r.shifts++;r.shiftTime=.055;}
   const limiter=r.manualShift&&r.gear<gearCount(p)&&speedRatio>shiftPoint(r)*1.015;
@@ -117,23 +143,24 @@ function step(r,dt,pedal,steering,assisted=false,nitrousHeld=false){
   r.shiftTime=Math.max(0,r.shiftTime-h);r.bogTime=Math.max(0,r.bogTime-h);
   const surface=clamp(1-Math.max(0,96-(p.prep??90))*.0018-((p.surface??.5)*.018)-Math.max(0,Math.abs((p.temperature??75)-75)-12)*.00065,.86,1);
   // Uncontrolled spin wastes torque; a timely lift or partial pedal hooks the tire again.
-  const grip=(1-r.spin*(sim?.62:.36))*(1-r.wheelie*.10),effective=Math.min(delivered,cap)*grip*powerCut*surface*(casual?.987:1);
+  const shakeCut=1-r.shake*(casual?.38:sim?.79:.68);
+  const grip=(1-r.spin*(sim?.62:.36))*(1-r.wheelie*.075-Math.max(0,r.wheelie-.50)*.62)*shakeCut,effective=Math.min(delivered,cap)*grip*powerCut*surface*(casual?.987:1);
   const scrub=1-Math.min(.075,Math.abs(r.sideSpeed)*.008+Math.abs(r.x)*.003)+(p.calibration?.suspension==='Firm'?.004*speedRatio:p.calibration?.suspension==='Soft'?-.007*speedRatio:0);
   const accel=effective*(r.vmax-r.speed)*r.rate*scrub-(1-throttle)*(3.5+r.speed*.018);
   r.speed=Math.max(0,r.speed+accel*h);r.peakSpeed=Math.max(r.peakSpeed,r.speed);
   const cmd=assisted?clamp(-r.x*.29-r.sideSpeed*.11,-1,1):clamp(Number(steering)||0,-1,1);
   r.steerFiltered+=(cmd-r.steerFiltered)*Math.min(1,h*(sim?13:8));
   const bias=p.driftBias??.55,phase=p.driftPhase??0;
-  const wander=(bias*1.7+Math.sin(oldT*1.92+phase)*.9+Math.sin(oldT*.77+phase*.6)*.6)*( .7+speedRatio*1.65+r.spin*2.4+r.wheelie*.9)*(1.16-(p.control??30)/250);
+  const wander=(bias*1.7+Math.sin(oldT*1.92+phase)*.9+Math.sin(oldT*.77+phase*.6)*.6)*( .7+speedRatio*1.65+r.spin*2.4+r.wheelie*1.15+r.shake*1.6)*(1.16-(p.control??30)/250);
   const stability=sim?1:casual?.18:.34,centering=sim?0:(casual?.56:.32)*(1-r.spin*.55)*(1-Math.abs(cmd)*.65);
-  const desired=r.steerFiltered*(sim?4.2+speedRatio*7.1:2.9+speedRatio*3.8)*(1-r.wheelie*.60)+wander*stability-r.x*centering;
+  const desired=r.steerFiltered*(sim?4.2+speedRatio*7.1:2.9+speedRatio*3.8)*(1-r.wheelie*.78)*(1-r.shake*.25)+wander*stability-r.x*centering;
   r.sideSpeed+=(desired-r.sideSpeed)*Math.min(1,h*(4.1+(p.suspension??75)*.015));r.x+=r.sideSpeed*h*clamp(r.speed/28,0,1);r.maxOffset=Math.max(r.maxOffset,Math.abs(r.x));r.time+=h;
   r.distance+=(oldV+r.speed)*.5*h;r.throttle=throttle;r.steer=cmd;
   for(const [key,mark] of checkpoints){
    if(r.splits[key]===null&&oldD<mark&&r.distance>=mark){
     const f=(mark-oldD)/(r.distance-oldD),t=oldT+h*f,v=oldV+(r.speed-oldV)*f;
     r.splits[key]=t;
-    if(p.captureTelemetry){const pct=x=>Math.round(clamp(x,0,1)*100);r.samples.push({ft:mark,time:Number(t.toFixed(3)),mph:Number((v*MPH).toFixed(2)),rpm:Math.round(rpmFraction(r)*7200),gear:r.gear,power:pct(tunePower(p,mark)),grip:pct(cap),spin:pct(r.spin),pedal:pct(throttle)});}
+    if(p.captureTelemetry){const pct=x=>Math.round(clamp(x,0,1)*100);r.samples.push({ft:mark,time:Number(t.toFixed(3)),mph:Number((v*MPH).toFixed(2)),rpm:Math.round(rpmFraction(r)*7200),gear:r.gear,power:pct(tunePower(p,mark)),grip:pct(cap),spin:pct(r.spin),pedal:pct(throttle),shake:pct(r.shake),wheelie:pct(r.wheelie)});}
     if(key==='eighth')r.splits.eighthMph=v*MPH;
     if(key==='et'){r.splits.mph=v*MPH;r.distance=DIST;r.time=t;r.speed=v;r.done=true;r.reason=r.rt<0?'Red light':'Complete';}
    }
@@ -144,11 +171,11 @@ function step(r,dt,pedal,steering,assisted=false,nitrousHeld=false){
  }
  return r;
 }
-function result(r){const round=(n,d=3)=>n===null?null:Number(n.toFixed(d));return {rt:round(r.rt),sixty:round(r.splits.sixty),threeThirty:round(r.splits.threeThirty),eighth:round(r.splits.eighth),eighthMph:round(r.splits.eighthMph,2),thousand:round(r.splits.thousand),et:round(r.splits.et),mph:round(r.splits.mph,2),valid:r.reason==='Complete'&&r.rt>=0,reason:r.reason||'Aborted',...(r.failureSlot?{failureSlot:r.failureSlot}:{}),distance:r.splits.et===null?Math.min(1319.9,round(r.distance,1)):1320,driving:{mode:r.mode,shifts:r.shifts,spinSeconds:round(r.spinSeconds,2),wheelieSeconds:round(r.wheelieSeconds,2),liftSeconds:round(r.liftSeconds,2),maxOffset:round(r.maxOffset,2),launchThrottle:Math.round((r.launchThrottle||0)*100),...(r.profile.nitrous?{nitrousSeconds:round(r.nitrousSeconds,2)}:{})},...(r.profile.launch?{launch:{...r.profile.launch,difficulty:difficulty(r.profile)}}:{}),...(r.profile.captureTelemetry?{telemetry:{prep:r.profile.prep??90,temperature:r.profile.temperature??75,hp:r.profile.hp??0,difficulty:difficulty(r.profile),samples:r.samples.slice()}}:{})};}
+function result(r){const round=(n,d=3)=>n===null?null:Number(n.toFixed(d));return {rt:round(r.rt),sixty:round(r.splits.sixty),threeThirty:round(r.splits.threeThirty),eighth:round(r.splits.eighth),eighthMph:round(r.splits.eighthMph,2),thousand:round(r.splits.thousand),et:round(r.splits.et),mph:round(r.splits.mph,2),valid:r.reason==='Complete'&&r.rt>=0,reason:r.reason||'Aborted',...(r.failureSlot?{failureSlot:r.failureSlot}:{}),distance:r.splits.et===null?Math.min(1319.9,round(r.distance,1)):1320,driving:{mode:r.mode,shifts:r.shifts,spinSeconds:round(r.spinSeconds,2),wheelieSeconds:round(r.wheelieSeconds,2),shakeSeconds:round(r.shakeSeconds,2),shakeEvents:r.shakeEvents,peakWheelie:Math.round(r.peakWheelie*100),liftSeconds:round(r.liftSeconds,2),maxOffset:round(r.maxOffset,2),launchThrottle:Math.round((r.launchThrottle||0)*100),...(r.profile.nitrous?{nitrousSeconds:round(r.nitrousSeconds,2)}:{})},...(r.profile.launch?{launch:{...r.profile.launch,difficulty:difficulty(r.profile)}}:{}),...(r.profile.captureTelemetry?{telemetry:{prep:r.profile.prep??90,temperature:r.profile.temperature??75,hp:r.profile.hp??0,difficulty:difficulty(r.profile),samples:r.samples.slice()}}:{})};}
 const API={create,step,result,tunePower,createLaunch,stepLaunch,launchPower,shift,canShift,shiftPoint,rpmFraction,gripLimit,tiltCommand,heatWindow,referenceDistance,MPH,createBurnout,stepBurnout,burnoutResult,heatLabel,createShutdown,pullChute,stepShutdown,shutdownResult};
 function open(opts){
  const STAGE_WAIT=1.10,AMBER_HOLD=.65,TREE_TOTAL=STAGE_WAIT+3*AMBER_HOLD;
- const {profile,onResult,onCancel}=opts, canTransbrake=!!profile.transbrake&&!profile.manual;
+ const {profile,onResult,onCancel}=opts, reducedMotion=typeof window.matchMedia==='function'&&window.matchMedia('(prefers-reduced-motion: reduce)').matches, canTransbrake=!!profile.transbrake&&!profile.manual;
  const method=canTransbrake&&profile.launchPreference!=='Conventional'?'Transbrake':'Conventional';
  const launch=createLaunch(profile,profile.launchRPM??(profile.tune==='Conservative'?3000:4000),profile.launchBoost??(profile.tune==='Aggressive'?80:profile.tune==='Conservative'?40:60));
  let nitrousPointer=null,nitrousHeld=false,keyNitrous=false;
@@ -162,9 +189,10 @@ function open(opts){
  '<div class="r51-wheel-controls"><button class="r51-round r51-trans" id="r27-transbrake" type="button" aria-label="Pre-stage">PRE&#10;STAGE</button>'+(profile.nitrous?'<button class="r51-round r51-nitrous" id="r27-nitrous" type="button" aria-label="Hold nitrous during the pass" aria-pressed="false" disabled>N₂O</button>':'')+'</div>'+
  (profile.manual?'<div class="r51-shifter" aria-label="Gear shift"><button class="r51-shift" id="r27-shift-up" type="button" aria-label="Shift up" disabled><span aria-hidden="true">↑</span></button><span class="r51-gear-display"><b id="r27-gear">G1</b><small id="r27-shift-mode" class="r51-shift-mode">MAN</small></span><button class="r51-shift" id="r27-shift-down" type="button" aria-label="Shift down" disabled><span aria-hidden="true">↓</span></button></div>':'')+
  '<div class="r51-pedal-controls"><button class="r51-pedal r51-gas" id="r27-gas" type="button" aria-label="Gas pedal"><span>GAS</span></button><button class="r51-pedal r51-brake" id="r27-brake" type="button" aria-label="Brake pedal"><span>BRAKE</span></button></div>'+
- '<div class="r35-options" id="r27-options" hidden><div><h2>Cockpit settings</h2><p>Steering</p><div class="r35-mode"><button id="r27-touch" type="button">Touch</button><button id="r27-tilt" type="button">Tilt</button><button id="r27-assist" type="button">Assist</button></div><p id="r27-mode-note"></p><button id="r27-calibrate" type="button">Recenter tilt</button>'+(profile.manual?'<p>Manual transmission · use blue arrows to shift.</p>':'')+(profile.nitrous?'<p>Nitrous: hold orange N₂O and gas during your pass.</p>':'')+'<button id="r27-resume" type="button">Resume</button><button id="r27-leave" type="button">Return to pits</button></div></div></div>';
+ '<div class="r35-options" id="r27-options" hidden><div><h2>Cockpit settings</h2><p>Steering</p><div class="r35-mode"><button id="r27-touch" type="button">Touch</button><button id="r27-tilt" type="button">Tilt</button><button id="r27-assist" type="button">Assist</button></div><p id="r27-mode-note"></p><p>Slide down the gas pedal to reduce throttle. Lift briefly if the tires shake.</p><button id="r27-calibrate" type="button">Recenter tilt</button>'+(profile.manual?'<p>Manual transmission · use blue arrows to shift.</p>':'')+(profile.nitrous?'<p>Nitrous: hold orange N₂O and gas during your pass.</p>':'')+'<button id="r27-resume" type="button">Resume</button><button id="r27-leave" type="button">Return to pits</button></div></div></div>';
  document.body.appendChild(el);document.body.style.overflow='hidden';
  const get=id=>el.querySelector('#r27-'+id),canvas=get('canvas'),ctx=canvas.getContext('2d'),tb=get('transbrake'),gb=get('gas'),bb=get('brake'),sb=get('steering'),cb=get('chute'),options=get('options'),nb=get('nitrous'),up=get('shift-up'),down=get('shift-down');
+ const pedalLabel=gb.querySelector('span');
  const assets={};if(typeof Image!=='undefined'){
    for(const [key,file] of [['track','strip-v035.webp'],['cockpit','cockpit-v035.webp']]){const img=new Image();img.src='assets/racing/'+file+'?v=0.35';assets[key]=img;}
    const sprite=OPPONENT_SPRITES[profile.opponent?.appearance?.raceArt];
@@ -228,8 +256,9 @@ function open(opts){
  listen(window,'keyup',e=>{const k=e.code;if(k==='Space')keyGas=false;if(k==='KeyS')keyPartial=false;if(k==='KeyB')releaseTrans(false);if(k==='KeyD')keyBrake=false;if(k==='KeyN'){keyNitrous=false;if(nb&&!nitrousHeld){nb.classList.remove('held');nb.setAttribute('aria-pressed','false');}}if(k==='ArrowLeft'||k==='ArrowDown')left=false;if(k==='ArrowRight'||k==='ArrowUp')right=false;});
  listen(window,'blur',resetInputs);
  listen(document,'visibilitychange',()=>{if(document.hidden){if(phase==='shutdown')finishPass('Interrupted');else if(phase==='run'||phase==='tree'){close();onCancel?.('Attempt canceled when app was backgrounded.');}}});
- function renderScene(now){const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight),dpr=Math.min(1.6,window.devicePixelRatio||1),size=w+'x'+h+'@'+dpr;if(lastSize!==size){lastSize=size;canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);}ctx.setTransform(dpr,0,0,dpr,0,0);const v=shutdown&&run?{...run,distance:1320+shutdown.distance,speed:shutdown.speed,spin:0,wheelie:0,steerFiltered:(run.steerFiltered||0)*Math.exp(-shutdown.seconds*2),sideSpeed:(run.sideSpeed||0)*Math.exp(-shutdown.seconds*2)}:run;
-  if(assets.track?.complete&&assets.track.naturalWidth&&assets.cockpit?.complete&&assets.cockpit.naturalWidth)drawPhoto(ctx,w,h,v,phase,now,greenAt,profile,burnout,stagePos,assets,shutdown,treeLights,approach);else draw(ctx,w,h,v,phase==='burnout'?'burnout-active':phase,now,greenAt,profile,burnout,shutdown,stagePos,treeLights,approach,assets);
+ function renderScene(now){const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight),dpr=Math.min(1.6,window.devicePixelRatio||1),size=w+'x'+h+'@'+dpr;if(lastSize!==size){lastSize=size;canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);}ctx.setTransform(dpr,0,0,dpr,0,0);const v=shutdown&&run?{...run,distance:1320+shutdown.distance,speed:shutdown.speed,spin:0,wheelie:0,shake:0,steerFiltered:(run.steerFiltered||0)*Math.exp(-shutdown.seconds*2),sideSpeed:(run.sideSpeed||0)*Math.exp(-shutdown.seconds*2)}:run;
+  const view=reducedMotion&&v?{...v,shake:v.shake*.18}:v;
+  if(assets.track?.complete&&assets.track.naturalWidth&&assets.cockpit?.complete&&assets.cockpit.naturalWidth)drawPhoto(ctx,w,h,view,phase,now,greenAt,profile,burnout,stagePos,assets,shutdown,treeLights,approach);else draw(ctx,w,h,view,phase==='burnout'?'burnout-active':phase,now,greenAt,profile,burnout,shutdown,stagePos,treeLights,approach,assets);
  }
  function frame(now){if(done)return;const dt=clamp((now-last)/1000,0,.12);last=now;let speed=0,rpm=1000;
   if(!options.hidden){renderScene(now);raf=requestAnimationFrame(frame);return;}
@@ -254,12 +283,13 @@ function open(opts){
   if(phase==='run'){
    const braking=brake||keyBrake;run.mode=manual?'Touch':mode;step(run,dt,braking?0:currentPedal(),steer,mode==='Assisted'&&!manual,nitrousHeld||keyNitrous);if(braking&&!run.done)run.speed=Math.max(0,run.speed-25*dt);speed=run.speed*MPH;rpm=Math.round(rpmFraction(run)*7200);
    lights({green:run.rt>=0,red:run.rt<0});setGearReadout('G'+run.gear);
-   status(run.rt<0?'RED LIGHT':Math.abs(run.x)>3.4?'CORRECT YOUR LINE':run.wheelie>.42?'WHEELIE':run.spin>.34?'WHEELSPIN · LIFT':run.manualShift&&rpmFraction(run)>.96&&run.gear<gearCount(profile)?'SHIFT NOW':'');
+   status(run.rt<0?'RED LIGHT':Math.abs(run.x)>3.4?'CORRECT YOUR LINE':run.shake>.24?'TIRE SHAKE · LIFT':run.wheelie>.58?'WHEELIE · EASE GAS':run.wheelie>.30?'WHEELIE':run.spin>.34?'WHEELSPIN · LIFT':run.manualShift&&rpmFraction(run)>.96&&run.gear<gearCount(profile)?'SHIFT NOW':'');
    syncGearControls();if(nb)nb.classList.toggle('firing',run.nitrousActive);
    if(run.done){timedSlip=result(run);timedSlip.burnout=run.profile.burnout;if(timedSlip.et===null){finishPass();return;}phase='shutdown';shutdown=createShutdown(run.speed,profile.brakeQuality);gas=0;keyGas=keyPartial=false;gb.disabled=true;gb.classList.remove('held');tb.disabled=true;cb.disabled=false;if(nb){nb.disabled=true;nb.classList.remove('firing');resetNitrous();}syncGearControls();setGearReadout('N');}
   }
   if(phase==='shutdown'){stepShutdown(shutdown,dt,brake||keyBrake);speed=shutdown.speed*MPH;status(timedSlip.et.toFixed(3)+' s · '+(shutdown.chuteAt===null?'PULL CHUTES':'CHUTES OUT'));if(shutdown.done){finishPass(shutdown.status);return;}}
-  get('speed').textContent=String(Math.round(speed));get('rpm-value').textContent=String(rpm);get('rpm').style.width=clamp(rpm/7200*100,0,100)+'%';
+  if(pedalLabel){const pedal=currentPedal(),label=pedal>0&&!gb.disabled?Math.round(pedal*100)+'%':'GAS';if(pedalLabel.textContent!==label)pedalLabel.textContent=label;}
+   get('speed').textContent=String(Math.round(speed));get('rpm-value').textContent=String(rpm);get('rpm').style.width=clamp(rpm/7200*100,0,100)+'%';
 
   renderScene(now);raf=requestAnimationFrame(frame);
  }
@@ -276,10 +306,10 @@ function cameraMotion(run){
  return {lat:run?.x||0,yaw,bank};
 }
 function perspectiveCamera(w,h,run,now){
- const speed=run?.speed||0,spin=run?.spin||0,wheelie=run?.wheelie||0;
+ const speed=run?.speed||0,spin=run?.spin||0,wheelie=run?.wheelie||0,shake=run?.shake||0;
  const motion=clamp(speed/(220/MPH),0,1),{lat,yaw,bank}=cameraMotion(run);
  const jitter=motion*(Math.sin(now*.022)*.00065+Math.sin(now*.038)*.00025)+spin*Math.sin(now*.041)*.003;
- const center=w*(.39+jitter),vanY=h*.265+wheelie*h*.088+Math.sin(now*.027)*motion*h*.0008-(run?.shiftTime||0)*h*.035;
+ const center=w*(.39+jitter+shake*Math.sin(now*.047)*.018),vanY=h*.265+wheelie*h*.235+shake*h*.014*Math.sin(now*.059)+Math.sin(now*.027)*motion*h*.0008-(run?.shiftTime||0)*h*.035;
  const cos=Math.cos(yaw),sin=Math.sin(yaw),cameraX=lat*2.65;
  const project=(x,z)=>{
   const X=x-cameraX,Z=Math.max(0,z)+16,depth=Math.max(4,Z*cos+X*sin),s=16/depth;
@@ -932,11 +962,11 @@ function drawPhoto(c,w,h,run,phase,now,greenAt,p,burnout,stagePos,assets,shutdow
  const d=sceneDistance(run,phase,stagePos,approach),speed=run?.speed||0;
  // The road photo must remain intact throughout burnout, bump and staged waiting.
  const travel=run?clamp((d-3)/48,0,1):0,blend=travel*travel*(3-2*travel);
- const {project,vanX,vanY,yaw,bank,lat}=perspectiveCamera(w,h,run,now);
+ const {project,center,vanX,vanY,yaw,bank,lat}=perspectiveCamera(w,h,run,now);
  // The view rotates around the driver's eye. The cockpit remains attached to
  // the car; near lane edges move much more than the distant horizon.
  c.save();c.translate(w*.39,vanY);c.rotate(bank);c.translate(-w*.39,-vanY);
- const dx=-Math.tan(yaw)*w*.83-lat*w*.028,dy=vanY-h*.265;
+ const dx=-Math.tan(yaw)*w*.83-lat*w*.028+(center-w*.39),dy=vanY-h*.265;
  const zoom=Math.max(1.02+Math.min(.15,Math.max(0,d)/1200),1+Math.abs(dx/w)*3);
  c.fillStyle='#375a8a';c.fillRect(-w*.09,-h*.09,w*1.18,h*1.18);
  c.drawImage(assets.track,dx+(1-zoom)*w*.39,dy-h*.080+(1-zoom)*h*.345,w*zoom,h*zoom);
@@ -968,7 +998,7 @@ function drawPhoto(c,w,h,run,phase,now,greenAt,p,burnout,stagePos,assets,shutdow
 }
 function draw(c,w,h,run,phase,now,greenAt,p,burnout,shutdown,stagePos=0,treeLights={},approach=1,assets={}){
  const distance=sceneDistance(run,phase,stagePos,approach),lat=run?.x||0,shake=run?.spin||0;
- const wheelie=run?.wheelie||0,horizon=h*.36+wheelie*h*.085+Math.sin(now*.037)*shake*3, cx=w*.49, focal=w*.85, eye=5.8, near=5.0;
+ const wheelie=run?.wheelie||0,tireShake=run?.shake||0,horizon=h*.36+wheelie*h*.21+Math.sin(now*.037)*shake*3+Math.sin(now*.059)*tireShake*h*.014, cx=w*(.49+Math.sin(now*.047)*tireShake*.018), focal=w*.85, eye=5.8, near=5.0;
  const {yaw,bank}=cameraMotion(run),cos=Math.cos(yaw),sin=Math.sin(yaw);
  const project=(x,z)=>{const X=x-lat,Z=Math.max(0,z)+near,depth=Math.max(1,Z*cos+X*sin),s=focal/depth;return {x:cx+(X*cos-Z*sin)*s,y:horizon+eye*s,s};};
  c.save();c.translate(cx,horizon);c.rotate(bank);c.translate(-cx,-horizon);
