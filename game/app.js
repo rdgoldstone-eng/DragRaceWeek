@@ -1,7 +1,7 @@
 (function(){
 'use strict';
-const G=window.DRW,D=G.D,P=G.P,APP=document.getElementById('app'),KEY='dragraceweek.career.v1',MODAL=document.getElementById('modal');
-let state=null,view='garage',marketTab='cars',marketFilter='all',marketQuery='',marketSort='low',marketPage=1,marketMake='all',marketPrice='all',marketTire='all',marketAffordable=false,marketLayout='list',marketFilterOpen=false,photoTarget=null,partFilter='all',partDept='all',partQuery='',partSort='low',partPage=1,partFitCarId=null,partFitOnly=false,partAffordable=false,partBrand='all',partFiltersOpen=false,partBrandsOpen=false,inventoryFilter='all',buildCar=null,taps=0,lastTap=0,toastTimer,storageOK=true;
+const G=window.DRW,D=G.D,P=G.P,APP=document.getElementById('app'),STORE=window.DRWStorage,MODAL=document.getElementById('modal');
+let state=null,view='garage',marketTab='cars',marketFilter='all',marketQuery='',marketSort='low',marketPage=1,marketMake='all',marketPrice='all',marketTire='all',marketAffordable=false,marketLayout='list',marketFilterOpen=false,photoTarget=null,partFilter='all',partDept='all',partQuery='',partSort='low',partPage=1,partFitCarId=null,partFitOnly=false,partAffordable=false,partBrand='all',partFiltersOpen=false,partBrandsOpen=false,inventoryFilter='all',buildCar=null,taps=0,lastTap=0,toastTimer,storageOK=true,storagePending=false,saveTicket=0,resetBusy=false;
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // One local logo per manufacturer. Brand names remain visible, even if image loading fails.
 const brandGroup=name=>String(name||'').replace(/’/g,"'").replace(/^Steve Morris Engines \/ Brian Robbins$/,'Steve Morris Engines');
@@ -33,9 +33,36 @@ let practiceCarId=null,practiceSurface='typical';
 const morePages=pages.filter(([k])=>!mobile.some(([x])=>x===k));
 function navButtons(items,phone=false){return items.map(([key,label])=>'<button data-action="nav" data-view="'+key+'" class="'+((view===key)||(phone&&key==='more'&&(view==='event'||morePages.some(([k])=>k===view)))?'active':'')+'" '+((view===key)?'aria-current="page"':'')+'><span class="navsym" aria-hidden="true">'+symbol[key]+'</span><span>'+label+'</span></button>').join('')}
 function notify(message,error=false){let t=document.getElementById('toast');t.textContent=message;t.className='show'+(error?' error':'');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.className='',3900)}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(state));storageOK=true}catch(e){storageOK=false;notify('Browser storage unavailable. Export your save from settings.',true)}}
-function load(){try{let raw=localStorage.getItem(KEY);if(raw){let parsed=JSON.parse(raw),prior=parsed.version,pending=!!parsed.practice?.outing?.pending;state=G.upgradeSave(parsed);if(prior!==state.version||pending)save();return true}}catch(e){notify('Saved career could not load. Import a backup or start a new one.',true)}return false}
-function mutate(fn,message){try{let draft=G.copy(state);let result=fn(draft);G.validate(draft);state=draft;save();closeModal();render();if(message&&storageOK)notify(typeof message==='function'?message(result):message);return true}catch(e){notify(e.message||'Action could not be completed.',true);return false}}
+function storageStatus(){
+ const label=document.getElementById('autosave-status'),flag=document.getElementById('autosave-flag'),footer=document.getElementById('autosave-footer'),warning=document.getElementById('autosave-warning');
+ if(label)label.textContent=storagePending?'Saving current progress…':storageOK?(STORE.mode()==='indexeddb'?'Saved in career database':'Saved in this browser'):'Latest progress is not saved';
+ if(flag){flag.textContent=storagePending?'Saving':storageOK?'On':'Off';flag.className='pill '+(storagePending?'warn':storageOK?'good':'bad');}
+ if(footer)footer.textContent=storagePending?'Saving…':storageOK?'Autosave on':'Export a backup';
+ if(warning)warning.hidden=storageOK;
+}
+function save(message){
+ const ticket=++saveTicket,snapshot=state;storagePending=true;storageStatus();
+ let raw;
+ try{raw=JSON.stringify(snapshot);}
+ catch(e){storagePending=false;storageOK=false;storageStatus();notify('Career could not be saved. Export your career before leaving this page.',true);return Promise.resolve(false);}
+ return STORE.write(raw).then(()=>{
+   if(ticket===saveTicket){storagePending=false;storageOK=true;storageStatus();if(message)notify(message);}
+   return true;
+ },()=>{
+   if(ticket===saveTicket){storagePending=false;storageOK=false;storageStatus();notify('Autosave failed. Export your career before refreshing or closing the game.',true);}
+   return false;
+ });
+}
+async function load(){
+ const loaded=await STORE.read();
+ if(loaded.raw===null)return false;
+ const parsed=JSON.parse(loaded.raw),prior=parsed.version,pending=!!parsed.practice?.outing?.pending;
+ state=G.upgradeSave(parsed);
+ // Validate and commit the upgraded snapshot before replacing the legacy save.
+ if(loaded.source==='legacy'||prior!==state.version||pending)await save();
+ return true;
+}
+function mutate(fn,message){if(resetBusy)return false;try{let draft=G.copy(state);let result=fn(draft);G.validate(draft);state=draft;save(message?(typeof message==='function'?message(result):message):undefined);closeModal();render();return true}catch(e){notify(e.message||'Action could not be completed.',true);return false}}
 function go(v){if(G.activePRI(state)&&!priPages.some(([key])=>key===v))v='offseason';if(state?.practice?.outing&&!practicePages.some(([key])=>key===v))v='practice';if(state?.trip&&!eventPages.some(([key])=>key===v)){v='travel';}if(v==='paint'&&view!=='paint'&&paintCarId!==null&&!state.cars.some(c=>c.id===paintCarId))selectPaintCar(null);view=v;render();window.scrollTo(0,0)}
 function showModal(title,body,footer=''){document.getElementById('modal-content').innerHTML='<div class="row top"><h2 id="modal-title">'+esc(title)+'</h2><button class="close" data-action="close-modal" aria-label="Close">×</button></div><div class="modal-body">'+body+'</div>'+(footer?'<div class="modal-footer">'+footer+'</div>':'');MODAL.hidden=false;document.body.style.overflow='hidden';loadArtwork(MODAL);}
 function closeModal(){MODAL.hidden=true;document.body.style.overflow=''}
@@ -133,7 +160,7 @@ function updateSetup(){
  document.getElementById('setup-balance').textContent=money(total);document.getElementById('setup-note').textContent=price?'After starter car purchase of '+money(price):'No starter purchase deducted.';
  document.getElementById('new-career').disabled=total<0||!Number.isFinite(total)||o.budget<0||o.income<0||o.budget>1e9||o.income>1e8;
 }
-function initCareer(o){try{championshipYear=null;championshipScope='Overall';offseasonYear=null;offseasonTab='overview';state=G.create(o);G.validate(state);travelEntryId=null;travelMilesDraft='';travelTab='plan';save();view='garage';render();window.scrollTo(0,0);notify('Career created. Welcome to your garage.')}catch(e){notify(e.message,true)}}
+function initCareer(o){try{championshipYear=null;championshipScope='Overall';offseasonYear=null;offseasonTab='overview';state=G.create(o);G.validate(state);travelEntryId=null;travelMilesDraft='';travelTab='plan';save('Career created. Welcome to your garage.');view='garage';render();window.scrollTo(0,0);}catch(e){notify(e.message,true)}}
 let artworkObserver=null;
 function loadArtwork(root=document,reset=false){
  window.DRWPaint?.mount(root);
@@ -144,7 +171,7 @@ function loadArtwork(root=document,reset=false){
  items.forEach(el=>artworkObserver.observe(el));
 }
 function shell(body){
- APP.innerHTML='<div class="shell"><header class="topbar"><div class="logo">DRAG<b>RACE</b>WEEK<small>V'+D.VERSION+' · '+esc(G.date(state.hour).label)+'</small></div><div class="topstat"><span>Available funds</span><strong>'+money(state.cash)+'</strong></div></header><div class="layout"><nav class="side" aria-label="Main navigation">'+navButtons(G.activePRI(state)?priPages:state.trip?eventPages:state.practice?.outing?practicePages:pages)+'<small>CAREER PROTOTYPE · v'+D.VERSION+'</small></nav><main class="main">'+body+'<footer class="footer"><span>'+esc(state.driver.team)+' • '+(storageOK?'Autosave on':'Export a backup')+'</span> <button data-action="version" aria-label="Build version">v'+D.VERSION+'</button></footer></main></div><nav class="bottom-nav" aria-label="Mobile navigation">'+navButtons(G.activePRI(state)?priPages:state.trip?eventMobile:state.practice?.outing?practicePages:mobile,true)+'</nav></div>';
+ APP.innerHTML='<div class="shell"><header class="topbar"><div class="logo">DRAG<b>RACE</b>WEEK<small>V'+D.VERSION+' · '+esc(G.date(state.hour).label)+'</small></div><div class="topstat"><span>Available funds</span><strong>'+money(state.cash)+'</strong></div></header><div class="layout"><nav class="side" aria-label="Main navigation">'+navButtons(G.activePRI(state)?priPages:state.trip?eventPages:state.practice?.outing?practicePages:pages)+'<small>CAREER PROTOTYPE · v'+D.VERSION+'</small></nav><main class="main"><div id="autosave-warning" class="notice" '+(storageOK?'hidden':'')+'><strong>Latest career progress is not saved.</strong> Export your backup before leaving this page. <div class="row" style="margin-top:8px">'+action('Export backup','export',{},'secondary','slim')+action('Retry save','save-now',{},'secondary','slim')+'</div></div>'+body+'<footer class="footer"><span>'+esc(state.driver.team)+' • <span id="autosave-footer">'+(storagePending?'Saving…':storageOK?'Autosave on':'Export a backup')+'</span></span> <button data-action="version" aria-label="Build version">v'+D.VERSION+'</button></footer></main></div><nav class="bottom-nav" aria-label="Mobile navigation">'+navButtons(G.activePRI(state)?priPages:state.trip?eventMobile:state.practice?.outing?practicePages:mobile,true)+'</nav></div>';
  loadArtwork(APP,true);
  if(view==='paint'&&canPaint(paintVehicle()))updatePaintPreview();
 }
@@ -1308,7 +1335,7 @@ function finance(){const current=G.date(state.hour).year,rows=state.ledger.filte
  '<div class="section-label"><h2>Transaction history</h2></div><div class="panel">'+state.ledger.slice(0,100).map(x=>'<div class="list-row"><div class="grow"><h3>'+esc(x.label)+'</h3><div class="small">'+esc(G.date(x.hour).label)+' · '+esc(x.category)+'</div></div><div style="text-align:right"><strong class="'+(x.amount>=0?'green':'red')+' num">'+(x.amount>=0?'+':'−')+money(Math.abs(x.amount))+'</strong><div class="tiny">'+money(x.balance)+' left</div></div></div>').join('')+'</div>';
 }
 function settings(){return heading('Save & Settings','Career data and prototype controls')+
- section('Career',row(state.driver.name,state.driver.team+' · '+state.driver.home,pill('Year '+G.date(state.hour).year,'good'))+row('Automatic save',storageOK?'Saved in this browser':'Storage unavailable',pill(storageOK?'On':'Off',storageOK?'good':'bad'))+row('Save career','Store current progress',action('Save now','save-now',{},'secondary','slim'))+row('Export career','Download a portable JSON backup',action('Export','export',{},'secondary','slim'))+row('Import career','Replace with a previously exported career',action('Import','import-confirm',{},'secondary','slim')))+
+ section('Career',row(state.driver.name,state.driver.team+' · '+state.driver.home,pill('Year '+G.date(state.hour).year,'good'))+'<div class="list-row"><div class="grow"><h3>Automatic save</h3><div class="small" id="autosave-status">'+(storagePending?'Saving current progress…':storageOK?(STORE.mode()==='indexeddb'?'Saved in career database':'Saved in this browser'):'Latest progress is not saved')+'</div></div><span class="pill '+(storagePending?'warn':storageOK?'good':'bad')+'" id="autosave-flag">'+(storagePending?'Saving':storageOK?'On':'Off')+'</span></div>'+row('Save career','Store current progress',action('Save now','save-now',{},'secondary','slim'))+row('Export career','Download a portable JSON backup',action('Export','export',{},'secondary','slim'))+row('Import career','Replace with a previously exported career',action('Import','import-confirm',{},'secondary','slim')))+
  section('Race controls','<div class="input-wrap"><label for="driving-difficulty">Driving difficulty</label><select id="driving-difficulty">'+['Casual','Balanced','Simulation'].map(x=>'<option '+((state.settings.drivingDifficulty||'Balanced')===x?'selected':'')+'>'+x+'</option>').join('')+'</select><small class="small">Casual: forgiving launch & steering · Balanced: recommended · Simulation: demanding</small></div><div class="input-wrap" style="margin-top:12px"><label for="steering">Steering preference</label><select id="steering">'+['Tilt','Touch','Assisted'].map(x=>'<option '+(state.settings.steering===x?'selected':'')+'>'+x+'</option>').join('')+'</select></div><div class="input-wrap" style="margin-top:12px"><label for="tilt-sensitivity">Tilt sensitivity</label><select id="tilt-sensitivity">'+['Low','Normal','High'].map(x=>'<option '+((state.settings.tiltSensitivity||'Normal')===x?'selected':'')+'>'+x+'</option>').join('')+'</select></div><div class="grid" style="margin-top:12px"><div class="input-wrap"><label for="difficulty-setting">AI difficulty</label><select id="difficulty-setting">'+['Easy','Normal','Hard'].map(x=>'<option '+(state.settings.difficulty===x?'selected':'')+'>'+x+'</option>').join('')+'</select></div><div class="input-wrap"><label for="failure-setting">Failure frequency</label><select id="failure-setting">'+['Low','Normal','High'].map(x=>'<option '+(state.settings.failure===x?'selected':'')+'>'+x+'</option>').join('')+'</select></div></div><p class="small" style="margin-top:12px">Adjust tilt sensitivity here. Tilt permission is requested on cockpit entry; if unavailable, use the touch slider. Assisted steering does not control throttle or shifts.</p>')+
  section('Build information',row('DragRaceWeek', 'Version '+D.VERSION+' · Live racing cockpit',pill('Alpha','accent'))+'<div class="notice">Prototype data is fictional except the named reference details. Calendar and class candidates are preliminary.</div><div style="margin-top:14px">'+action('Start a new career','reset-confirm',{},'danger','block')+'</div>');
 }
@@ -1458,7 +1485,7 @@ function advanceMenu(){
 }
 function exportSave(){const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='DragRaceWeek_'+state.driver.name.replace(/[^a-z0-9]+/gi,'_')+'_Year'+G.date(state.hour).year+'_v'+D.VERSION+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),3000);notify('Career backup created.')}
 document.addEventListener('click',e=>{
- let b=e.target.closest('[data-action]');if(!b)return;let a=b.dataset.action,d=b.dataset;
+ let b=e.target.closest('[data-action]');if(!b||resetBusy)return;let a=b.dataset.action,d=b.dataset;
  try{
  switch(a){
   case 'setup-mode':if(setupStage==='identity')readIdentity();setup(d.mode);window.scrollTo(0,0);break;
@@ -1650,12 +1677,12 @@ document.addEventListener('click',e=>{
   case 'upgrade':mutate(s=>G.upgradeGarage(s),'Facility upgraded.');break;
   case 'equipment-confirm':{let p=G.E[d.id];confirmAction('Purchase '+p.name,esc(p.benefit)+' Cost '+money(p.cost)+'.','Purchase','buy-equipment',{id:p.id});break}
   case 'buy-equipment':mutate(s=>G.buyEquipment(s,d.id),'Equipment installed.');break;
-  case 'save-now':save();if(storageOK)notify('Career saved.');break;
+  case 'save-now':save('Career saved.');break;
   case 'export':exportSave();break;
   case 'import-confirm':confirmAction('Import career','This replaces the active career in this browser. Export a backup before continuing.','Choose file','import',{});break;
   case 'import':closeModal();document.getElementById('import-input').click();break;
   case 'reset-confirm':confirmAction('Start a new career','The current browser save will be replaced. Export your existing career first if you want to keep it.','Start over','reset',{});break;
-  case 'reset':try{localStorage.removeItem(KEY)}catch{}state=null;selectPaintCar(null);closeModal();resetDrafts();setup();break;
+  case 'reset':resetCareer();break;
   case 'version':{let now=Date.now();taps=now-lastTap>4000?1:taps+1;lastTap=now;if(taps>=5){taps=0;showModal('Developer access','<div class="input-wrap"><label for="dev-code">Access code</label><input id="dev-code" type="password" autocomplete="off"></div><div class="input-wrap" style="margin-top:12px"><label for="dev-amount">Add sandbox funds ($)</label><input id="dev-amount" type="number" min="1" max="100000000" value="100000"></div>',action('Cancel','close-modal',{},'secondary')+action('Add funds','cheat',{}))}break}
   case 'cheat':if(document.getElementById('dev-code').value!=='DRW2026')throw Error('Incorrect developer code.');mutate(s=>G.cheat(s,Number(document.getElementById('dev-amount').value)),'Sandbox funds added.');break;
  }
@@ -1681,7 +1708,7 @@ document.addEventListener('change',e=>{let t=e.target;
   const currentScroll=window.scrollY;render();window.scrollTo(0,currentScroll);return;
  }
  if(t.id==='pri-year'){offseasonYear=Number(t.value);offseasonTab='overview';render();return}if(['pri-plan-car','pri-plan-class','pri-plan-goal'].includes(t.id)){const key={'pri-plan-car':'carId','pri-plan-class':'className','pri-plan-goal':'goal'}[t.id];mutate(s=>G.saveSeasonPlan(s,offseasonFocus()+1,{[key]:t.value}),'Season plan saved.');return}if(t.id==='champ-year'){championshipYear=Number(t.value);render();return}if(t.id==='champ-scope'){championshipScope=t.value;render();return}if(t.id==='practice-destination'){mutate(s=>G.setPracticeDestination(s,t.value));return}if(t.id==='practice-destination-miles'){const miles=t.value.trim()===''?null:Number(t.value);mutate(s=>G.setPracticeDestination(s,G.practiceDestination(s).id,miles));return}if(t.id==='practice-car'){if(!state.practice.outing)practiceCarId=t.value;render();return}if(t.id==='practice-opponent'){mutate(s=>G.setPracticeOpponent(s,t.value));return}if(t.id==='practice-surface'){practiceSurface=t.value;render();return}if(t.id==='support-slot'){openSupportShop(t.value,supportTab);return}if(t.id==='travel-miles'){updateTravelMiles(t);return}if(t.id==='prep-entry-select'){prepEntryId=t.value;prepTab='checklist';render();return}if(t.id==='prep-spare-slot'){prepSpareSlot=t.value;render();return}if(['entry-car','entry-class','entry-crew'].includes(t.id)){changeEntry(t);return;}if(['hood-color','door-color','door-text'].includes(t.id)&&paintDraft){updateDecalInput(t);return}if(t.id==='paint-car-select'){selectPaintCar(t.value);render();return}if(['paint-color','paint-accent'].includes(t.id)&&paintDraft){paintDraft[t.id==='paint-color'?'paint':'accent']=t.value;paintCompare=false;updatePaintPreview();return}if(t.id==='market-sort'){marketSort=t.value;marketPage=1;updateMarketResults()}if(['market-make','market-price','market-tire','market-affordable'].includes(t.id)){if(t.id==='market-make')marketMake=t.value;if(t.id==='market-price')marketPrice=t.value;if(t.id==='market-tire')marketTire=t.value;if(t.id==='market-affordable')marketAffordable=t.checked;marketPage=1;render()}if(['part-filter','part-sort','part-car','part-brand','part-affordable'].includes(t.id)){if(t.id==='part-filter')partFilter=t.value;if(t.id==='part-sort')partSort=t.value;if(t.id==='part-car')partFitCarId=t.value||null;if(t.id==='part-brand')partBrand=t.value;if(t.id==='part-affordable')partAffordable=t.checked;partPage=1;render();return;}if(t.id==='inventory-filter'){inventoryFilter=t.value;render()}if(['launch-method','launch-rpm','launch-boost'].includes(t.id)){const k={'launch-method':'launchMethod','launch-rpm':'launchRPM','launch-boost':'launchBoost'}[t.id];mutate(s=>s.settings[k]=t.id==='launch-method'?t.value:t.value===''?null:Number(t.value),'Launch preference saved.');return;}if(['steering','tilt-sensitivity','driving-difficulty','difficulty-setting','failure-setting'].includes(t.id)){const k=t.id==='steering'?'steering':t.id==='tilt-sensitivity'?'tiltSensitivity':t.id==='driving-difficulty'?'drivingDifficulty':t.id.split('-')[0];mutate(s=>s.settings[k]=t.value,'Preference saved.')}});
-document.getElementById('import-input').addEventListener('change',async e=>{let f=e.target.files[0];if(!f)return;try{let s=G.upgradeSave(JSON.parse(await f.text()));state=s;championshipYear=null;championshipScope='Overall';offseasonYear=null;offseasonTab='overview';practiceCarId=null;practiceSurface='typical';selectPaintCar(null);entryDraft=null;entryEditing=false;prepEntryId=null;prepTab='checklist';travelEntryId=null;travelMilesDraft='';travelTab='plan';save();view=G.activePRI(state)?'offseason':state.trip?'travel':state.practice?.outing?'practice':'garage';render();notify('Career imported.')}catch(err){notify('Import failed: '+err.message,true)}e.target.value=''});
+document.getElementById('import-input').addEventListener('change',async e=>{let f=e.target.files[0];if(!f)return;if(resetBusy){e.target.value='';return;}try{let s=G.upgradeSave(JSON.parse(await f.text()));state=s;championshipYear=null;championshipScope='Overall';offseasonYear=null;offseasonTab='overview';practiceCarId=null;practiceSurface='typical';selectPaintCar(null);entryDraft=null;entryEditing=false;prepEntryId=null;prepTab='checklist';travelEntryId=null;travelMilesDraft='';travelTab='plan';save('Career imported and saved.');view=G.activePRI(state)?'offseason':state.trip?'travel':state.practice?.outing?'practice':'garage';render();}catch(err){notify('Import failed: '+err.message,true)}e.target.value=''});
 function updateDecalInput(t){
  if(t.id==='hood-color'&&paintDraft.hood)paintDraft.hood.color=t.value;
  if(paintDraft.door){if(t.id==='door-color')paintDraft.door.color=t.value;if(t.id==='door-text')paintDraft.door.text=t.value.slice(0,24);}
@@ -1699,9 +1726,11 @@ document.addEventListener('input',e=>{
  marketQuery=e.target.value;marketPage=1;updateMarketResults();
 });
 function persistPhoto(cid,url){
+ if(resetBusy)throw Error("Wait for the career reset to complete.");
  const draft=G.copy(state);G.setPhoto(draft,cid,url);G.validate(draft);
- try{localStorage.setItem(KEY,JSON.stringify(draft))}catch(e){throw Error('Browser storage is full or unavailable. Export your career or remove another custom photo first.')}
- state=draft;storageOK=true;closeModal();render();notify(url?'Car photo saved.':'Standard artwork restored.');
+ // Keep the new photo in memory even if storage fails; the player can then
+ // export it, rather than losing an upload due to an unrelated storage limit.
+ state=draft;save(url?'Car photo saved.':'Standard artwork restored.');closeModal();render();
 }
 async function compressPhoto(file){
  if(file.size>25*1024*1024)throw Error('Choose an image under 25 MB.');
@@ -1731,5 +1760,25 @@ document.getElementById('driver-photo-input').addEventListener('change',async e=
  finally{if(request===portraitRequest&&!state&&setupStage==='identity'){portraitBusy=false;setup()}}
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!MODAL.hidden)closeModal()});
-if(load()){if(G.activePRI(state))view='offseason';else if(state.trip)view='travel';else if(state.practice?.outing)view='practice';render();}else setup();
+async function resetCareer(){
+ if(resetBusy)return;resetBusy=true;
+ try{
+   await STORE.write(null);
+   saveTicket++;storageOK=true;storagePending=false;state=null;selectPaintCar(null);closeModal();resetDrafts();setup();
+ }catch(e){notify('Could not reset stored career. Your existing career was left intact.',true);}
+ finally{resetBusy=false;}
+}
+function storageRecovery(){
+ APP.innerHTML='<div class="shell"><main class="main"><div class="panel"><h1>Career could not load</h1><p>Safari could not read the saved career. Your existing save has not been erased. Try reloading, or import a previously exported backup.</p><div class="stack" style="margin-top:14px">'+action('Import backup','import',{},'secondary','block')+'</div><p class="small">If storage becomes available again, reopen this same game URL.</p></div></main></div>';
+}
+(async()=>{
+ APP.innerHTML='<div class="shell"><main class="main"><div class="panel"><h1>Loading career…</h1><p class="small">Checking saved progress.</p></div></main></div>';
+ try{
+   if(await load()){
+     if(G.activePRI(state))view='offseason';else if(state.trip)view='travel';else if(state.practice?.outing)view='practice';
+     render();
+   }else setup();
+ }catch(e){state=null;storageRecovery();notify('Saved career could not load. Try reloading or import a backup.',true);}
+})();
+window.addEventListener('beforeunload',e=>{if(state&&(storagePending||!storageOK)){e.preventDefault();e.returnValue='';}});
 })();
