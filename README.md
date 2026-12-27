@@ -1,3 +1,18 @@
+# DragRaceWeek — v0.60.1
+
+## Continuous track rendering
+
+Install over v0.60. Export your career as usual, replace game/data.js, game/model.js, game/race.js and README.md, then index.html last. Keep all prior art and other game files, especially game/track-data.js. Banner: V0.60.1.
+
+- Removes the start-photo-to-moving-road crossfade observed on launch, along with the moving skyline crop. The same photographic pavement and lane markings are used in staging, the run and shutdown.
+- Calibrates the photograph to the live projected road edges; uses overscan during steering to avoid exposing the underlying base. Maintains genuine wheelstand pitch, steering and chassis motion.
+- Starting grandstands and timing buildings use photo-derived silhouettes with fixed roadside anchors and clear the window without ghosting or breaking into enlarged columns. Far vegetation, clouds and hills remain fixed relative to forward travel.
+- Fixed timing blocks, Christmas tree, barriers, lamps and finish boards continue to use the car's distance. No changes to car physics, slips, rivals, controls or AI. The approach remains a photo-based approximation rather than a fully modeled 3D track.
+
+Verified all ten existing visual profiles from staging through shutdown, including sky-region pixel equality at 13 travel distances with an otherwise identical camera pose, and rendered wheelie, left/right steering and shake. Visually inspected consecutive downtrack frames and steering overscan. Compared four deterministic quarter-mile passes, all 12 event simulations and v0.60 career migration. Only the version and new notice differ in migrated test state. Physical iPhone/Safari testing remains outstanding.
+
+---
+
 # DragRaceWeek — v0.60
 
 ## Track environments: first venue group
