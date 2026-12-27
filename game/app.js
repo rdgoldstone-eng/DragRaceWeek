@@ -1047,11 +1047,11 @@ function weekDetail(key,entryId){
   if(x?.retiredDay)retired={day:x.retiredDay,reason:x.reason};
   if(key==='__player__'){const rr=archived?.retired||G.activeRetirement(state);if(rr&&i+1>=rr.day)retired=rr;}
   const out=retired&&i+1>=retired.day&&!Number.isFinite(x?.et);
-  rows.push({day:i+1,track:tracks[i],et:x?.et??null,rt:x?.rt??null,mph:x?.mph??null,strategy:x?.strategy??null,condition:x?.condition??null,form:x?.form??null,status:out?(i+1===retired.day?retired.reason:'DNF'):Number.isFinite(x?.et)?'Submitted':d?'No submitted slip':'Pending',out});
+  rows.push({day:i+1,track:tracks[i],et:x?.et??null,rt:x?.rt??null,mph:x?.mph??null,strategy:x?.strategy??null,tactic:x?.tactic??null,repair:x?.repair??null,condition:x?.condition??null,form:x?.form??null,status:out?(i+1===retired.day?retired.reason:'DNF'):Number.isFinite(x?.et)?'Submitted':d?'No submitted slip':'Pending',out});
  }
  if(!who)throw Error('Racer not found.');
  const good=rows.filter(x=>Number.isFinite(x.et)),avg=good.length?good.reduce((a,x)=>a+x.et,0)/good.length:null;
- showModal(who.name,'<p class="small">'+esc(rivalName(who))+' · '+esc(who.className)+'</p><div class="metric-grid">'+metric('Accepted average'+(retired?' (partial)':''),avg===null?'—':fmtRace(avg)+' s')+metric('Days submitted',good.length+' / '+tracks.length)+'</div><div class="r30-week">'+rows.map(x=>'<div class="r30-day-row '+(x.out?'r30-dnf':'')+'"><div class="row"><b>Day '+x.day+' · '+esc(x.track)+'</b><strong>'+ (x.et===null?esc(x.status):fmtRace(x.et)+' s')+'</strong></div>'+(x.et!==null?'<p class="small">RT '+fmtRace(x.rt)+' · MPH '+fmtRace(x.mph,2)+(x.strategy?' · '+esc(x.strategy):'')+(x.form==='Exceptional'?' · Exceptional setup':x.form==='Strong'?' · Strong setup':'')+(Number.isFinite(x.condition)?' · '+x.condition+'% car condition':'')+'</p>':x.out?'<p class="small">'+esc(x.status)+'</p>':'')+'</div>').join('')+'</div><p class="small">AI results are simulated. Older timeslips may have no recorded MPH.</p>',action('Close','close-modal',{},'secondary')+(archived?action('Back to event results','archive-view',{id:entryId},'secondary'):''));
+ showModal(who.name,'<p class="small">'+esc(rivalName(who))+' · '+esc(who.className)+'</p><div class="metric-grid">'+metric('Accepted average'+(retired?' (partial)':''),avg===null?'—':fmtRace(avg)+' s')+metric('Days submitted',good.length+' / '+tracks.length)+'</div><div class="r30-week">'+rows.map(x=>'<div class="r30-day-row '+(x.out?'r30-dnf':'')+'"><div class="row"><b>Day '+x.day+' · '+esc(x.track)+'</b><strong>'+ (x.et===null?esc(x.status):fmtRace(x.et)+' s')+'</strong></div>'+(x.et!==null?'<p class="small">RT '+fmtRace(x.rt)+' · MPH '+fmtRace(x.mph,2)+(x.strategy?' · '+esc(x.strategy):'')+(x.tactic&&x.tactic!==x.strategy?' · '+esc(x.tactic):'')+(x.repair?' · '+esc(x.repair):'')+(x.form==='Exceptional'?' · Exceptional setup':x.form==='Strong'?' · Strong setup':'')+(Number.isFinite(x.condition)?' · '+x.condition+'% car condition':'')+'</p>':x.out?'<p class="small">'+esc(x.status)+'</p>':'')+'</div>').join('')+'</div><p class="small">AI results are simulated. Older timeslips may have no recorded MPH.</p>',action('Close','close-modal',{},'secondary')+(archived?action('Back to event results','archive-view',{id:entryId},'secondary'):''));
 }
 function weekStandings(){
  const days=liveRaceDays(),t=state.trip;if(!days.length)return '';
@@ -1211,6 +1211,10 @@ function champPosition(x){return championshipScope==='Overall'?x.overall:x.class
 function champSelect(id,label,options,selected){
  return '<label class="grow"><span class="small">'+esc(label)+'</span><select id="'+id+'" style="margin-top:5px;width:100%">'+options.map(([value,name])=>'<option value="'+esc(value)+'" '+(String(value)===String(selected)?'selected':'')+'>'+esc(name)+'</option>').join('')+'</select></label>';
 }
+function rivalriesPanel(rows){
+ if(!rows.length)return '';
+ return section('Career rivalries',rows.slice(0,5).map(x=>row(x.name+' · '+x.className,x.close+' close '+(x.close===1?'finish':'finishes')+' · Closest '+x.closest.toFixed(3)+' s','<b>'+x.youWins+'–'+x.rivalWins+(x.ties?'–'+x.ties:'')+'</b>')).join('')+'<p class="small">Career head-to-head event averages: your wins–their wins (ties if any). Close = within 0.150 s in the same class, when both finish. These are in-game results, not real-life relationships.</p>');
+}
 function championship(){
  const year=champYear(),all=G.championshipEvents(state),q=G.championshipStandings(state,year,championshipScope,all),history=G.championshipHistory(state,all),player=q.rows.find(x=>x.isPlayer),leader=q.rows[0],pri=D.events.find(e=>!e.race),final=history.find(y=>y.year===year),current=G.date(state.hour).year;
  const filters='<div class="row" style="margin-bottom:12px">'+champSelect('champ-year','Season',Array.from({length:current},(_,i)=>[current-i,'Year '+(current-i)]),year)+champSelect('champ-scope','Championship',['Overall',...D.classes].map(x=>[x,x]),championshipScope)+'</div>';
@@ -1226,7 +1230,7 @@ function championship(){
  section('Season standings',filters+'<div class="r29-hero-metrics">'+metric('Events settled',q.completed+' / '+q.total)+metric('Your position',player?'#'+player.rank:'—')+metric('Your counted points',player?.points??0)+'</div>'+
  (leader?'<div class="row"><div class="grow"><span class="small">'+(q.complete?'Champion':'Points leader')+'</span><h3>'+esc(leader.name)+'</h3></div>'+pill(leader.points+' pts','accent')+'</div>':'')+
  standings+'<p class="small">Best eight event scores count, including class podium bonuses. Tap a driver for counted and dropped scores. Ties: counted wins, podiums, finishes, then name. Class titles count only that class.</p>')+
- section('Event results',eventList)+section('PRI / World Championship Awards',row('Indianapolis · Dec '+pri.start+'–'+pri.end,final?(final.awarded?'Awards recorded':'Titles decided; awards at PRI'):'Season in progress',pill(final?.awarded?'Awarded':final?'Final':'Pending',final?.awarded?'good':'warn'))+action('Open PRI & Offseason','pri-open',{year},'secondary','block')+awards)+section('Championship history',historyList);
+ rivalriesPanel(G.playerRivalries(state).filter(x=>championshipScope==='Overall'||x.className===championshipScope))+section('Event results',eventList)+section('PRI / World Championship Awards',row('Indianapolis · Dec '+pri.start+'–'+pri.end,final?(final.awarded?'Awards recorded':'Titles decided; awards at PRI'):'Season in progress',pill(final?.awarded?'Awarded':final?'Final':'Pending',final?.awarded?'good':'warn'))+action('Open PRI & Offseason','pri-open',{year},'secondary','block')+awards)+section('Championship history',historyList);
 }
 function showChampRacer(id,year){
  const all=G.championshipEvents(state),q=G.championshipStandings(state,year,championshipScope,all),r=q.rows.find(x=>x.id===id);if(!r)throw Error('Driver not found.');
@@ -1244,7 +1248,11 @@ function showChampEvent(id,year){
 }
 function showChampWeek(id,year,key){
  const e=G.championshipEvents(state).find(x=>x.eventId===id&&x.year===year),r=e?.rows.find(x=>x.id===key);if(!r)throw Error('Racer results not available.');
- showModal(r.name,'<p class="small">'+esc(G.eventById(id).name)+' · Year '+year+' · '+esc(r.carName)+' · '+esc(r.className)+'</p><div class="metric-grid">'+metric('Average',r.average===null?'DNF':fmtRace(r.average)+' s')+metric('Points',r.points)+metric('Overall',r.overall?'#'+r.overall:'—')+metric('Class',r.classRank?'#'+r.classRank:'—')+'</div>'+e.tracks.map((track,i)=>'<div class="r30-day-row '+(r.ets[i]===null?'r30-dnf':'')+'"><div class="row"><b>Day '+(i+1)+' · '+esc(track)+'</b><strong>'+(r.ets[i]===null?(r.retiredDay===i+1?'DNF':'No slip'):fmtRace(r.ets[i])+' s')+'</strong></div>'+(r.retiredDay===i+1?'<p class="small">'+esc(r.reason)+'</p>':'')+'</div>').join('')+'<div class="hr"></div><h3>Event points</h3>'+Object.entries(r.pointBreakdown||{}).map(([k,v])=>row(k[0].toUpperCase()+k.slice(1),'','<b>'+v+'</b>')).join(''),action('Event results','champ-event',{id,year},'secondary')+action('Close','close-modal',{},'secondary'));
+ const official=G.eventResultFor(state,id,year);
+ const details=i=>{if(r.dayDetails?.[i])return r.dayDetails[i];const x=official?.days[i]?.race.field?.find(x=>x.id===key||x.name===r.name&&x.className===r.className);return x?[x.tactic,x.strategy,x.condition,x.repair]:null;};
+ const dayInfo=i=>{const x=details(i);return x&&x[0]?'<p class="small">'+esc([x[0],x[1]!==x[0]?x[1]:null,Number.isFinite(x[2])?x[2]+'% condition':null,x[3]].filter(Boolean).join(' · '))+'</p>':'';};
+ const plan=r.aiPlan;
+ showModal(r.name,'<p class="small">'+esc(G.eventById(id).name)+' · Year '+year+' · '+esc(r.carName)+' · '+esc(r.className)+'</p><div class="metric-grid">'+metric('Average',r.average===null?'DNF':fmtRace(r.average)+' s')+metric('Points',r.points)+metric('Overall',r.overall?'#'+r.overall:'—')+metric('Class',r.classRank?'#'+r.classRank:'—')+'</div>'+(plan?'<p class="small">Simulated strategy: '+esc(plan.style)+' · '+plan.typical.toFixed(3)+' s target · '+esc(plan.service)+'</p>':'')+e.tracks.map((track,i)=>'<div class="r30-day-row '+(r.ets[i]===null?'r30-dnf':'')+'"><div class="row"><b>Day '+(i+1)+' · '+esc(track)+'</b><strong>'+(r.ets[i]===null?(r.retiredDay===i+1?'DNF':'No slip'):fmtRace(r.ets[i])+' s')+'</strong></div>'+(r.retiredDay===i+1?'<p class="small">'+esc(r.reason)+'</p>':'')+dayInfo(i)+'</div>').join('')+'<div class="hr"></div><h3>Event points</h3>'+Object.entries(r.pointBreakdown||{}).map(([k,v])=>row(k[0].toUpperCase()+k.slice(1),'','<b>'+v+'</b>')).join(''),action('Event results','champ-event',{id,year},'secondary')+action('Close','close-modal',{},'secondary'));
 }
 function showChampAwards(year){
  const h=G.championshipHistory(state).find(x=>x.year===year);
@@ -1329,7 +1337,10 @@ function showRosterCar(carId){
  const fields=[['Engine platform','engine'],['Engine builder','builder'],['Assembly / refresh','assembler'],['Power adder','power'],['Transmission','trans'],['Race tires','tires'],['Horsepower','hp'],['Race weight','weight'],['ECU','ecu'],['Documented performance','best']];
  const known=p?fields.filter(([,k])=>p[k]).map(([label,k])=>row(label,'',esc(p[k]))).join(''):'';
  const pending=p?fields.filter(([,k])=>!p[k]&&k!=='assembler').map(([label])=>label).join(', '):'Mechanical specifications and performance profile';
- const game=D.roster.gameProfile(carId),reference=D.roster.resultPace[carId];
+ const game=D.roster.gameProfile(carId),reference=D.roster.resultPace[carId],plan=state?G.rivalCurrentPlan(state,carId):null;
+ const rivalry=state?G.playerRivalries(state).find(x=>x.id===r.id&&x.className===className):null;
+ const development=plan?'<div class="hr"></div><h3>In your career · Year '+G.date(state.hour).year+'</h3><p class="small">AI tendencies and development are fictional game ratings, not real driver traits or actual car modifications.</p>'+row('Race strategy',plan.style,'')+row('Current setup',plan.service,'')+'<div class="metric-grid">'+metric('Current ET target',plan.typical.toFixed(3)+' s')+metric('Current reliability',plan.reliability+'/100')+metric('Offseason ET gain',plan.gain.toFixed(3)+' s')+metric('Prior-season starts',plan.starts)+'</div>'+(rivalry?row('Your head-to-head',rivalry.close+' close finishes',rivalry.youWins+'–'+rivalry.rivalWins+(rivalry.ties?'–'+rivalry.ties:'')):''):'';
+
  showModal(r.name,rosterArt(r,c)+'<h3>'+esc(c.nickname||c.name)+'</h3><p class="small">'+esc((c.nickname?c.name+' · ':'')+className)+'</p>'+
  (p?'<p class="small">'+esc(p.snapshot)+'</p><div class="roster-brands">'+rosterBrands(p)+'</div>':'')+
  '<h3>Reference build</h3>'+ (known||'<p class="small">Reference research pending for this car.</p>')+
@@ -1341,6 +1352,7 @@ function showRosterCar(carId){
  (reference.note?'<p class="small">'+esc(reference.note)+'</p>':'')+
  (reference.url?'<a href="'+esc(reference.url)+'" target="_blank" rel="noopener noreferrer">View timing source</a>':''):'')+
  (game?'<div class="hr"></div><h3>Game performance</h3><p class="small">Simulated ratings, not real records or dyno claims.</p><div class="metric-grid">'+metric('Typical event target',game.typical.toFixed(2)+' s')+metric('Best potential',game.potential.toFixed(3)+' s')+metric('Simulated power',game.hp.toLocaleString()+' hp')+metric('Simulated weight',game.weight.toLocaleString()+' lb')+metric('Reliability',game.reliability+'/100')+metric('Consistency',Math.round(game.consistency*100)+'/100')+'</div>':'')+
+ development+
  (p?.sources?.length?'<div class="hr"></div><h3>Sources</h3><div class="roster-sources">'+p.sources.map(x=>'<a href="'+esc(x.url)+'" target="_blank" rel="noopener noreferrer">'+esc(x.title)+'</a>').join('')+'</div>':''));
 }
 function racers(){
