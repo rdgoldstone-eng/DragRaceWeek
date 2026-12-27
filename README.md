@@ -1,3 +1,31 @@
+# DragRaceWeek — v0.68
+
+## Living competition
+
+Install over v0.67. Export your career first. Replace **game/data.js, game/model.js, game/app.js, README.md**, add **game/competition.css**, and upload **index.html last**. Keep all existing styles, scripts, logos and artwork, including game/live-event.css and game/relationships.css. The banner should read V0.68.
+
+- Every AI entry that submits a valid daily slip now has its own simulated street journey. Teams depart when their daily race plan is finished, use fuel, stop at both photo checkpoints, travel through the shared generated weather/road zones, and may experience genuine mechanical trouble. Competitors that retire do not magically return.
+- On a street leg, **Competition on the road → View road board** shows the field's most recent reports: at the track, driving, refueling, checkpoint, roadside repair, arrived, or DNF. Open a racer for their report history. Reports only appear when the game's clock reaches them; there is no real-time network simulation.
+- A nearby racer with an actual simulated fault can ask for assistance. If they have their own spare, you can lend labor when there is sufficient time. If they are missing a kit, donating or selling a matching packed kit can get their car moving again and prevent a street DNF. The repair uses your real trailer inventory and road time. It does not guarantee they will survive subsequent race passes. You can always decline.
+- AI arrival time, weather, street wear, fatigue and overnight rest now affect next-day car condition, conservative versus aggressive strategy, pass count and readiness. Late teams may have fewer attempts; teams missing the cutoff receive a DNF. Race Control and racer week details show arrival reports. Faster teams and healthy cars can chase position; preserving equipment often results in fewer passes and earlier departure.
+- Between-event development adds modest experience-driven pace and reliability gains. Existing car selection compares class competition, remaining preparation time and reliability, including recent mechanical trouble. Real references and class assignments remain unchanged; modifications, incidents, behavior and results are fictional simulation.
+- The same AI street simulation applies to unattended/background events. Existing results and current submitted day or active street leg are preserved on migration; living competition starts on the next eligible day. A claimed DNF or finished event is preserved. No old event awards, times, custom photos or relationship records are overwritten.
+- The route board is a generated report feed, not a live GPS map. Pit labor favors remain relationship actions; roadside repair favors directly influence AI results. The initial probabilities and time costs are balance choices.
+
+### Verification
+
+- Passed v0.67 migration with an active submitted day/road leg, and migration of a claimed legacy DNF with its archived future days intact.
+- Validated all 12 background events (1,008 entrant starts; on a fixed Normal-failure seed, 63 street/cutoff DNFs).
+- Tested deterministic weather, travel and reporting; no future reports shown. Targeted test positioned the player at an actual simulated breakdown and verified that a matching donated kit changed a street DNF into a valid next-day timeslip without changing the prior day's submitted field.
+- Completed all 12 playable events (46 street legs, 7,395 miles, 184 fuel stops, 20 player roadside incidents) using legal simulated timeslips and real model repair actions; 28 naturally generated AI aid requests, 24 assisted, 8 roadside saves. Event claims, home returns and validation passed. These were scripted simulations, not recorded manual driving.
+- Simulated DOM checks passed for the road board, individual racer reports, consequential aid confirmation and save. Real iPhone Safari and Xcode simulator/device testing remain outstanding.
+
+### Transition to Xcode
+
+This is the baseline for the iOS development build. Keep the complete GitHub repository (including every existing asset) and export a career backup from Save & Settings. This ZIP is an incremental website update, **not** an Xcode project or an installable app. Next, bundle the complete HTML/JS/CSS and assets in an iOS project using a local WebView as a first bridge; test loading without network access, career import/export, touch/tilt controls, persistent storage and safe-area layout. Retain the gameplay/data model as a reference when replacing individual systems with native or 3D components. Keep the browser version available during the transition.
+
+---
+
 # DragRaceWeek — v0.67
 
 ## Racer relationships and rivalries
