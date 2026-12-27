@@ -1320,7 +1320,7 @@ function rosterArt(r,c){
 }
 function rosterBrands(p){
  const all=[p.builder,p.assembler,p.engine,p.power,p.trans,p.tires,p.ecu].filter(Boolean).join(' ').toLowerCase();
- const brands=['Steve Morris Engines','Stainless Diesel','Rossler','Precision','Holley','Gear Vendors','Hoosier','Reher-Morrison Racing Engines','PAR Racing Engines','HPT','FuelTech','Pro Line Racing','Noonan Race Engineering','BorgWarner','Garrett','Mickey Thompson','Coan Engineering','Whipple','Borowski Race Engines','ACE Racing Engines','Harrell Engine & Dyno','VS Racing','Harts','M&M Transmission','Dart','Haltech','Transmission Specialties'];
+ const brands=['Steve Morris Engines','Stainless Diesel','Rossler','Precision','Holley','Gear Vendors','Hoosier','Reher-Morrison Racing Engines','PAR Racing Engines','HPT','FuelTech','Pro Line Racing','Noonan Race Engineering','BorgWarner','Garrett','Mickey Thompson','Coan Engineering','Whipple','Borowski Race Engines','ACE Racing Engines','Harrell Engine & Dyno','VS Racing','Harts','M&M Transmission','Dart','Haltech','Transmission Specialties','JLo Competition Engines','Sonny’s Racing Engines','Late Model Engines','Valley Performance'];
  return brands.filter(b=>all.includes(b.toLowerCase())).map(b=>brandMark(b)).join('');
 }
 function showRosterCar(carId){
@@ -1329,12 +1329,18 @@ function showRosterCar(carId){
  const fields=[['Engine platform','engine'],['Engine builder','builder'],['Assembly / refresh','assembler'],['Power adder','power'],['Transmission','trans'],['Race tires','tires'],['Horsepower','hp'],['Race weight','weight'],['ECU','ecu'],['Documented performance','best']];
  const known=p?fields.filter(([,k])=>p[k]).map(([label,k])=>row(label,'',esc(p[k]))).join(''):'';
  const pending=p?fields.filter(([,k])=>!p[k]&&k!=='assembler').map(([label])=>label).join(', '):'Mechanical specifications and performance profile';
- const game=p?.sim;
+ const game=D.roster.gameProfile(carId),reference=D.roster.resultPace[carId];
  showModal(r.name,rosterArt(r,c)+'<h3>'+esc(c.nickname||c.name)+'</h3><p class="small">'+esc((c.nickname?c.name+' · ':'')+className)+'</p>'+
  (p?'<p class="small">'+esc(p.snapshot)+'</p><div class="roster-brands">'+rosterBrands(p)+'</div>':'')+
  '<h3>Reference build</h3>'+ (known||'<p class="small">Reference research pending for this car.</p>')+
  '<p class="small"><b>Needs confirmation:</b> '+esc(pending||'No missing main fields')+'</p>'+ (p?.note?'<p class="small">'+esc(p.note)+'</p>':'')+
- (game?'<div class="hr"></div><h3>Game performance</h3><p class="small">Simulated ratings, not real records or dyno claims.</p><div class="metric-grid">'+metric('Typical clean ET',game.typical.toFixed(2)+' s')+metric('Best potential',game.potential.toFixed(3)+' s')+metric('Simulated power',game.hp.toLocaleString()+' hp')+metric('Simulated weight',game.weight.toLocaleString()+' lb')+metric('Reliability',game.reliability+'/100')+metric('Consistency',Math.round(game.consistency*100)+'/100')+'</div>':'')+
+ (reference?'<div class="hr"></div><h3>Result-based pace</h3><p class="small">'+esc(reference.source+' · '+reference.distance)+'</p>'+
+ (reference.average!==undefined?row(reference.kind==='passes'?'Recorded event average (includes troubled slips)':'Recorded event average','',reference.average.toFixed(5)+' s'):'')+
+ (reference.best!==undefined?row('Documented reference pass','',reference.best.toFixed(3)+' s'):'')+
+ '<p class="small">'+esc(reference.kind==='estimate'?'Provisional estimate — no confirmed representative average.':reference.kind==='eighth'?'Quarter-mile game pace is a conversion estimate, not an actual quarter-mile result.':reference.kind==='passes'?'Game target estimated from individual valid passes, not a completed event average.':'Game baseline based on a completed event average.')+'</p>'+
+ (reference.note?'<p class="small">'+esc(reference.note)+'</p>':'')+
+ (reference.url?'<a href="'+esc(reference.url)+'" target="_blank" rel="noopener noreferrer">View timing source</a>':''):'')+
+ (game?'<div class="hr"></div><h3>Game performance</h3><p class="small">Simulated ratings, not real records or dyno claims.</p><div class="metric-grid">'+metric('Typical event target',game.typical.toFixed(2)+' s')+metric('Best potential',game.potential.toFixed(3)+' s')+metric('Simulated power',game.hp.toLocaleString()+' hp')+metric('Simulated weight',game.weight.toLocaleString()+' lb')+metric('Reliability',game.reliability+'/100')+metric('Consistency',Math.round(game.consistency*100)+'/100')+'</div>':'')+
  (p?.sources?.length?'<div class="hr"></div><h3>Sources</h3><div class="roster-sources">'+p.sources.map(x=>'<a href="'+esc(x.url)+'" target="_blank" rel="noopener noreferrer">'+esc(x.title)+'</a>').join('')+'</div>':''));
 }
 function racers(){
@@ -1345,9 +1351,10 @@ function racers(){
  '<section class="panel roster-intro"><h2>'+esc(rosterClass)+'</h2><p>'+esc(info.description)+'</p><div class="roster-summary"><span>'+grouped.length+' drivers · '+all.length+' cars</span><span>'+profileCount+' build profiles</span></div>'+
  (rosterClass!=='Unlimited'&&grouped.length<info.planned?'<p class="small">Planned roster: '+info.planned+' drivers. '+(grouped.length?'Additional builds and artwork are in development.':'Real drivers for this class are planned for a future update.')+'</p>':'')+'</section>'+
  '<div class="roster-list">'+grouped.map(({r,cars})=>'<section class="panel roster-team" data-racer="'+esc(r.id)+'"><div class="panel-title"><h2>'+esc(r.name)+'</h2><span class="small">'+cars.length+' car'+(cars.length===1?'':'s')+'</span></div><div class="roster-cars">'+cars.map(c=>{
- const p=D.roster.profiles[c.id];
+ const p=D.roster.profiles[c.id],pace=D.roster.gameProfile(c.id),bench=D.roster.resultPace[c.id];
  return '<article class="roster-car" data-roster-car="'+esc(c.id)+'">'+rosterArt(r,c)+'<h3>'+esc(c.nickname||c.name)+'</h3>'+(c.nickname?'<p class="small">'+esc(c.name)+'</p>':'')+
  (p?'<p class="roster-engine">'+esc(p.engine||'Engine to confirm')+'</p><p class="small">'+esc(p.power||'Power adder to confirm')+'</p><div class="roster-brands">'+rosterBrands(p)+'</div>':(c.note?'<p class="small">'+esc(c.note)+'</p>':''))+
+ (pace?'<p class="small">Game target: '+pace.typical.toFixed(2)+' s · '+esc(bench?.kind==='estimate'?'Provisional':bench?.kind==='eighth'?'1/8-mile estimate':bench?.kind==='passes'?'Pass-based estimate':'Result-based')+'</p>':'')+
  action(p?'View build':'View car','roster-car',{car:c.id},'secondary','block')+'</article>';
  }).join('')+'</div></section>').join('')+'</div>';
 }

@@ -1,4 +1,4 @@
-/* DRAGRACEWEEK 0.55 — prototype catalog. Names are references; costs and performance are game values. */
+/* DRAGRACEWEEK 0.56 — prototype catalog. Names are references; costs and performance are game values. */
 (function(root){
 const slots=[
  ['engine','Engine assembly'],['adder','Power adder'],['trans','Transmission'],['tires','Race tires'],['streetTires','Street tires'],['suspension','Suspension'],['fuel','Fuel system'],['ecu','Engine management'],['dash','Race dash'],['rear','Rear end'],['cooling','Cooling'],['brakes','Brakes'],['oil','Engine oil'],['headers','Headers']
@@ -320,7 +320,19 @@ const racers=[
  {"id":"blayne-stark","name":"Blayne Stark","introduced":55,"cars":[{"id":"drw-55-blayne-stark","name":"1990 Ford Mustang","image":"small55-blayne-stark.webp","introduced":55}]},
  {"id":"kevin-smith","name":"Kevin Smith","introduced":55,"cars":[{"id":"drw-55-kevin-smith","name":"1979 Chevrolet Camaro","image":"small55-kevin-smith.webp","introduced":55,"nickname":"Soccer Mom"}]},
  {"id":"jamie-doller","name":"Jamie Doller","introduced":55,"cars":[{"id":"drw-55-jamie-doller","name":"1971 Chevrolet Camaro","image":"small55-jamie-doller.webp","introduced":55}]},
- {"id":"eric-yost","name":"Eric Yost","introduced":55,"cars":[{"id":"drw-55-eric-yost","name":"1968 Chevrolet Camaro","image":"small55-eric-yost.webp","introduced":55}]}
+ {"id":"eric-yost","name":"Eric Yost","introduced":55,"cars":[{"id":"drw-55-eric-yost","name":"1968 Chevrolet Camaro","image":"small55-eric-yost.webp","introduced":55}]},
+ {"id":"ed-ensor","name":"Ed Ensor","introduced":56,"cars":[{"id":"drw-56-ed-ensor","name":"1985 Ford Mustang Convertible","image":"na56-ed-ensor.webp","introduced":56}]},
+ {"id":"randy-fuller","name":"Randy Fuller","introduced":56,"cars":[{"id":"drw-56-randy-fuller","name":"1988 Ford Mustang","image":"na56-randy-fuller.webp","introduced":56}]},
+ {"id":"jeremiah-kirby","name":"Jeremiah Kirby","introduced":56,"cars":[{"id":"drw-56-jeremiah-kirby","name":"1972 Chevrolet Chevelle","image":"na56-jeremiah-kirby.webp","introduced":56}]},
+ {"id":"scott-miller","name":"Scott Miller","introduced":56,"cars":[{"id":"drw-56-scott-miller","name":"1968 Ford Mustang","image":"na56-scott-miller.webp","introduced":56}]},
+ {"id":"glen-sheeley","name":"Glen Sheeley","introduced":56,"cars":[{"id":"drw-56-glen-sheeley","name":"1962 Chevrolet Corvette","image":"na56-glen-sheeley.webp","introduced":56}]},
+ {"id":"phil-tobin","name":"Phil Tobin","introduced":56,"cars":[{"id":"drw-56-phil-tobin","name":"1993 Chevrolet Corvette","image":"na56-phil-tobin.webp","introduced":56}]},
+ {"id":"jason-tabscott","name":"Jason Tabscott","introduced":56,"cars":[{"id":"drw-56-jason-tabscott","name":"1970 Chevrolet Camaro","image":"na56-jason-tabscott.webp","introduced":56}]},
+ {"id":"craig-ridenour","name":"Craig Ridenour","introduced":56,"cars":[{"id":"drw-56-craig-ridenour","name":"1968 Chevrolet Chevy II","image":"na56-craig-ridenour.webp","introduced":56}]},
+ {"id":"keith-seaman","name":"Keith Seaman","introduced":56,"cars":[{"id":"drw-56-keith-seaman","name":"1970 Chevrolet Chevelle","image":"na56-keith-seaman.webp","introduced":56}]},
+ {"id":"rick-maguire","name":"Rick Maguire","introduced":56,"cars":[{"id":"drw-56-rick-maguire","name":"1968 Chevrolet Nova","image":"na56-rick-maguire.webp","introduced":56}]},
+ {"id":"joshua-norris","name":"Joshua Norris","introduced":56,"cars":[{"id":"drw-56-joshua-norris","name":"1967 Chevrolet Nova","image":"na56-joshua-norris.webp","introduced":56}]},
+ {"id":"mckenzy-foley","name":"Mckenzy Foley","introduced":56,"cars":[{"id":"drw-56-mckenzy-foley","name":"1973 Plymouth Duster","image":"na56-mckenzy-foley.webp","introduced":56}]}
 ];
 // Visual reference specifications for the active roster cars (not mechanical data).
 // family, paint, accent, livery, wing, rear tire, bumper, optional roof
@@ -554,6 +566,6 @@ const partShop=root.DRWPartShop||(typeof require==='function'&&require('./part-d
 parts.push(...partShop.packages);
 parts.push(P('eng49-twinboost','adder','Precision','High-output twin turbo race package',24500,{powerType:'Turbo',boosted:true,mult:2.85,response:.9,quality:95,fit:['COYOTE','LS','2JZ','BBC','HEMI','481X']}));
 for (const p of parts)if(['twin88','twin106','proF3','screwRace','nitrousMulti','turbo88','th400Stage2','th400Pro','glideRace','liberty5'].includes(p.id)&&p.fit&&!p.fit.includes('481X'))p.fit.push('481X');
-root.DRWData={brandLogos,engines,partShop,VERSION:'0.55',roster:root.DRWRoster,practiceTracks,sponsors,racers,opponentLooks,SCHEMA:1,slots,parts,models,marketModels,facilities,equipment,crew,events,rigs,trailers,supplies,trailerComponents,cargoSizes,stock,streetBuild,elite,classes:['Unlimited','Ultimate Iron','Small Tire','Naturally Aspirated','Stick Shift','Street']};
+root.DRWData={brandLogos,engines,partShop,VERSION:'0.56',roster:root.DRWRoster,practiceTracks,sponsors,racers,opponentLooks,SCHEMA:1,slots,parts,models,marketModels,facilities,equipment,crew,events,rigs,trailers,supplies,trailerComponents,cargoSizes,stock,streetBuild,elite,classes:['Unlimited','Ultimate Iron','Small Tire','Naturally Aspirated','Stick Shift','Street']};
 if(typeof module!=='undefined')module.exports=root.DRWData;
 })(typeof globalThis!=='undefined'?globalThis:window);

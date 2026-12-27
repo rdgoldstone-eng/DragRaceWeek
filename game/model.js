@@ -764,7 +764,7 @@ function travelToEvent(s,rid,miles){
  advanceClock(draft,q.travelHours);
  need(draft.hour===q.arriveAt&&draft.crew.some(c=>c.id===r.coDriver&&c.active),'Travel could not be completed.');
  const {reasons,ready,required,waitHours,...receipt}=q;
- draft.trip={...receipt,eventRules:31,physicsVersion:33,paceVersion:412,fieldVersion:42,rosterVersion:55,id:id(draft,'trip'),car:r.car,coDriver:r.coDriver,className:r.className,trailerId:draft.trailer.id,status:'arrived',pitAt:null};
+ draft.trip={...receipt,eventRules:31,physicsVersion:33,paceVersion:412,fieldVersion:42,rosterVersion:56,id:id(draft,'trip'),car:r.car,coDriver:r.coDriver,className:r.className,trailerId:draft.trailer.id,status:'arrived',pitAt:null};
  draft.trip.entrants=eventEntrants(draft);
  draft.notices.unshift('Arrived at '+q.destination+' for '+eventById(r.eventId).name+'.');
  record(draft,car(draft,r.car),'Arrived at '+q.destination+' in the transport rig.');
@@ -821,15 +821,22 @@ const ELITE_PACE=Object.freeze({
  'brett-lasala':[6.25,5.963,.88],
  'dave-schroeder':[6.25,5.978,.82]
 });
-function rosterSim(carId,rosterVersion=55){
+function rosterSim(carId,rosterVersion=56){
  const profile=D.roster?.profiles[carId];
- if(!profile||(profile.introduced===54&&![54,542,55].includes(rosterVersion))||(profile.introduced===55&&rosterVersion!==55))return null;
- const spec=profile.sim;
- return carId==='drw-003-bryant-goldstone-chevelle'&&![542,55].includes(rosterVersion)?{...spec,traction:'Big radial'}:spec;
+ if(!profile||(profile.introduced===54&&![54,542,55,56].includes(rosterVersion))||(profile.introduced===55&&![55,56].includes(rosterVersion))||(profile.introduced===56&&rosterVersion!==56))return null;
+ const spec=D.roster.gameProfile(carId,rosterVersion);
+ return carId==='drw-003-bryant-goldstone-chevelle'&&![542,55,56].includes(rosterVersion)?{...spec,traction:'Big radial'}:spec;
 }
-function rivalRatings(id,year=1,base=7,carId=null,rosterVersion=55){
+function rivalRatings(id,year=1,base=7,carId=null,rosterVersion=56){
  const spec=rosterSim(carId,rosterVersion);
  if(spec){
+  const ref=rosterVersion===56?D.roster.resultPace[carId]:null;
+  // The measured same-car ET is now the pace anchor. HP/weight do not double-count performance.
+  // Small season improvements are fictional; the reference result never changes.
+  if(ref){
+   const years=Math.max(0,year-3),gain=Math.min(.08,years*.004);
+   return {elite:spec.elite,typical:spec.typical-gain,potential:spec.potential-gain,consistency:spec.consistency,reliability:spec.reliability,mph:spec.mph,traction:spec.traction,resultBased:true};
+  }
   const elite=spec.elite,years=Math.max(0,year-3),gain=Math.min(elite ? .19:.12,years*(elite ? .013:.007));
   // The car's own simulated performance envelope is a baseline; power/weight
   // and traction alter its clean-pass pace, while maintaining the established
@@ -887,6 +894,31 @@ function rivalSubmission412(key,r,prep,temperature,condition,difficulty,day,form
  }
  return {et:Number(et.toFixed(3)),strategy,condition,form:form.quality};
 }
+// v0.56: generate submitted quarter-mile slips around measured event targets.
+ // More consistent cars have narrow normal variability; poor prep, heat and wear
+ // still matter. Exceptional/fallback submissions are possible, but the measured
+ // best-pass (or explicitly estimated floor) bounds the initial capability.
+function rivalSubmission56(key,r,prep,temperature,condition,difficulty,day,form){
+ const gap=Math.max(.005,r.typical-r.potential),wear=100-condition;
+ const offset=difficulty==='Hard'?-.025:difficulty==='Easy'?.035:0;
+ const prepDelta=clamp((89-prep)*.003,-.025,.065);
+ const heat=Math.max(0,temperature-85)*.0016;
+ const spread=clamp(gap*.64+(1-r.consistency)*.18,.035,.42);
+ const issueChance=.025+(1-r.consistency)*.07+wear*.0007;
+ const safeChance=.09+(day-1)*.012+wear*.0012;
+ const heroChance=r.elite?(form.quality==='Exceptional'?.40:form.quality==='Strong'?.13:.025):.018;
+ let et=r.typical-.045+(roll(key+'pace56')-.5)*2*spread+prepDelta+heat+wear*.0012+offset;
+ let strategy='Balanced';const draw=roll(key+'strategy56');
+ if(draw<issueChance){et+=.22+roll(key+'fallback56')*.48;strategy='Fallback slip';}
+ else if(draw<issueChance+safeChance){et+=.06+roll(key+'safe56')*.12;strategy='Conservative';}
+ else if(draw<issueChance+safeChance+heroChance&&prep>=85&&condition>=90){
+  et=r.potential+roll(key+'hero56')*.05+Math.max(0,prepDelta)+heat;strategy='Aggressive';
+ }
+ const floor=r.potential+Math.max(0,prepDelta)*.6+heat*.35;
+ // Avoid mass ties at the floor for very consistent racers.
+ if(et<floor)et=floor+roll(key+'floor56')*Math.max(.012,Math.min(.04,gap*.24));
+ return {et:Number(et.toFixed(3)),strategy,condition,form:form.quality};
+}
 function raceSeed(str){let h=2166136261;for(const ch of String(str)){h=Math.imul(h^ch.charCodeAt(0),16777619);}return (h>>>0)/4294967296}
 function currentDay(s){return s.trip?.progress?.day||1}
 function eventTracks(eventId){const e=eventById(eventId),xs=e.route.split(' → ');return xs.map((x,i)=>i===0?e.track:e.id==='event-0'?(['Gainesville Raceway','South Georgia Motorsports Park','Bradenton Motorsports Park','Orlando Speed World','Gainesville Raceway'][i]||x):x)}
@@ -921,13 +953,14 @@ function eventSchedule(eventId,year){
  });
 }
 function eventEntrants(s,eventId=s.trip?.eventId,year=s.trip?.year,className=s.trip?.className,cid=s.trip?.car,modern=s.trip?.eventRules===31){
+ if(!s.trip&&modern&&s.version==='0.56')return championshipEntrants(s,eventId,year,56);
  if(!s.trip&&modern&&s.version==='0.55')return championshipEntrants(s,eventId,year,55);
  if(!s.trip&&modern&&s.version==='0.54.2')return championshipEntrants(s,eventId,year,542);
  if(!s.trip&&modern&&['0.54','0.54.1'].includes(s.version))return championshipEntrants(s,eventId,year,54);
  if(!s.trip&&modern&&['0.53.1','0.53.2'].includes(s.version))return championshipEntrants(s,eventId,year,531);
  if(!s.trip&&modern&&s.version==='0.53')return championshipEntrants(s,eventId,year,53);
  if(s.trip?.fieldVersion===42)return s.trip.entrants||championshipEntrants(s,eventId,year,s.trip.rosterVersion||0);
- const revised=s.trip?.paceVersion===411||s.trip?.paceVersion===412||(!s.trip&&['0.41.1','0.41.2','0.42','0.43','0.43.1','0.44','0.45','0.46','0.47','0.47.1','0.47.2','0.47.3','0.47.4','0.47.5','0.48','0.48.1','0.49','0.50','0.51','0.51.1','0.52','0.53','0.53.1','0.53.2','0.54','0.54.1','0.54.2','0.55'].includes(s.version));
+ const revised=s.trip?.paceVersion===411||s.trip?.paceVersion===412||(!s.trip&&['0.41.1','0.41.2','0.42','0.43','0.43.1','0.44','0.45','0.46','0.47','0.47.1','0.47.2','0.47.3','0.47.4','0.47.5','0.48','0.48.1','0.49','0.50','0.51','0.51.1','0.52','0.53','0.53.1','0.53.2','0.54','0.54.1','0.54.2','0.55','0.56'].includes(s.version));
  const all=D.racers.filter(d=>!d.introduced&&d.name.toLowerCase()!==s.driver.name.toLowerCase()).map((d,i)=>({id:d.id,name:d.name,carName:rivalCar(d),className:IRON_RACERS.includes(d.id)?'Ultimate Iron':'Unlimited',base:revised?rivalRatings(d.id,year).typical:(s.trip?.paceVersion===41||!s.trip&&s.version==='0.41')?(AI_PACE[d.id]??7):(AI_BASE[d.id]??(6.6+i%7*.32))}));
  let entrants=all;
  if(modern){
@@ -954,7 +987,7 @@ const WORLD_LOCALS={
 };
 // Version 0.53.1: compare available cars against the projected field.
 // All forecasts and garage service windows are fictional, not real racer plans.
-function selectEventCars(s,eventId,year,drivers,rosterVersion=55){
+function selectEventCars(s,eventId,year,drivers,rosterVersion=56){
  const schedule=eventSchedule(eventId,year),event=eventById(eventId),tier=event.identity.tier;
  const days=schedule.length,miles=schedule.reduce((sum,x)=>sum+x.miles,0);
  const prep=schedule.reduce((sum,x)=>sum+x.prep,0)/days;
@@ -968,9 +1001,9 @@ function selectEventCars(s,eventId,year,drivers,rosterVersion=55){
  const playerRating=playerCar?metrics(playerCar):null;
  const opposition=playerRating&&playerRating.rated&&Number.isFinite(playerRating.et)?
   [{driverId:'__player__',className:playerEntry.className,et:playerRating.et,finish:.85}]:[];
- if([542,55].includes(rosterVersion)){
+ if([542,55,56].includes(rosterVersion)){
   const localCount=tier==='regional'?2:tier==='tour'?3:4;
-  for(const [className,locals] of Object.entries(WORLD_LOCALS).filter(([c])=>rosterVersion!==55||c!=='Small Tire'))locals.slice(0,localCount).forEach(([name,base],i)=>{
+  for(const [className,locals] of Object.entries(WORLD_LOCALS).filter(([c])=>(![55,56].includes(rosterVersion)||c!=='Small Tire')&&(rosterVersion!==56||c!=='Naturally Aspirated')))locals.slice(0,localCount).forEach(([name,base],i)=>{
    const id='local-'+className.toLowerCase().replace(/ /g,'-')+'-'+(i+1);
    const r=rivalRatings(id,year,base,null,rosterVersion),et=r.typical+Math.max(0,90-prep)*.0035+heat*.0017;
    opposition.push({driverId:id,className,et,finish:Math.pow(.94,days)});
@@ -1044,14 +1077,14 @@ function selectEventCars(s,eventId,year,drivers,rosterVersion=55){
 
 function championshipEntrants(s,eventId,year,rosterVersion=0){
  const shadow={...s,trip:{eventId,year,eventRules:31,physicsVersion:33,paceVersion:412}};
- const drivers=D.racers.filter(d=>(!d.introduced||d.introduced===54&&[54,542,55].includes(rosterVersion)||d.introduced===55&&rosterVersion===55)&&d.cars[0]&&d.name.toLowerCase()!==s.driver.name.toLowerCase()).map(d=>({...d,cars:d.cars.filter(c=>c.introduced!==55||rosterVersion===55)}));
- const named=[531,54,542,55].includes(rosterVersion)?selectEventCars(s,eventId,year,drivers,rosterVersion):rosterVersion===53?drivers.map(d=>{
+ const drivers=D.racers.filter(d=>(!d.introduced||d.introduced===54&&[54,542,55,56].includes(rosterVersion)||d.introduced===55&&[55,56].includes(rosterVersion)||d.introduced===56&&rosterVersion===56)&&d.cars[0]&&d.name.toLowerCase()!==s.driver.name.toLowerCase()).map(d=>({...d,cars:d.cars.filter(c=>(c.introduced!==55||[55,56].includes(rosterVersion))&&(c.introduced!==56||rosterVersion===56))}));
+ const named=[531,54,542,55,56].includes(rosterVersion)?selectEventCars(s,eventId,year,drivers,rosterVersion):rosterVersion===53?drivers.map(d=>{
   const c=eventRosterCar(d,eventId,year),className=D.roster.classFor(d,c,rosterVersion);
   return {id:d.id,name:d.name,carId:c.id,carName:carLabel(c),className,base:rivalRatings(d.id,year,7,c.id,53).typical};
  }):eventEntrants(shadow,eventId,year,'Unlimited',null,true);
  const tier=eventIdentity(eventId).tier,count=tier==='regional'?2:tier==='tour'?3:4;
  for(const [className,locals] of Object.entries(WORLD_LOCALS)){
-  if(rosterVersion===55&&className==='Small Tire')continue;
+  if([55,56].includes(rosterVersion)&&className==='Small Tire'||rosterVersion===56&&className==='Naturally Aspirated')continue;
   locals.slice(0,count).forEach(([name,base],i)=>named.push({id:'local-'+className.toLowerCase().replace(/ /g,'-')+'-'+(i+1),name,carName:LOCAL_CARS[className][i],className,base}));
  }
  return named;
@@ -1062,7 +1095,7 @@ function simulateField(s,day,prior=null){
  const entrants=prior?prior.map(x=>({...x})):t.entrants||eventEntrants(s);
  return entrants.map((x,i)=>{
   const d=D.racers.find(d=>d.id===x.id||d.name===x.name),id=x.id||d?.id||'local-'+(i+1),carName=x.carId&&x.carName?x.carName:d?rivalCar(d):x.carName&&x.carName!=='Class competitor'&&x.carName!=='Race car'?x.carName:(LOCAL_CARS[x.className]||LOCAL_CARS.Street)[i%4];
-  const latest=t.paceVersion===412,revised=latest||t.paceVersion===411,modern=t.paceVersion===41,ratings=revised?rivalRatings(id,t.year,x.base??7,[53,531,54,542,55].includes(t.rosterVersion)?x.carId:null,t.rosterVersion||0):null,base=revised?ratings.typical:modern?(AI_PACE[id]??x.base??7):(x.base??AI_BASE[id]??(Number.isFinite(x.et)?x.et-.15:6.6+i%7*.32));
+  const latest=t.paceVersion===412,revised=latest||t.paceVersion===411,modern=t.paceVersion===41,ratings=revised?rivalRatings(id,t.year,x.base??7,[53,531,54,542,55,56].includes(t.rosterVersion)?x.carId:null,t.rosterVersion||0):null,base=revised?ratings.typical:modern?(AI_PACE[id]??x.base??7):(x.base??AI_BASE[id]??(Number.isFinite(x.et)?x.et-.15:6.6+i%7*.32));
   const info={id,name:x.name,carName,className:x.className,base,...(x.carId?{carId:x.carId}:{}),...(x.selectionReason?{selectionReason:x.selectionReason}:{})};
   if(x.retiredDay)return {...info,et:null,rt:null,mph:null,status:'DNF',retiredDay:x.retiredDay,reason:x.reason};
   const raceKey=latest?key+':'+paceSeed(s):key;
@@ -1073,7 +1106,7 @@ function simulateField(s,day,prior=null){
    const weather=t.eventRules===31?eventSchedule(t.eventId,t.year)[day-1]:{temperature:78};
    const form=rivalWeekForm(t.eventId+':'+t.year+':'+paceSeed(s)+':'+id,ratings),good=form.quality!=='Normal';
    const condition=Math.round(clamp((x.condition??100)-(day>1?2+roll(raceKey+id+'wear412')*3+(x.strategy==='Aggressive'?2:0)+(x.strategy==='Fallback slip'?3:0)-(roll(raceKey+id+'repair412')<(good?.65:.32)?(good?6:5):0):0),72,100));
-   const p=rivalSubmission412(raceKey+id,ratings,prep,weather.temperature,condition,s.settings.difficulty,day,form);
+   const p=t.rosterVersion===56&&ratings.resultBased?rivalSubmission56(raceKey+id,ratings,prep,weather.temperature,condition,s.settings.difficulty,day,form):rivalSubmission412(raceKey+id,ratings,prep,weather.temperature,condition,s.settings.difficulty,day,form);
    return {...info,...p,rt:Number((.055+roll(raceKey+id+'rt')*.18).toFixed(3)),mph:Number((ratings?.mph?ratings.mph*clamp(ratings.typical/p.et,.85,1.05):1380/p.et).toFixed(2)),status:'Submitted'};
   }
   if(revised){
@@ -1302,7 +1335,7 @@ function saveTuningLog(s,v,slip,context){
  q.entries=q.entries.slice(0,60);return id;
 }
 function validateTuningLogs(s){
- if(s.tuningLogs===undefined){need(!['0.45','0.46','0.47','0.47.1','0.47.2','0.47.3','0.47.4','0.47.5','0.48','0.48.1','0.49','0.50','0.51','0.51.1','0.52','0.53','0.53.1','0.53.2','0.54','0.54.1','0.54.2','0.55'].includes(s.version),'Missing tuning logs.');return;}
+ if(s.tuningLogs===undefined){need(!['0.45','0.46','0.47','0.47.1','0.47.2','0.47.3','0.47.4','0.47.5','0.48','0.48.1','0.49','0.50','0.51','0.51.1','0.52','0.53','0.53.1','0.53.2','0.54','0.54.1','0.54.2','0.55','0.56'].includes(s.version),'Missing tuning logs.');return;}
  const q=s.tuningLogs;need(q&&Number.isSafeInteger(q.next)&&q.next>=1&&Array.isArray(q.entries)&&q.entries.length<=60,'Invalid tuning log.');
  for(let i=0;i<q.entries.length;i++){const x=q.entries[i];need(x&&x.id===q.next-i-1&&x.id>=1&&typeof x.car==='string'&&typeof x.carName==='string'&&Number.isInteger(x.hour)&&x.hour>=0&&x.hour<=s.hour&&typeof x.track==='string'&&typeof x.event==='string'&&['practice','event'].includes(x.kind)&&Number.isInteger(x.day)&&x.day>=1&&EVENT_TUNES.includes(x.tune)&&(x.calibration===null||validCalibration(x.calibration))&&validNewSlip(x.slip)&&validTelemetry(x.telemetry),'Invalid pass data log.');}
 }
@@ -1921,7 +1954,7 @@ const worldKey=e=>'world:'+eventKey(e);
 const eventEnd=(e,year)=>eventHour(e,year)+(e.end-e.start+1)*DAY;
 const calendarOrder=(a,b)=>a.year-b.year||eventHour(eventById(a.eventId),a.year)-eventHour(eventById(b.eventId),b.year);
 function simulateWorldEvent(s,eventId,year){
- const n=eventTracks(eventId).length,entrants=championshipEntrants(s,eventId,year,55),shadow={driver:s.driver,settings:s.settings,paceSeed:paceSeed(s),trip:{eventId,year,eventRules:31,physicsVersion:33,paceVersion:412,fieldVersion:42,rosterVersion:55,entrants}};
+ const n=eventTracks(eventId).length,entrants=championshipEntrants(s,eventId,year,56),shadow={driver:s.driver,settings:s.settings,paceSeed:paceSeed(s),trip:{eventId,year,eventRules:31,physicsVersion:33,paceVersion:412,fieldVersion:42,rosterVersion:56,entrants}};
  let prior=null;const rows=entrants.map(x=>({id:x.id,name:x.name,carName:x.carName,className:x.className,carId:x.carId,selectionReason:x.selectionReason,ets:Array(n).fill(null),retiredDay:null,reason:null})),map=new Map(rows.map(x=>[x.id,x]));
  for(let day=1;day<=n;day++){
   prior=simulateField(shadow,day,prior);
@@ -2010,7 +2043,7 @@ function championshipProfile(s,id,all=null){
  return {entries:results.length,finishes:averages.length,dnfs:results.length-averages.length,overallWins:results.filter(x=>x.overall===1).length,classWins:results.filter(x=>x.classRank===1).length,bestET:id==='__player__'?careerStats(s).bestET:valid.length?Math.min(...valid):null,bestAverage:averages.length?Math.min(...averages):null,titles:championshipHistory(s,events).filter(y=>y.awarded).flatMap(y=>y.champions.filter(x=>x.id===id).map(x=>({...x,year:y.year})))};
 }
 function validateWorld(s){
- if(s.worldResults===undefined){need(!['0.42','0.43','0.43.1','0.44','0.45','0.46','0.47','0.47.1','0.47.2','0.47.3','0.47.4','0.47.5','0.48','0.48.1','0.49','0.50','0.51','0.51.1','0.52','0.53','0.53.1','0.53.2','0.54','0.54.1','0.54.2','0.55'].includes(s.version),'Missing championship archive.');return;}
+ if(s.worldResults===undefined){need(!['0.42','0.43','0.43.1','0.44','0.45','0.46','0.47','0.47.1','0.47.2','0.47.3','0.47.4','0.47.5','0.48','0.48.1','0.49','0.50','0.51','0.51.1','0.52','0.53','0.53.1','0.53.2','0.54','0.54.1','0.54.2','0.55','0.56'].includes(s.version),'Missing championship archive.');return;}
  need(Array.isArray(s.worldResults),'Invalid championship archive.');
  const seen=new Set((s.eventResults||[]).map(eventKey));if(s.trip)seen.add(eventKey(s.trip));
  for(const e of s.worldResults){
@@ -2157,7 +2190,7 @@ function startNextSeason(s){
  return date(s.hour).year;
 }
 function validateOffseason(s){
- if(s.offseason===undefined){need(!['0.43','0.43.1','0.44','0.45','0.46','0.47','0.47.1','0.47.2','0.47.3','0.47.4','0.47.5','0.48','0.48.1','0.49','0.50','0.51','0.51.1','0.52','0.53','0.53.1','0.53.2','0.54','0.54.1','0.54.2','0.55'].includes(s.version),'Missing offseason history.');return;}
+ if(s.offseason===undefined){need(!['0.43','0.43.1','0.44','0.45','0.46','0.47','0.47.1','0.47.2','0.47.3','0.47.4','0.47.5','0.48','0.48.1','0.49','0.50','0.51','0.51.1','0.52','0.53','0.53.1','0.53.2','0.54','0.54.1','0.54.2','0.55','0.56'].includes(s.version),'Missing offseason history.');return;}
  const q=s.offseason;need(q&&Array.isArray(q.visits)&&Array.isArray(q.plans),'Invalid offseason history.');
  const years=new Set(),current=date(s.hour).year;
  let active=0;
@@ -2342,6 +2375,7 @@ function upgradeSave(s){
  if(s.version==='0.54'){s.version='0.54.1';}
  if(s.version==='0.54.1'){s.version='0.54.2';}
  if(s.version==='0.54.2'){s.version='0.55';}
+ if(s.version==='0.55'){s.version='0.56';}
  if(s.practice?.outing?.pending){s.practice.outing.pending=null;s.notices.unshift('Interrupted test attempt counted against the day.');}
  return validate(s);
 }
@@ -2385,12 +2419,12 @@ function validate(s){
     need(validNewSlip(p)&&p.reason!=='Mechanical breakdown'&&p.number===q.nextPass-1-i&&p.number>=1&&typeof p.car==='string'&&typeof p.carName==='string'&&Number.isInteger(p.hour)&&p.hour>=0&&p.hour<=s.hour&&surface&&p.prep===surface.prep&&typeof p.tireType==='string'&&EVENT_TUNES.includes(p.tune)&&Number.isFinite(p.potential),'Invalid practice timeslip.');
     if(p.opponent!==undefined){const r=p.opponent;need(r&&typeof r.id==='string'&&typeof r.name==='string'&&typeof r.carName==='string'&&Number.isFinite(r.et)&&r.et>=4&&r.et<=45&&Number.isFinite(r.rt)&&r.rt>=0&&r.rt<=5&&Number.isFinite(r.mph)&&r.mph>=0&&r.mph<=350,'Invalid test opponent result.');}}
  }
- if(['0.38','0.38.1','0.39','0.39.1','0.39.2','0.39.3','0.39.4','0.39.4.1','0.39.5','0.39.5.1','0.40','0.41','0.44','0.45','0.46','0.47','0.47.1','0.47.2','0.47.3','0.47.4','0.47.5','0.48','0.48.1','0.49','0.50','0.51','0.51.1','0.52','0.53','0.53.1','0.53.2','0.54','0.54.1','0.54.2','0.55'].includes(s.version)){
+ if(['0.38','0.38.1','0.39','0.39.1','0.39.2','0.39.3','0.39.4','0.39.4.1','0.39.5','0.39.5.1','0.40','0.41','0.44','0.45','0.46','0.47','0.47.1','0.47.2','0.47.3','0.47.4','0.47.5','0.48','0.48.1','0.49','0.50','0.51','0.51.1','0.52','0.53','0.53.1','0.53.2','0.54','0.54.1','0.54.2','0.55','0.56'].includes(s.version)){
    const q=s.practice,cfg=q.homeTrack,validCfg=c=>c&&typeof c.name==='string'&&c.name.trim()===c.name&&c.name.length>=1&&c.name.length<=80&&Number.isInteger(c.miles)&&c.miles>=1&&c.miles<=500;
    need(validCfg(cfg)&&Array.isArray(q.outings)&&q.outings.length<=30,'Invalid home test track configuration.');
    const integer=n=>Number.isSafeInteger(n)&&n>=0;
    need(q.lastDay===null||(q.lastDay&&integer(q.lastDay.day)&&q.lastDay.day<=Math.floor(s.hour/DAY)&&integer(q.lastDay.attempts)&&q.lastDay.attempts<=PRACTICE_DAY.maxAttempts),'Invalid daily test count.');
-   if(['0.44','0.45','0.46','0.47','0.47.1','0.47.2','0.47.3','0.47.4','0.47.5','0.48','0.48.1','0.49','0.50','0.51','0.51.1','0.52','0.53','0.53.1','0.53.2','0.54','0.54.1','0.54.2','0.55'].includes(s.version)){const d=q.destination;need(d&&(d.id==='home'||D.practiceTracks.some(t=>t.id===d.id))&&(d.miles===null||d.id!=='home'&&Number.isInteger(d.miles)&&d.miles>=1&&d.miles<=5000),'Invalid selected test track.');}
+   if(['0.44','0.45','0.46','0.47','0.47.1','0.47.2','0.47.3','0.47.4','0.47.5','0.48','0.48.1','0.49','0.50','0.51','0.51.1','0.52','0.53','0.53.1','0.53.2','0.54','0.54.1','0.54.2','0.55','0.56'].includes(s.version)){const d=q.destination;need(d&&(d.id==='home'||D.practiceTracks.some(t=>t.id===d.id))&&(d.miles===null||d.id!=='home'&&Number.isInteger(d.miles)&&d.miles>=1&&d.miles<=5000),'Invalid selected test track.');}
    const validTravel=o=>o.season===undefined?validCfg({name:o.track,miles:o.miles})&&o.travelHours===practiceTravelHours(o.miles):typeof o.track==='string'&&o.track.trim()===o.track&&o.track.length>=1&&o.track.length<=80&&(o.trackId==='home'||D.practiceTracks.some(t=>t.id===o.trackId))&&PRACTICE_SEASONS[o.season]&&['woods','palms','plains','desert'].includes(o.scenery)&&Number.isInteger(o.miles)&&o.miles>=1&&o.miles<=5000&&o.travelHours===practiceTravelHours(o.miles)+Math.max(0,Math.ceil(Math.ceil(o.miles/55)/10)-1)*12&&integer(o.travelCost)&&integer(o.overnightCost)&&integer(o.stayCost);
    const validOuting=o=>o&&typeof o.id==='string'&&typeof o.car==='string'&&typeof o.carName==='string'&&validTravel(o)&&integer(o.departedAt)&&o.arrivedAt===o.departedAt+o.travelHours&&integer(o.firstOpenAt)&&o.firstOpenAt>=o.arrivedAt&&o.firstOpenAt<=s.hour&&integer(o.days)&&o.days>=1&&integer(o.attempts)&&o.attempts<=o.days*PRACTICE_DAY.maxAttempts&&integer(o.slips)&&o.slips<=o.attempts;
    need(q.outings.every(o=>validOuting(o)&&integer(o.returnedAt)&&o.returnedAt>=o.firstOpenAt+o.travelHours&&o.returnedAt<=s.hour),'Invalid test outing history.');
@@ -2401,14 +2435,14 @@ function validate(s){
  }
  let ids=[],add=x=>{need(typeof x.id==='string','Missing identity.');ids.push(x.id)},checkPart=p=>{add(p);need(P[p.sku]&&Number.isFinite(p.condition)&&p.condition>=0&&p.condition<=100,'Invalid part.');if(p.engineLife!==undefined){const l=p.engineLife;need(P[p.sku].slot==='engine'&&l&&['assembledAt','passes','miles','services'].every(k=>Number.isSafeInteger(l[k])&&l[k]>=0)&&l.assembledAt<=s.hour,'Invalid engine history.')}},checkCar=v=>{add(v);need(M[v.model]&&v.parts&&Array.isArray(v.history),'Invalid vehicle.');need(v.targetClass===undefined||D.classes.includes(v.targetClass),'Invalid car class assignment.');if(v.calibration!==undefined)need(validCalibration(v.calibration),'Invalid vehicle calibration.');if(v.photo!==undefined)need(validPhoto(v.photo),'Invalid vehicle photo.');if(v.appearance!==undefined){normalizeAppearance(v.appearance);need(!v.reference,'Reference appearance is locked.');}for(const [slot,p] of Object.entries(v.parts)){checkPart(p);need(P[p.sku].slot===slot,'Wrong installed component.')}};
  s.cars.forEach(checkCar);s.market.forEach(l=>{add(l);checkCar(l.vehicle);need(Number.isFinite(l.price)&&l.price>=0,'Invalid listing price.')});s.inventory.forEach(checkPart);
- if(['0.49','0.50','0.51','0.51.1','0.52','0.53','0.53.1','0.53.2','0.54','0.54.1','0.54.2','0.55'].includes(s.version)||s.engineOrders!==undefined){
+ if(['0.49','0.50','0.51','0.51.1','0.52','0.53','0.53.1','0.53.2','0.54','0.54.1','0.54.2','0.55','0.56'].includes(s.version)||s.engineOrders!==undefined){
   need(Array.isArray(s.engineOrders)&&s.engineOrders.filter(o=>o.status==='active').length<=1,'Invalid engine orders.');
   for(const o of s.engineOrders){add(o);const spec=P[o.sku];
    need(spec?.custom&&spec.slot==='engine'&&Number.isSafeInteger(o.start)&&o.start>=0&&o.start<=s.hour&&Number.isSafeInteger(o.due)&&o.due>o.start&&Number.isSafeInteger(o.cost)&&o.cost>0&&o.cost<=spec.price&&['active','complete'].includes(o.status),'Invalid custom engine order.');
    need(o.status==='active'?o.due>s.hour:o.finished===o.due&&o.finished<=s.hour&&typeof o.partId==='string','Invalid custom engine completion.');
   }
  }
- if(['0.50','0.51','0.51.1','0.52','0.53','0.53.1','0.53.2','0.54','0.54.1','0.54.2','0.55'].includes(s.version)||s.assemblyOrders!==undefined){
+ if(['0.50','0.51','0.51.1','0.52','0.53','0.53.1','0.53.2','0.54','0.54.1','0.54.2','0.55','0.56'].includes(s.version)||s.assemblyOrders!==undefined){
   need(Array.isArray(s.assemblyOrders)&&s.assemblyOrders.filter(o=>o.status==='active').length<=1,'Invalid assembly orders.');
   for(const o of s.assemblyOrders){add(o);const spec=P[o.sku];
    need(spec?.customAssembly&&Number.isSafeInteger(o.start)&&o.start>=0&&o.start<=s.hour&&Number.isSafeInteger(o.due)&&o.due>o.start&&Number.isSafeInteger(o.cost)&&o.cost>0&&o.cost<=spec.price&&['active','complete'].includes(o.status),'Invalid custom assembly order.');
