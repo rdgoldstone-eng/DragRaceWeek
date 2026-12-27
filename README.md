@@ -1,3 +1,22 @@
+# DragRaceWeek — v0.62.1
+
+## Career storage and autosave fix
+
+**Important:** If the previous build has been reporting "Browser storage unavailable," export your current career **before refreshing the page or replacing the game files**. That export includes the in-memory progress even if the previous autosave failed. Do not clear browser website data.
+
+Install over v0.62. Upload game/data.js, game/model.js, **game/storage.js (new)**, game/app.js, and README.md; upload index.html last. Keep all previous game scripts and artwork. The banner should read V0.62.1.
+
+- Replaces the small localStorage career save with an asynchronous, transactional IndexedDB career database on the same browser and site origin. This addresses the size limit for long careers and custom photos, not just photo upload.
+- Automatically migrates the last successfully saved career, including car photos, results, funds, owned cars and custom paint. The original localStorage snapshot is replaced by a tiny database marker only after the database transaction commits.
+- If you exported a more recent career from v0.62 after autosave began failing, import that backup in Save & Settings after installing this update to restore your latest progress. Import/export remains the same portable, complete JSON format.
+- Saves are ordered so rapid actions cannot let an older snapshot overwrite a newer one. Save & Settings reports Saving, On, or Off; a failed save displays a persistent Export backup/Retry save warning. If a database is unavailable on startup, the game will not silently start a new career over a known migrated save.
+- The one-device browser database has a larger quota but is not unlimited, is not cloud sync, and can still be cleared by the browser/user. Keep periodic backups. A browser without available IndexedDB uses the existing localStorage fallback if a safe local save exists. Do not use an older build on the same browser after migration; export and import if a rollback is needed.
+
+### Verification
+Model and application/storage integration tested using a simulated browser DOM and IndexedDB transactions. Tested a three-year v0.62 career (26 archived events), migration from nearly full localStorage, an 8.86-million-character career with photos, ordered saves, failed commit and retry, missing database recovery, portable JSON compatibility and explicit reset. Actual iPhone/Safari testing remains outstanding. No racing, car, event or economy changes.
+
+---
+
 # DragRaceWeek — v0.62
 
 ## Paint shop: material rendering
