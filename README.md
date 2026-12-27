@@ -1,3 +1,22 @@
+# DragRaceWeek — v0.65
+
+## Roadside repairs
+
+Install over v0.64. Export your career first. Replace **game/data.js, game/model.js, game/app.js, game/street.css and README.md**; upload **index.html last**. Keep all other installed scripts and assets, including game/street.js and game/storage.js. The banner should read V0.65.
+
+- A roadside warning or breakdown now triggers a short diagnosis-and-repair screen when cruising or driving. The co-driver identifies the actual simulated fault and recommends a repair. Diagnosis takes road time; closing the popup does not bypass the stop.
+- Specific packed kits address coolant, hose/belt, fuel-pump, ignition, charging, wiring and oil faults. Repairs use the actual packed and owned supplies, not unlimited inventory. A compatible packed replacement or parts vendor / racer help can address larger car failures.
+- Minor faults can sometimes be temporarily stabilized without a kit, at the cost of condition and the possibility of the fault returning later in the same road leg. Serious faults cannot be dismissed this way.
+- Trailer tires and wiring can fail; trailer components also accumulate wear. A trailer spare wheel or electrical kit can resolve the corresponding fault; mobile trailer service costs funds and road time. Review trailer condition and packed supplies anytime during the street leg.
+- Only your traveling co-driver affects diagnosis and repair time. Rain, night and the weather-protection kit affect time. All service time counts toward the road schedule and next-day rest.
+- Existing career, garage and event data remain intact. Faults already pending from v0.64 keep their old resolution flow. Repairs and crew advice are abstract gameplay, not real-world mechanical instructions.
+
+### Verification
+
+Model and simulated DOM tests passed: v0.64 migration including an active trip, all twelve AI event outcomes unchanged, nine targeted kit scenarios, temporary fixes and compatible spares, mobile service, outside parts deliveries, diagnosis/repair trip gating, DNF, and saved/reopened repair dialogs. Completed 46 scheduled road legs across all twelve events (7,395 simulated miles; 183 fuel stops; 17 incidents) with actual repair actions and no fixture-restored failures in these runs. Controlled fault scenarios used test fixtures to exercise uncommon failures. Actual mobile Safari playtesting and balancing remain outstanding.
+
+---
+
 # DragRaceWeek — v0.64
 
 ## Highways, country roads, towns and traffic lights
