@@ -1,3 +1,35 @@
+# DragRaceWeek — v0.57
+
+## Stick Shift roster
+
+Install over v0.56: back up your career, then replace game/data.js, game/model.js, game/app.js, game/roster-data.js, game/race.js, README.md and finally index.html. No separate image uploads. Banner: V0.57.
+
+Stick Shift admits hand-shifted manual gearboxes; any engine/power-adder configuration is allowed in this simplified game class. All 12 new entries are documented Stick Shift racers in the provided official results. AI target = completed reference quarter-mile average; best potential = quickest submitted reference pass. Manual racers may miss a shift or make a fallback pass. Existing player manual controls and tech eligibility are unchanged.
+
+- Darin Hendricks — 1993 Ford Mustang Cobra: 8.23550 s average / 8.138 s quickest submitted (Sick Week 2026).
+- Bryan Crane — 2003 Ford Mustang SVT Cobra: 8.31850 s average / 7.930 s quickest submitted (Sick Summer 2026).
+- Bob Gruber — 1994 Ford Mustang: 8.56825 s average / 8.519 s quickest submitted (Sick Week 2026).
+- Chris Hein — 1933 Factory Five Coupe: 8.82725 s average / 8.580 s quickest submitted (Sick Week 2026).
+- Damon Elff — 1995 Toyota Supra: 9.36950 s average / 8.629 s quickest submitted (Sick Week 2026).
+- Tess Wood — 1973 Ford Maverick: 9.40225 s average / 9.306 s quickest submitted (Sick Week 2026).
+- Daniel Watts — 2003 Ford SVT Cobra: 9.54475 s average / 9.434 s quickest submitted (Sick Summer 2026).
+- Tyler Smith — 1990 Nissan Skyline GT-R: 10.17925 s average / 9.700 s quickest submitted (Sick Week 2026).
+- Robert Sidley — 2011 Chevrolet Corvette: 10.23700 s average / 9.980 s quickest submitted (Sick Summer 2026).
+- Skip Frizzelle — 1992 GMC Sonoma: 10.53775 s average / 10.142 s quickest submitted (Sick Week 2026).
+- Josh Gilmer — 1951 Chevrolet 3600: 10.96100 s average / 10.578 s quickest submitted (Sick Summer 2026).
+- Bryan Sparacino — 1990 Honda Civic Si: 11.30600 s average / 10.880 s quickest submitted (Sick Summer 2025).
+
+12 original game-style portraits are embedded, and cockpit models are stylized approximations. Unknown mechanical specs are intentionally left unconfirmed; simulated power, weight, tire type and reliability are game values. All ET references are completed averages; Daniel Watts's one implausible trap speed is excluded from the game MPH baseline, and Bryan Sparacino uses his representative 2025 average. Historic and existing active events retain their version marker and their saved data. New events replace fictional Stick Shift locals with these 12 drivers. 72 named racers / 78 cars overall. Street remains next.
+
+### Verification
+
+- Ran 60 new event fields across five simulated seasons; each included all 12 Stick Shift entries and no fictional Stick Shift locals.
+- Checked 240 historical event fields and 1,160 historical race days against v0.56; identical outputs. Existing save migration changed only the version.
+- Tested all roster cards, build dialogs and embedded WebP payloads; each new opponent has a registered cockpit body family. All JavaScript files passed syntax checks.
+- All 12 simulated mean ETs were within 0.03 s of their reference targets in the test sample (maximum difference 0.0295 s). Real-device Safari testing remains outstanding.
+
+---
+
 # DragRaceWeek — v0.56
 
 ## Naturally Aspirated + results-based AI pace
