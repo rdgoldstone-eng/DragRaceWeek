@@ -1,4 +1,4 @@
-/* DragRaceWeek v0.60.1 — original dependency-free quarter-mile simulation and canvas cockpit. */
+/* DragRaceWeek v0.61 — original dependency-free quarter-mile simulation and canvas cockpit. */
 (function(root){
 'use strict';
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)), MPH=3600/5280, DIST=1320, K=2.45;
@@ -349,22 +349,22 @@ const FACILITY_OUTLINES={
 // tall individual blocks (a single photograph cannot provide this depth).
 const FACILITY_STATIONS={gainesville:158,southgeorgia:142,bradenton:118,orlando:126,us131:152,woods:112,plains:95,desert:105,palms:110,mountains:130};
 function photoFacilities(c,w,h,art,visual,d,vanY,project){
- const id=visual?.id||'mountains',outline=FACILITY_OUTLINES[id]||FACILITY_OUTLINES.woods;
+ const id=visual?.id||'mountains',outline=visual?.facilityOutline||FACILITY_OUTLINES[id]||FACILITY_OUTLINES.woods;
  const vx=visual?.vanish||.39,hy=visual?.horizon||.345,iw=art.naturalWidth,ih=art.naturalHeight;
- const station=FACILITY_STATIONS[id]||125,z=station-d;
+ const station=visual?.facilityStation||FACILITY_STATIONS[id]||125,z=station-d;
  if(z<=1)return;
  const extent=outline[outline.length-1][0],mid=extent*.5,s0=16/(station+16),side=-.50/(.052*s0);
- const m=project(side,z),scale=m.s/s0;
+ const m=project(side,z),scale=m.s/s0,widthFactor=visual?.facilityWidth||1;
  // At the line, the art aligns to its original vanishing point. The entire
  // fixture travels with a single anchor in world space, not a horizontal crop.
- const bottom=hy+.008,baseX=m.x+w*(mid-vx-side*.052*s0),baseY=m.y-h*.055*m.s;
- const left=baseX-mid*w*scale,right=left+extent*w*scale,top=baseY-(bottom-Math.min(...outline.map(a=>a[1])))*h*scale;
+ const bottom=hy+.008,baseX=m.x+w*((mid-vx)*widthFactor-side*.052*s0),baseY=m.y-h*.055*m.s;
+ const left=baseX-mid*w*scale*widthFactor,right=left+extent*w*scale*widthFactor,top=baseY-(bottom-Math.min(...outline.map(a=>a[1])))*h*scale;
  if(right<-2||left>w+2||top>h)return;
  const destY=baseY-bottom*h*scale;
  c.save();c.beginPath();
- outline.forEach(([u,v],i)=>{const x=left+u*w*scale,y=destY+v*h*scale;if(i)c.lineTo(x,y);else c.moveTo(x,y);});
+ outline.forEach(([u,v],i)=>{const x=left+u*w*scale*widthFactor,y=destY+v*h*scale;if(i)c.lineTo(x,y);else c.moveTo(x,y);});
  c.lineTo(right,baseY-h*.009*scale);c.lineTo(left,baseY);c.closePath();c.clip();
- c.drawImage(art,0,0,iw,ih,left,destY,w*scale,h*scale);
+ c.drawImage(art,0,0,iw,ih,left,destY,w*scale*widthFactor,h*scale);
  c.restore();
 }
 const PHOTO_STRIPES={
@@ -375,7 +375,7 @@ const PHOTO_STRIPES={
  palms:[.3315,.622,-1.85,3.07],mountains:[.144,.955,-2.50,4.24]
 };
 function drawPavement(c,w,h,track,visual,vanX,vanY,project){
- const [lx,rx,ls,rs]=PHOTO_STRIPES[visual?.id||'mountains']||PHOTO_STRIPES.woods;
+ const [lx,rx,ls,rs]=visual?.stripes||PHOTO_STRIPES[visual?.id||'mountains']||PHOTO_STRIPES.woods;
  // Infer the source road's vanishing point from its actual painted stripes.
  // Fit the same two lines to the live camera. The affine texture shares the
  // projected lane edges and timing equipment instead of introducing a
@@ -400,7 +400,8 @@ function continuousStrip(c,w,h,track,d,vanX,vanY,project,quad,visual){
  // This is independent of traveled distance, so clouds, far trees and hills
  // never slide sideways, stretch, fade or switch to another background.
  const skyW=w*1.14,skyH=h*.48,skyX=clamp(vanX-w*.39-(skyW-w)*.5,w-skyW,0);
- c.drawImage(track,iw*.46,0,iw*.54,ih*horizon,skyX,vanY-skyH,skyW,skyH);
+ const skyCrop=visual?.skyCrop??.46;
+ c.drawImage(track,iw*skyCrop,0,iw*(1-skyCrop),ih*horizon,skyX,vanY-skyH,skyW,skyH);
  const earth=visual?.ground||['#879776','#677b50','#3f5338'],surface=visual?.surface||['#6e747b','#454b55','#252a32'];
  const grass=c.createLinearGradient(0,vanY,0,h*.62);earth.forEach((color,i)=>grass.addColorStop([0,.30,1][i],color));c.fillStyle=grass;c.fillRect(-w*.15,vanY,w*1.3,h-vanY);
  // True continuous track perspective: the same road boundaries, same texture,
