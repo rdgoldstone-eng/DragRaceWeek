@@ -1,3 +1,23 @@
+# DragRaceWeek — v0.67
+
+## Racer relationships and rivalries
+
+Install over v0.66. Export your career first. Replace **game/data.js, game/model.js, game/app.js, README.md**, add **game/relationships.css**, and upload **index.html last**. Keep existing scripts/styles, including game/live-event.css, and all existing artwork. The banner should read V0.67.
+
+- Open **Driver Roster → Relationships** at home, or **Talk to racers** in Race Control at an event. You can also open a relationship from live standings, the service panel or your Test & Tune opponent. Friendships develop from actions and persist in the career; close same-class completed event averages form rivalries independently of friendship.
+- Visit a racer in the pits to discuss builds, race strategy or the schedule. A conversation uses 15 minutes and can occur once per racer per race day. You can offer labor for an observed repair (25 minutes).
+- Sell packed repair kits or suitable owned spares, or swap repair kits with event racers. Exchanges consume actual inventory, update funds and trailer capacity, and use 15 minutes. Available exchanges are limited per racer per day.
+- Stronger contacts are more likely to offer assistance, and friendly contacts may lend a paid repair kit. Borrowed kits are consumed immediately to repair your component; the outstanding loan can be settled with cash or a replacement kit through Relationships while home or when the racer is available in the pits.
+- Occasionally, a racer requests roadside assistance during a street leg. Stop to help, donate or sell a packed kit, or keep driving without penalty. Helping costs road time, which can reduce overnight rest. The current roadside request persists across reloads; it must be answered before the next route action.
+- At Test & Tune, select a racer and challenge them to a match. Your next attempt records a win, loss or tie using reaction time plus elapsed time (an invalid pass loses). Challenges are limited to one per driver per test day and do not award championship points.
+- All conversations, favors, supplies, and friendships are simulated gameplay, not real claims about the named racers. Helping an AI racer does **not** rewrite their precomputed event ET or DNF; this keeps result-based performance and standings consistent. The social history keeps the latest 100 interactions while lifetime counters remain. The numerical trust thresholds and time costs are initial balance choices.
+
+### Verification
+
+Scripted tests passed for v0.66 career migration, unchanged AI event outcomes across all 12 events, pit conversations and trade limits, actual inventory/funds and time accounting, borrowing and cash repayment (targeted friendly-contact fixture), a complete 145-mile street leg including a roadside favor and real simulated repair, and Test & Tune match persistence. Simulated DOM tests passed for relationship dialogs and pit conversation clicks, street help and skip, and match challenge restoration after reload. Actual iPhone Safari playtesting and relationship balance are still outstanding.
+
+---
+
 # DragRaceWeek — v0.66
 
 ## Live event experience
