@@ -1,3 +1,28 @@
+# DragRaceWeek — v0.60
+
+## Track environments: first venue group
+
+Install over v0.59.1. Export your career first. Upload the updated game/data.js, game/model.js, game/race.js, NEW game/track-data.js and README.md, then index.html last. The version banner should read V0.60. Keep all previous files and assets in place. No separate image files to organize: the nine new compressed WebP backgrounds are included in track-data.js.
+
+### Dedicated track artwork
+- Gainesville Raceway — large stands/control building and a flat Florida setting.
+- South Georgia Motorsports Park — larger covered timing/VIP structure and rural Southern trees.
+- Bradenton Motorsports Park — compact control facilities and a subtropical landscape.
+- Orlando Speed World — lower facilities, bleachers and palms.
+- US 131 Motorsports Park — large stands and a wooded Michigan setting.
+
+These are original, venue-inspired game illustrations, not surveyed or exact reproductions. The first four follow the existing Sick Week day-by-day itinerary (including the return to Gainesville); US 131 is used both for Test & Tune and Drag Week. The other tracks resolve to generic woodland, plains, subtropical, arid or mountain scenery, with the old mountain plate retained for mountain settings. More individually modeled venues can be added without changing the race engine.
+
+During a pass the renderer maintains the local sky and vegetation, uses the location-specific road/ground and barrier colors and lighting spacing, and frames past the starting facilities as the car moves downtrack. The existing cockpit, starting tree, timing markers, opponent rendering, controls, physics, track performance, event schedule and times are unchanged.
+
+### Verification
+- Tested resolution of every scheduled track and selectable test track, including aliases and the complete five-day Sick Week and US 131 home practice.
+- Rendered all ten visual profiles at staging, 20, 200 and 1000 feet using the existing cockpit and canvas renderer. Inspected staging and moving scene compositions at a mobile portrait size. The moving scene is still a hybrid photo/projected-road approximation, not full 3D geometry.
+- Validated v0.59.1 save migration: all state other than the version and added notice is identical. Compared all 12 season event fields and simulated results with v0.59.1; identical.
+- JavaScript syntax and archive integrity checks. Physical iPhone/Safari testing remains outstanding.
+
+---
+
 # DragRaceWeek — v0.59.1
 
 ## Owned-car menu cleanup
