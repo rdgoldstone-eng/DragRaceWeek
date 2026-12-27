@@ -1,4 +1,4 @@
-/* DragRaceWeek v0.52 — original dependency-free quarter-mile simulation and canvas cockpit. */
+/* DragRaceWeek v0.60 — original dependency-free quarter-mile simulation and canvas cockpit. */
 (function(root){
 'use strict';
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)), MPH=3600/5280, DIST=1320, K=2.45;
@@ -193,8 +193,15 @@ function open(opts){
  document.body.appendChild(el);document.body.style.overflow='hidden';
  const get=id=>el.querySelector('#r27-'+id),canvas=get('canvas'),ctx=canvas.getContext('2d'),tb=get('transbrake'),gb=get('gas'),bb=get('brake'),sb=get('steering'),cb=get('chute'),options=get('options'),nb=get('nitrous'),up=get('shift-up'),down=get('shift-down');
  const pedalLabel=gb.querySelector('span');
- const assets={};if(typeof Image!=='undefined'){
-   for(const [key,file] of [['track','strip-v035.webp'],['cockpit','cockpit-v035.webp']]){const img=new Image();img.src='assets/racing/'+file+'?v=0.35';assets[key]=img;}
+ // Resolve the visited track (not the event's first track) once per cockpit.
+ const visual=root.DRWTracks?.resolve(profile.track,profile.scenery,profile.theme);
+ const assets={visual};if(typeof Image!=='undefined'){
+   const track=new Image(),cockpit=new Image();
+   assets.track=track;assets.cockpit=cockpit;
+   // Dedicated artwork is embedded in track-data.js; if loading fails, the
+   // vector renderer retains the correct regional scenery instead of a wrong venue.
+   track.src=visual?.image||'assets/racing/strip-v035.webp?v=0.35';
+   cockpit.src='assets/racing/cockpit-v035.webp?v=0.35';
    const sprite=OPPONENT_SPRITES[profile.opponent?.appearance?.raceArt];
    if(sprite){const img=new Image();img.src='assets/racing/'+sprite.file+'?v=0.39.4.1';assets.opponentSprite=img;}
  }
@@ -203,7 +210,7 @@ function open(opts){
  function finishPass(s){if(done)return;const slip=timedSlip||result(run);if(shutdown)slip.shutdown=shutdownResult(shutdown,s||shutdown.status||'Interrupted');close();onResult(slip);}
  function abort(){if(phase==='shutdown'){if(window.confirm('Return to pits? Save this slip with an interrupted shutdown?'))finishPass('Interrupted');return;}if(!window.confirm(profile.practice?'Return to the test track? This attempt uses a pass slot and an hour.':'Return to pits? This attempt uses race-day time.'))return;close();onCancel?.();}
  function status(t){if(t!==lastStatus){lastStatus=t;get('status').textContent=t;}}
- function lights(set){treeLights=set;const key=Object.keys(set).filter(k=>set[k]).join(',');if(key!==lastLights){lastLights=key;canvas.setAttribute('data-lights',key);canvas.setAttribute('aria-label','Live first-person racing view · '+(key||'tree unlit'));}}
+ function lights(set){treeLights=set;const key=Object.keys(set).filter(k=>set[k]).join(',');if(key!==lastLights){lastLights=key;canvas.setAttribute('data-lights',key);canvas.setAttribute('aria-label','Live first-person racing view · '+(profile.track||'Drag strip')+' · '+(key||'tree unlit'));}}
  function currentPedal(){return keyGas?1:keyPartial?.62:gas;}
  function setMode(m){mode=m;tilt=0;neutral=rawAngle=null;tiltSeen=false;tiltWhen=performance.now();['touch','tilt','assist'].forEach((v,i)=>get(v).classList.toggle('selected',m===['Touch','Tilt','Assisted'][i]));get('mode-note').textContent=m==='Tilt'?'Hold your phone in your normal position.':m==='Assisted'?'Automatic corrections; slider overrides assist.':'Slide up for right, down for left. Release to center.';}
  setMode(mode);
@@ -258,7 +265,7 @@ function open(opts){
  listen(document,'visibilitychange',()=>{if(document.hidden){if(phase==='shutdown')finishPass('Interrupted');else if(phase==='run'||phase==='tree'){close();onCancel?.('Attempt canceled when app was backgrounded.');}}});
  function renderScene(now){const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight),dpr=Math.min(1.6,window.devicePixelRatio||1),size=w+'x'+h+'@'+dpr;if(lastSize!==size){lastSize=size;canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);}ctx.setTransform(dpr,0,0,dpr,0,0);const v=shutdown&&run?{...run,distance:1320+shutdown.distance,speed:shutdown.speed,spin:0,wheelie:0,shake:0,steerFiltered:(run.steerFiltered||0)*Math.exp(-shutdown.seconds*2),sideSpeed:(run.sideSpeed||0)*Math.exp(-shutdown.seconds*2)}:run;
   const view=reducedMotion&&v?{...v,shake:v.shake*.18}:v;
-  if(assets.track?.complete&&assets.track.naturalWidth&&assets.cockpit?.complete&&assets.cockpit.naturalWidth)drawPhoto(ctx,w,h,view,phase,now,greenAt,profile,burnout,stagePos,assets,shutdown,treeLights,approach);else draw(ctx,w,h,view,phase==='burnout'?'burnout-active':phase,now,greenAt,profile,burnout,shutdown,stagePos,treeLights,approach,assets);
+  if(assets.track?.complete&&assets.track.naturalWidth&&assets.cockpit?.complete&&assets.cockpit.naturalWidth)drawPhoto(ctx,w,h,view,phase,now,greenAt,profile,burnout,stagePos,assets,shutdown,treeLights,approach);else draw(ctx,w,h,view,phase==='burnout'?'burnout-active':phase,now,greenAt,visual?{...profile,scenery:visual.scenery}:profile,burnout,shutdown,stagePos,treeLights,approach,assets);
  }
  function frame(now){if(done)return;const dt=clamp((now-last)/1000,0,.12);last=now;let speed=0,rpm=1000;
   if(!options.hidden){renderScene(now);raf=requestAnimationFrame(frame);return;}
@@ -322,18 +329,24 @@ function perspectiveCamera(w,h,run,now){
 // lane offset, wheelie pitch, stage indicators and opponent. Not a static screen mockup.
 // World-space perspective textured roadway. The mountains stay distant; asphalt,
 // track-edge blocks, guardwalls and lighting pylons advance by actual distance.
-function movingStrip(c,w,h,track,d,speed,vanX,vanY,project,quad,blend){
+function movingStrip(c,w,h,track,d,speed,vanX,vanY,project,quad,blend,visual){
  if(blend<=0)return;
  const poly=(pts,color)=>{c.beginPath();pts.forEach((v,i)=>i?c.lineTo(v.x,v.y):c.moveTo(v.x,v.y));c.closePath();c.fillStyle=color;c.fill();};
  c.save();c.globalAlpha=blend;
- // A different crop omits the stationary starting grandstand, leaving a distant
- // mountain/infield panorama. Near surfaces below it are rebuilt each frame.
- const iw=track.naturalWidth,ih=track.naturalHeight,cropW=iw*.70;
- const skylineShift=vanX-w*.39;
- const cropX=clamp(iw*.30-skylineShift/w*cropW,iw*.17,iw*.30);
- c.drawImage(track,cropX,0,cropW,ih*.347,-w*.08+skylineShift*.48,vanY-h*.375,w*1.16,h*.375);
- const grass=c.createLinearGradient(0,vanY,0,h*.55);grass.addColorStop(0,'#879776');grass.addColorStop(.30,'#677b50');grass.addColorStop(1,'#3f5338');c.fillStyle=grass;c.fillRect(0,vanY,w,h-vanY);
- const road=c.createLinearGradient(0,vanY,0,h*.55);road.addColorStop(0,'#6e747b');road.addColorStop(.16,'#454b55');road.addColorStop(1,'#252a32');
+ // Use the same scene's distant horizon. Crop toward the vanishing point
+ // to leave near starting-line buildings behind without swapping climates.
+ const iw=track.naturalWidth,ih=track.naturalHeight;
+ const horizon=visual?.horizon||.345,vx=visual?.vanish||.39;
+ // As the car clears the grandstands and timing booth, frame progressively
+ // farther down the SAME plate, toward its open infield and tree line.
+ const progress=clamp((d-45)/320,0,1),clear=progress*progress*(3-2*progress);
+ const cropW=iw*(.64-.11*clear),nearX=iw*vx-cropW*.39;
+ const cropX=clamp(nearX*(1-clear)+iw*.47*clear,0,iw-cropW);
+ const skyW=w*1.18,skyH=h*.40,skyX=clamp(vanX-(iw*vx-cropX)/cropW*skyW,w-skyW,0);
+ c.drawImage(track,cropX,0,cropW,ih*horizon,skyX,vanY-skyH,skyW,skyH);
+ const earth=visual?.ground||['#879776','#677b50','#3f5338'],surface=visual?.surface||['#6e747b','#454b55','#252a32'];
+ const grass=c.createLinearGradient(0,vanY,0,h*.55);earth.forEach((color,i)=>grass.addColorStop([0,.30,1][i],color));c.fillStyle=grass;c.fillRect(0,vanY,w,h-vanY);
+ const road=c.createLinearGradient(0,vanY,0,h*.55);surface.forEach((color,i)=>road.addColorStop([0,.16,1][i],color));
  quad(-16.8,68.8,0,1800,road);
  // Fine asphalt grain is deliberately stable, with gentle perspective and
  // low contrast. Scrolling high-frequency scanlines at hundreds of feet/sec
@@ -343,7 +356,7 @@ function movingStrip(c,w,h,track,d,speed,vanX,vanY,project,quad,blend){
  if(span>0){
   // One stable asphalt sample rather than many overlapping fractional scanlines.
   // Clip only to the road polygon, so no pavement texture touches the sky or grass.
-  c.save();c.clip();c.globalAlpha=blend*.20;
+  c.save();c.clip();c.globalAlpha=blend*.43;
   c.drawImage(track,iw*.22,ih*.68,iw*.50,ih*.24,-w*.25,farY,w*1.50,span);
   c.restore();
  }
@@ -370,23 +383,24 @@ function movingStrip(c,w,h,track,d,speed,vanX,vanY,project,quad,blend){
  }
  // Concrete barrier segments and cap surfaces. Their joints and reflectors
  // shoot outward with the car's speed; distant barriers converge into the horizon.
+ const wall=visual?.wall||['#bcbeb7','#b7b9b3','#e2dfd4','#757975'],accent=visual?.accent||'#82463a';
  const end=Math.floor((d+900)/42)*42;
  for(let at=end;at>=d-42;at-=42){
   const z=Math.max(.15,at-d),far=at+42-d;if(far<=.15)continue;const k=Math.round(at/42);
   for(const x of [-20.0,71.5]){
    const a=project(x,z),b=project(x,far),ax=a.x+(x<0?-1:1)*w*.038*a.s,bx=b.x+(x<0?-1:1)*w*.038*b.s;
    const ah=h*.115*a.s,bh=h*.115*b.s;
-   poly([{x:a.x,y:a.y},{x:b.x,y:b.y},{x:b.x,y:b.y-bh},{x:a.x,y:a.y-ah}],k%2?'#bcbeb7':'#b7b9b3');
-   poly([{x:a.x,y:a.y-ah},{x:b.x,y:b.y-bh},{x:bx,y:b.y-bh},{x:ax,y:a.y-ah}],'#e2dfd4');
-   poly([{x:a.x,y:a.y},{x:b.x,y:b.y},{x:b.x,y:b.y-bh*.12},{x:a.x,y:a.y-ah*.12}],'#757975');
+   poly([{x:a.x,y:a.y},{x:b.x,y:b.y},{x:b.x,y:b.y-bh},{x:a.x,y:a.y-ah}],k%2?wall[0]:wall[1]);
+   poly([{x:a.x,y:a.y-ah},{x:b.x,y:b.y-bh},{x:bx,y:b.y-bh},{x:ax,y:a.y-ah}],wall[2]);
+   poly([{x:a.x,y:a.y},{x:b.x,y:b.y},{x:b.x,y:b.y-bh*.12},{x:a.x,y:a.y-ah*.12}],wall[3]);
    c.strokeStyle='#969a94';c.lineWidth=Math.max(.35,w*.0023*a.s);c.beginPath();c.moveTo(a.x,a.y);c.lineTo(a.x,a.y-ah);c.stroke();
-   if(k%2===0&&a.s>.025){const mx=(a.x+b.x)/2,my=(a.y-ah+b.y-bh)/2,tw=Math.max(1,w*.020*a.s),th=Math.max(1,h*.013*a.s);c.fillStyle=k%4===0?'#eed287':'#82463a';c.fillRect(mx-tw/2,my+th,tw,th);}
+   if(k%2===0&&a.s>.025){const mx=(a.x+b.x)/2,my=(a.y-ah+b.y-bh)/2,tw=Math.max(1,w*.020*a.s),th=Math.max(1,h*.013*a.s);c.fillStyle=k%4===0?'#eed287':accent;c.fillRect(mx-tw/2,my+th,tw,th);}
   }
  }
  // Pylons alongside the track travel past the window instead of being baked
  // into the same scenery photo.
- const lampEnd=Math.floor((d+1100)/156)*156;
- for(let at=lampEnd;at>=d;at-=156){const z=at-d;if(z<2)continue;for(const x of [-26,78]){
+ const lampSpacing=visual?.lamps||156,lampEnd=Math.floor((d+1100)/lampSpacing)*lampSpacing;
+ for(let at=lampEnd;at>=d;at-=lampSpacing){const z=at-d;if(z<2)continue;for(const x of [-26,78]){
   const a=project(x,z),hh=h*.71*a.s;if(a.x<-w*.2||a.x>w*1.2)continue;
   c.strokeStyle='#535b5f';c.lineWidth=Math.max(1,w*.009*a.s);c.beginPath();c.moveTo(a.x,a.y);c.lineTo(a.x,a.y-hh);c.lineTo(a.x+(x<0?1:-1)*w*.055*a.s,a.y-hh);c.stroke();
   c.fillStyle='#e1e2d8';c.fillRect(a.x+(x<0?0:-1)*w*.06*a.s,a.y-hh-h*.014*a.s,w*.061*a.s,Math.max(1,h*.020*a.s));
@@ -981,12 +995,13 @@ function drawPhoto(c,w,h,run,phase,now,greenAt,p,burnout,stagePos,assets,shutdow
  // The view rotates around the driver's eye. The cockpit remains attached to
  // the car; near lane edges move much more than the distant horizon.
  c.save();c.translate(w*.39,vanY);c.rotate(bank);c.translate(-w*.39,-vanY);
- const dx=-Math.tan(yaw)*w*.83-lat*w*.028+(center-w*.39),dy=vanY-h*.265;
- const zoom=Math.max(1.02+Math.min(.15,Math.max(0,d)/1200),1+Math.abs(dx/w)*3);
+ const dx=-Math.tan(yaw)*w*.83-lat*w*.028+(center-w*.39);
+ const visual=assets.visual,vx=visual?.vanish||.39,horizon=visual?.horizon||.345;
+ const zoom=Math.max(1.05+Math.min(.15,Math.max(0,d)/1200),1+Math.abs(dx/w)*3, .39/vx,(1-.39)/(1-vx));
  c.fillStyle='#375a8a';c.fillRect(-w*.09,-h*.09,w*1.18,h*1.18);
- c.drawImage(assets.track,dx+(1-zoom)*w*.39,dy-h*.080+(1-zoom)*h*.345,w*zoom,h*zoom);
+ c.drawImage(assets.track,w*.39+dx-w*zoom*vx,vanY-zoom*h*horizon,w*zoom,h*zoom);
  const quad=(a,b,z,z2,color)=>{const pts=[project(a,z),project(b,z),project(b,z2),project(a,z2)];c.beginPath();pts.forEach((v,i)=>i?c.lineTo(v.x,v.y):c.moveTo(v.x,v.y));c.closePath();c.fillStyle=color;c.fill();};
- if(blend>0)movingStrip(c,w,h,assets.track,d,speed,vanX,vanY,project,quad,blend);
+ if(blend>0)movingStrip(c,w,h,assets.track,d,speed,vanX,vanY,project,quad,blend,visual);
  {
   // The actual timing stripe and markers pass through the view at real distances.
   const marks=[10,60,330,660,1000,1320];
