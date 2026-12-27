@@ -1,3 +1,23 @@
+# DragRaceWeek — v0.66
+
+## Live event experience
+
+Install over v0.65. Export your career first. Replace **game/data.js, game/model.js, game/app.js, README.md**, add **game/live-event.css**, and upload **index.html last**. Keep all other existing scripts and assets (including street.js, street.css, storage.js and all art). The banner should read V0.66.
+
+- Race Control tracks the in-game session clock. Competitors' passes, failed attempts, recoverable repairs, final submissions and DNFs appear as time advances through racing, servicing, changing tunes, waiting or visiting the pits. Their existing calibrated daily ETs, MPHs and results remain the basis of the simulation. No wall-clock timers or internet connection are required.
+- Open **Live standings** to see the current class and overall results, ranked by provisional week-average among competitors with a valid slip today. Select any competitor to see the car and their observed activity. Earlier passes may be slower or invalid; some racers make a later attempt but keep their earlier faster slip.
+- Race-day interruptions include oil-down cleanup, track preparation, crash/incident delays and rain drying. Closures affect the staging-lane time estimate and track preparation can change during the session. In the pits, you can wait 30 minutes, visit other teams for 20 minutes, or wait for a currently closed track to reopen. Time advances only from player actions.
+- Your co-driver gives live advice based on class position, other racers' times, build potential, condition and time remaining. Another pass could move you up, but submitting early protects the car and gives you more street/overnight time. Opponents in the cockpit are selected from the other class racers' valid runs scheduled within your simulated pass cycle; pairing is a simplified game approximation.
+- After submitting, the live panel continues updating during your street leg as road time passes. Previously completed days stay final; current provisional results are shown separately to avoid revealing unreached submissions. At final event completion, the rest of the field is simulated through the cutoff. Existing v0.65 submitted days and road legs finish with their original rules; live race-day functionality starts on the next unsubmitted day.
+- Also fixed validation of specialty roadside vendor kits (belts, charging and ignition), so their service receipts can be saved correctly. Existing career, race controls, class assignments, paint and roadside repair state are retained.
+- Pit visits show observed competitors and conditions; deeper conversations/relationships are reserved for a future update. The timeline is generated from the existing AI race simulation, not simultaneous real-time racing or real-world event results.
+
+### Verification
+
+Passed scripted model tests across all twelve events: 1,008 competitor entries in twelve sample sessions, 1,488 valid simulated rival passes, 457 multi-valid-pass competitors, 11 recoverable trackside faults, 9 DNFs and 13 track closures. Checked partial standings, exact original final ETs, deterministic reloads, road updates, session cutoff and existing save migration. Also completed all twelve events from start to finish (58 race days, 46 street legs / 7,395 miles; 17 roadside incidents) with normal simulated repairs and no test-fixture restoration of failures. Tested the live board, racer detail, pit actions, pass completion, submission, road updates, and save/reload in a simulated DOM. Actual mobile browser layout and gameplay are still to be tested; local Chromium was unavailable.
+
+---
+
 # DragRaceWeek — v0.65
 
 ## Roadside repairs
