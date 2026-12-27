@@ -1,3 +1,30 @@
+# DragRaceWeek — v0.53.2
+
+## Class assignments & team specialists
+
+**Install over v0.53.1.** Export a career backup, then merge this update into the existing GitHub Pages repository. Replace the included game/*.js and README.md, add game/team.css, and upload index.html last. Verify the v0.53.2 header once GitHub Pages redeploys. All other game files (including race.js, roster.css, engine-data.js, part-data.js, paint.js and the existing style sheets) and all assets remain unchanged. No artwork is included.
+
+### Car classes
+- Corrected Tom Bailey's Sick Seconds 1.0 to Ultimate Iron; 2.0 remains Unlimited. New event selection uses the corrected class, but archived and active event fields are not changed.
+- My Cars is organized by assigned class, with an Unassigned group. Use Assign/Change on any car or in Car Builder to set one assignment. Designations save with the car across sessions and seasons. Existing cars start unassigned so player preferences are not guessed.
+- Example: assign your Studebaker to Unlimited and your 442 to Ultimate Iron. This then automatically selects and locks that class at registration. The car may be designated before it qualifies, but cannot enter until operational and eligible under the game's existing simplified class rules.
+- Existing conflicting registrations must be edited/withdrawn before changing to a new class. You can clear an assignment at home, edit its event registration, then set a new designation. Assignments cannot change during a trip, at the test track or at PRI. Future saved season plans for the same car follow its assignment. Sales clear the team designation.
+- No changes to official results, balances, owned parts, or preexisting entries on migration.
+
+### Crew
+- Crew have distinct specialist positions: Mechanic, Tuner, Shop Technician (the previous All-rounder), Engine Builder, Transmission Specialist, Chassis & Suspension Specialist, and Crew Chief. Existing hires retain identity, wages and stats. The four new fictional staff can be hired at weekly wages; first week is paid on hire, as before. Any active crew member may be assigned as co-driver.
+- Crew > Build advice allows selecting an owned car. Car Builder shows an expandable Crew build advice panel. Advice depends on the car's assigned class, current condition, installed engine/power adder, drivetrain and chassis, expected class pace at the next event, parts inventory, and available funds.
+- Recommendations include compatible existing catalog parts, projected game output/ET/reliability, estimated purchase and installation costs, and inventory-aware actions. In supported engine families, an engine builder can propose an editable custom engine recipe (block, crank, rods, pistons, heads, cam), open the existing custom engine builder prefilled, and assist in-house engine assembly. Advice never spends funds or places orders automatically. SMX and other unsupported custom-engine families retain their complete package options.
+- Specialists accelerate relevant workshop jobs without stacking discounts; a hired engine builder improves in-house engine build skill. Old mechanic/technician and co-driver benefits remain intact. Advice is entirely a gameplay abstraction, not real mechanical advice.
+- No automated car purchases or crew hires. Full class roster expansion and dedicated historical car artwork remain separate work.
+
+### Verification
+- Model and rendering-logic tests checked 48 event fields and Bailey's corrected class, class persistence and eligibility, active registration locks, season plans, sale cleanup, all seven hires, saved-career migration, unchanged legacy race fields, and actions in My Cars, Builder, Crew, registration and roster.
+- Tested advice against all 60 current marketplace models: compatible part recommendations and editable custom-engine recipes with matching game quotes. Tests included low budget, incomplete builds, Small Tire, Naturally Aspirated and Stick Shift.
+- JavaScript syntax checks passed. Browser visual and physical iPhone/Safari testing were unavailable in this environment; GitHub deployment remains to be performed by the user.
+
+---
+
 # DragRaceWeek — v0.53.1
 
 ## Event-specific multi-car teams
